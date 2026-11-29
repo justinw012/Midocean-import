@@ -201,6 +201,8 @@ class MDO_Frontend {
 			'diameter'       => self::diameter( $product ),
 			'sizeChart'      => self::size_chart( $product ),
 			'qtyNote'        => (string) $s['qty_note'],
+			'quoteMail'      => sanitize_email( (string) ( $s['footer_email'] ?? '' ) ) ?: sanitize_email( (string) get_option( 'woocommerce_email_from_address' ) ),
+			'name'           => html_entity_decode( wp_strip_all_tags( $product->get_name() ) ),
 			'tax'            => self::tax_factor( $product ),
 			'taxLabel'       => self::tax_label(),
 			'taxRate'        => self::tax_rate( $product ),

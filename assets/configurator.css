@@ -270,3 +270,13 @@ html:has(body.mdo-configured),body.mdo-configured{overflow-x:clip!important;over
   .mdo-configured .mdo-stage.is-compact .mdo-photo img{display:block;height:auto!important;width:auto!important;max-height:36vh;max-width:100%!important}
   .mdo-configured .mdo-stage.is-compact .mdo-gallery-main img,.mdo-configured .mdo-stage.is-compact .mdo-stage-main>img{max-height:36vh;width:auto;max-width:100%;height:auto;object-fit:contain}
 }
+/* Ander aantal, tip "meer is goedkoper", grote oplage */
+.mdo-qtyown{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600}
+.mdo-qtyown .mdo-qty{width:130px;max-width:50%;padding:10px 12px!important;border:1.5px solid #D9D6E3!important;border-radius:12px!important;font-size:16px!important;background:#fff!important}
+.mdo-qtyown .mdo-qty:focus{border-color:#6123E0!important;outline:none}
+.mdo-more{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0;padding:12px 14px;border-radius:14px;background:#EAF8EF;color:#14532D;font-size:14px;line-height:1.45}
+.mdo-more p{margin:0;flex:1 1 220px}
+.mdo-more .mdo-pill{background:#1A7F4B!important;color:#fff!important;border-color:#1A7F4B!important}
+.mdo-big{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0;padding:12px 14px;border-radius:14px;background:#F1EBFF;color:#2E1A66;font-size:14px;line-height:1.45}
+.mdo-big p{margin:0;flex:1 1 220px}
+.mdo-big .mdo-pill{background:#6123E0!important;color:#fff!important;border-color:#6123E0!important;text-decoration:none!important}

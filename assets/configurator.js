@@ -425,6 +425,31 @@
       (dims ? '' : '<p class="mdo-muted">Foto laden…</p>') + '</div>';
   }
 
+  var qtyTimer = 0, focusQty = false;
+  function nf(n) { return Number(n).toLocaleString('nl-NL'); }
+  // Kost een staffel hoger in totaal minder? Dan is "meer stuks voor minder geld" de beste tip.
+  function quoteHref(n) {
+    var color = cfg.colors[st.color], lines = selections().map(function (x) { return '- ' + x.face.label + ': ' + cfg.techniques[x.opt.tech.id].name; });
+    var body = 'Product: ' + (cfg.name || document.title) + '\nLink: ' + location.href.split('?')[0] + '\nKleur: ' + color.name + '\nAantal: ' + n + ' stuks\n' + (lines.length ? 'Bedrukking:\n' + lines.join('\n') + '\n' : '') + '\nOpmerking:\n';
+    return 'mailto:' + cfg.quoteMail + '?subject=' + encodeURIComponent('Offerte: ' + (cfg.name || document.title) + ', ' + n + ' stuks') + '&body=' + encodeURIComponent(body);
+  }
+  function cheaperMore(color, n, ps) {
+    var cur = quote(color, n, ps).total, best = null;
+    cfg.tiers.forEach(function (t) {
+      if (t <= n) return;
+      var x = quote(color, t, ps).total;
+      if (x < cur - 0.005) best = { qty: t, total: x, save: cur - x };
+    });
+    return best;
+  }
+  // Onder de aantallen: tip als meer stuks in totaal goedkoper is, en bij de grootste staffel een offerte op maat.
+  function moreHtml() {
+    var color = cfg.colors[st.color], n = st.qty, ps = priceSels(selections()), last = cfg.tiers[cfg.tiers.length - 1], h = '';
+    var cm = cheaperMore(color, n, ps);
+    if (cm) h += '<div class="mdo-more"><p><strong>' + nf(cm.qty - n) + ' stuks meer is goedkoper!</strong> ' + nf(cm.qty) + ' stuks kost ' + eur(cm.total) + ', dat is ' + eur(cm.save) + ' minder dan ' + nf(n) + ' stuks.</p><button type="button" data-act="qty" data-v="' + cm.qty + '" class="mdo-pill">Maak er ' + nf(cm.qty) + ' van</button></div>';
+    if (n >= last && cfg.quoteMail) h += '<div class="mdo-big"><p><strong>Grote oplage?</strong> Vanaf ' + nf(last) + ' stuks maken we graag een offerte op maat.</p><a class="mdo-pill" href="' + esc(quoteHref(n)) + '">Offerte aanvragen</a></div>';
+    return h;
+  }
   function priceHtml() {
     var color = cfg.colors[st.color], sels = selections(), n = dispQty();
     var q = quote(color, n, priceSels(sels));
@@ -448,7 +473,7 @@
       stockMsg = !short ? '' : '<p class="mdo-warn">' + (color.stock > 0 ? 'Nog ' + color.stock + ' stuks op voorraad in ' + esc(color.name) + '.' : 'Op dit moment niet op voorraad in ' + esc(color.name) + '.') + arrivalsText(color.arrivals) + (block ? ' Bestellen kan zo niet: kies een andere kleur' + (color.stock > 0 ? ', maximaal ' + color.stock + ' stuks' : '') + ' of neem contact met ons op.' : (later ? ' Je kunt wel bestellen; de levertijd is dan langer.' : ' Je kunt gewoon bestellen en betalen; na je bestelling laten we je weten wanneer het geleverd wordt.')) + '</p>';
     }
     return (cfg.btw ? '<div class="mdo-btw-row">Prijzen ' + cfg.btw + '</div>' : '') + '<div class="mdo-total"><span class="mdo-total-num">' + eur(q.total) + '</span><span class="mdo-muted">' + (n !== st.qty ? 'Voorbeeld bij ' + n + ' stuks: ' : '') + eur(q.perPc) + ' per stuk, alles inbegrepen' + (q.setup ? ', incl. ' + eur(q.setup) + ' instelkosten' : '') + (cfg.taxLabel ? ', ' + cfg.taxLabel : '') + '</span></div>' +
-      (next ? '<p class="mdo-hint">Vanaf ' + next + ' stuks: ' + eur(quote(color, next, priceSels(sels)).perPc) + ' per stuk</p>' : '') +
+      (next && (color.sizes || !cheaperMore(color, n, priceSels(sels))) ? '<p class="mdo-hint">Vanaf ' + nf(next) + ' stuks: ' + eur(quote(color, next, priceSels(sels)).perPc) + ' per stuk</p>' : '') +
       '<div class="mdo-tiers">' + tiers + '</div>' + stockMsg + deliveryHtml() + (cfg.qtyNote ? '<p class="mdo-qtynote">' + esc(cfg.qtyNote) + '</p>' : '') +
       '<button type="button" class="mdo-buy button alt"' + (block ? ' disabled' : '') + '>' + (cfg.edit ? 'Wijziging opslaan' : 'In winkelwagen') + '</button>';
   }
@@ -561,9 +586,11 @@
         return '<label class="mdo-size' + (out ? ' is-short' : '') + '"><span>' + esc(sz.size) + '</span><input type="number" min="0" inputmode="numeric" data-act="sizeqty" data-v="' + esc(sz.size) + '" class="mdo-input" value="' + q + '" placeholder="0"></label>';
       }).join('') + '</div><p class="mdo-muted mdo-size-total">Totaal: <strong>' + sizeTotal() + '</strong> stuks. De staffelprijs geldt voor het totaal.</p></section>';
     }
+    var own = st.qtyOwn || cfg.tiers.indexOf(st.qty) < 0, last = cfg.tiers[cfg.tiers.length - 1];
     return '<section class="mdo-sec"><div class="mdo-lbl">Aantal</div><div class="mdo-row">' + cfg.tiers.map(function (t) {
-      return '<button type="button" data-act="qty" data-v="' + t + '" class="mdo-pill' + (t === st.qty ? ' is-on' : '') + '">' + t + '</button>';
-    }).join('') + '<input type="number" min="1" data-act="qtyin" class="mdo-input mdo-qty" value="' + st.qty + '" aria-label="Aantal"></div></section>';
+      return '<button type="button" data-act="qty" data-v="' + t + '" class="mdo-pill' + (!own && t === st.qty ? ' is-on' : '') + '">' + nf(t) + (t === last ? '+' : '') + '</button>';
+    }).join('') + '<button type="button" data-act="qtyown" class="mdo-pill' + (own ? ' is-on' : '') + '">Ander aantal</button></div>' +
+      (own ? '<label class="mdo-qtyown"><input type="number" min="1" inputmode="numeric" data-act="qtyin" class="mdo-input mdo-qty" value="' + st.qty + '" aria-label="Eigen aantal"><span>stuks</span></label>' : '') + moreHtml() + '</section>';
   }
   function printHtml() {
     if (!cfg.faces.length) return '';
@@ -672,6 +699,12 @@
     }
     if (gal && root.contains(gal)) gal.parentNode.removeChild(gal); // niet meeslopen bij het opnieuw opbouwen
     root.innerHTML = h;
+    if (focusQty) {
+      focusQty = false;
+      var qi = root.querySelector('[data-act="qtyin"]');
+      if (qi && !mobile.matches) qi.focus(); // op mobiel niet: dan springt het toetsenbord steeds open
+      else if (qi && document.activeElement === document.body) qi.focus({ preventScroll: true });
+    }
     placeStage();
     drawWrap();
     root.classList.toggle('is-mobile', !!mobile.matches);
@@ -947,7 +980,8 @@
     galView = 'design';
     var a = b.getAttribute('data-act'), v = b.getAttribute('data-v'), fs = curFace();
     if (a === 'color') { st.color = parseInt(v, 10); galView = 'design'; if (cfg.colors[st.color].sizes) st.qty = Math.max(1, sizeTotal()); }
-    else if (a === 'qty') st.qty = parseInt(v, 10);
+    else if (a === 'qty') { st.qty = parseInt(v, 10); st.qtyOwn = false; }
+    else if (a === 'qtyown') { st.qtyOwn = true; focusQty = true; }
     else if (a === 'face') st.face = v;
     else if (a === 'mode') { fs.mode = v; fs.pick = null; }
     else if (a === 'colours') { fs.colours = v; fs.pick = null; }
@@ -979,7 +1013,7 @@
     else if (a === 'tech') { fs.pick = t.value; fs.size = null; render(); }
     else if (a === 'fontsel') { fs.font = t.value; render(); loadFont(fs.font); }
     else if (a === 'inkpick') { fs.ink = t.value; render(); }
-    else if (a === 'qtyin') { var q = parseInt(t.value, 10); if (q > 0) { st.qty = q; render(); } }
+    else if (a === 'qtyin') { clearTimeout(qtyTimer); var q = parseInt(t.value, 10); if (q > 0 && q !== st.qty) { st.qty = q; st.qtyOwn = true; focusQty = true; render(); } }
     else if (a === 'sizeqty') {
       var n = Math.max(0, parseInt(t.value, 10) || 0), k = t.getAttribute('data-v');
       if (n) st.sizes[k] = n; else delete st.sizes[k];
@@ -991,7 +1025,12 @@
 
   root.addEventListener('input', function (e) {
     var t = e.target, a = t.getAttribute('data-act'), fs = curFace();
-    if (a === 'size') { fs.size = parseInt(t.value, 10); soft(); }
+    if (a === 'qtyin') {
+      // Na een korte pauze bijwerken, zodat "230" niet al bij "2" verspringt; cursor blijft in het vak.
+      clearTimeout(qtyTimer);
+      qtyTimer = setTimeout(function () { var q = parseInt(t.value, 10); if (q > 0 && q !== st.qty) { st.qty = q; st.qtyOwn = true; focusQty = true; render(); } }, 600);
+    }
+    else if (a === 'size') { fs.size = parseInt(t.value, 10); soft(); }
     else if (a === 'text') { fs.text = t.value; soft(); }
     else if (a === 'inkpick') { fs.ink = t.value; soft(); }
     else if (a === 'pms') { fs.pms = t.value; }
