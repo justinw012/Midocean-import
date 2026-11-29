@@ -428,50 +428,6 @@
   var qtyTimer = 0, focusQty = false;
   function nf(n) { return Number(n).toLocaleString('nl-NL'); }
   // Kost een staffel hoger in totaal minder? Dan is "meer stuks voor minder geld" de beste tip.
-  // Offerte aanvragen: formulier in een venster; de aanvraag komt in WordPress (menu Offertes) en per mail.
-  function openQuote() {
-    if (selections().some(function (x) { return x.fs.logo && !x.fs.logo.token; })) { alert('Je logo wordt nog geüpload. Wacht een paar seconden en probeer het dan opnieuw.'); return; }
-    var color = cfg.colors[st.color], ov = document.createElement('div');
-    if (color.sizes && !sizeTotal()) { alert('Vul bij minstens één maat een aantal in.'); return; }
-    ov.className = 'mdo-sheet';
-    ov.innerHTML = '<div class="mdo-sheet-in mdo-quote" role="dialog" aria-modal="true" aria-label="Offerte aanvragen"><div class="mdo-row-between"><strong style="font-size:17px">Offerte aanvragen</strong><button type="button" class="mdo-sheet-x" aria-label="Sluiten">×</button></div>' +
-      (cfg.adminQuote ? '<p class="mdo-muted">Je maakt een offerte voor een klant. Vul de gegevens van de klant in.</p>' : '') +
-      '<p class="mdo-muted">' + esc(cfg.name || '') + ' · ' + esc(color.name) + ' · <strong>' + nf(color.sizes ? sizeTotal() : st.qty) + ' stuks</strong></p>' +
-      '<form novalidate><label>Naam *<input name="name" class="mdo-input" autocomplete="name" required></label>' +
-      '<label>Bedrijf<input name="company" class="mdo-input" autocomplete="organization"></label>' +
-      '<label>E-mail *<input name="email" type="email" class="mdo-input" autocomplete="email" required></label>' +
-      '<label>Telefoon<input name="phone" type="tel" class="mdo-input" autocomplete="tel"></label>' +
-      '<label>Opmerking<textarea name="note" class="mdo-input" rows="3" placeholder="Bijvoorbeeld meerdere kleuren, gewenste leverdatum of afleveradressen"></textarea></label>' +
-      '<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">' +
-      '<p class="mdo-quote-msg" role="status"></p><button type="submit" class="button alt mdo-quote-send">' + (cfg.adminQuote ? 'Offerte aanmaken' : 'Aanvraag versturen') + '</button></form></div>';
-    var close = function () { ov.remove(); };
-    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.mdo-sheet-x')) close(); });
-    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-    var f = ov.querySelector('form'), msg = ov.querySelector('.mdo-quote-msg'), btn = f.querySelector('button[type="submit"]');
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (!f.elements.name.value.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.elements.email.value.trim())) { msg.className = 'mdo-quote-msg is-err'; msg.textContent = 'Vul je naam en een geldig e-mailadres in.'; return; }
-      var fd = new FormData(f);
-      fd.append('action', 'mdo_quote'); fd.append('nonce', cfg.nonce); fd.append('product', cfg.productId);
-      var out = { prints: printsOut(), note: st.note };
-      if (color.sizes) { out.sizes = {}; color.sizes.forEach(function (sz) { if ((st.sizes[sz.size] | 0) > 0) out.sizes[sz.size] = st.sizes[sz.size] | 0; }); }
-      fd.append('variation', color.id); fd.append('qty', color.sizes ? sizeTotal() : st.qty); fd.append('config', JSON.stringify(out));
-      btn.disabled = true; msg.className = 'mdo-quote-msg'; msg.textContent = 'Versturen…';
-      var send = function (layer) {
-        if (layer) fd.append('mdo_thumb', JSON.stringify(layer));
-        fetch(cfg.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
-        if (r && r.success && r.data && r.data.edit) { location.href = r.data.edit; return; }
-        if (r && r.success) { f.innerHTML = '<p class="mdo-quote-ok">' + esc((r.data && r.data.msg) || 'Bedankt! We nemen zo snel mogelijk contact met je op.') + '</p>'; }
-        else { btn.disabled = false; msg.className = 'mdo-quote-msg is-err'; msg.textContent = (r && r.data && r.data.msg) || 'Versturen lukte niet. Probeer het opnieuw.'; }
-      }).catch(function () { btn.disabled = false; msg.className = 'mdo-quote-msg is-err'; msg.textContent = 'Versturen lukte niet. Controleer je verbinding en probeer het opnieuw.'; });
-      };
-      var done = false, go = function (layer) { if (done) return; done = true; send(layer); };
-      setTimeout(function () { go(null); }, 3000);
-      try { artLayer(go); } catch (x) { go(null); }
-    });
-    document.body.appendChild(ov);
-    setTimeout(function () { var fn = f.elements.name; if (fn && fn.focus) fn.focus(); }, 50);
-  }
   function cheaperMore(color, n, ps) {
     var cur = quote(color, n, ps).total, best = null;
     cfg.tiers.forEach(function (t) {
@@ -486,7 +442,7 @@
     var color = cfg.colors[st.color], n = st.qty, ps = priceSels(selections()), last = cfg.tiers[cfg.tiers.length - 1], h = '';
     var cm = cheaperMore(color, n, ps);
     if (cm) h += '<div class="mdo-more"><p><strong>' + nf(cm.qty - n) + ' stuks meer is goedkoper!</strong> ' + nf(cm.qty) + ' stuks kost ' + eur(cm.total) + ', dat is ' + eur(cm.save) + ' minder dan ' + nf(n) + ' stuks.</p><button type="button" data-act="qty" data-v="' + cm.qty + '" class="mdo-pill">Maak er ' + nf(cm.qty) + ' van</button></div>';
-    if (n >= last) h += '<div class="mdo-big"><p><strong>Grote oplage?</strong> Vanaf ' + nf(last) + ' stuks maken we graag een offerte op maat.</p><button type="button" class="mdo-pill" data-act="quote">Offerte aanvragen</button></div>';
+    if (n >= last) h += '<div class="mdo-big"><p><strong>Grote oplage?</strong> Vanaf ' + nf(last) + ' stuks maken we graag een offerte op maat. Leg het in de winkelwagen en kies daar <strong>Offerte aanvragen</strong>.</p></div>';
     return h;
   }
   function priceHtml() {
@@ -514,9 +470,8 @@
     return (cfg.btw ? '<div class="mdo-btw-row">Prijzen ' + cfg.btw + '</div>' : '') + '<div class="mdo-total"><span class="mdo-total-num">' + eur(q.total) + '</span><span class="mdo-muted">' + (n !== st.qty ? 'Voorbeeld bij ' + n + ' stuks: ' : '') + eur(q.perPc) + ' per stuk, alles inbegrepen' + (q.setup ? ', incl. ' + eur(q.setup) + ' instelkosten' : '') + (cfg.taxLabel ? ', ' + cfg.taxLabel : '') + '</span></div>' +
       (next && (color.sizes || !cheaperMore(color, n, priceSels(sels))) ? '<p class="mdo-hint">Vanaf ' + nf(next) + ' stuks: ' + eur(quote(color, next, priceSels(sels)).perPc) + ' per stuk</p>' : '') +
       '<div class="mdo-tiers">' + tiers + '</div>' + stockMsg + deliveryHtml() + (cfg.qtyNote ? '<p class="mdo-qtynote">' + esc(cfg.qtyNote) + '</p>' : '') +
-      (cfg.adminQuote ? '<button type="button" class="button alt mdo-quote-main" data-act="quote">Offerte aanmaken</button>' :
       '<button type="button" class="mdo-buy button alt"' + (block ? ' disabled' : '') + '>' + (cfg.edit ? 'Wijziging opslaan' : 'In winkelwagen') + '</button>' +
-      (cfg.edit ? '' : '<p class="mdo-quote-alt">Eerst een offerte nodig? <button type="button" data-act="quote">Vraag een offerte aan</button></p>'));
+      (cfg.edit ? '' : '<p class="mdo-quote-alt">Eerst een offerte nodig, ook voor meerdere producten? Leg alles in de winkelwagen en kies daar <strong>Offerte aanvragen</strong>. Je betaalt pas als je akkoord bent.</p>');
   }
 
   function faceHtml(face) {
@@ -1035,7 +990,6 @@
     else if (a === 'va') fs.va = v;
     else if (a === 'noteinfo') { openNoteInfo(); return; }
     else if (a === 'logoinfo') { openLogoInfo(); return; }
-    else if (a === 'quote') { openQuote(); return; }
     else if (a === 'rot') { fs.rot = parseInt(v, 10); fs.size = null; }
     else if (a === 'goto') { st.step = parseInt(v, 10); render(); return; }
     else if (a === 'next') { st.step = Math.min(2, st.step + 1); render(); root.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }

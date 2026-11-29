@@ -62,3 +62,24 @@
   .woocommerce-cart .woocommerce-cart-form dl.variation dd p{display:inline}
 }
 .woocommerce-cart .wc-proceed-to-checkout a.checkout-button{display:block;text-align:center;width:100%;box-sizing:border-box}
+
+/* Offerte aanvragen in de winkelwagen */
+.mdo-cq{margin-top:10px;text-align:center}
+.mdo-cq-or{display:block;font-size:13px;color:#8E939C;margin:2px 0 8px}
+.mdo-cq-btn{display:block!important;width:100%;box-sizing:border-box;text-align:center;background:#fff!important;color:#6123E0!important;border:2px solid #6123E0!important;border-radius:999px!important;font-weight:700!important}
+.mdo-cq-btn:hover{background:#F6F3FC!important}
+.mdo-cq-note{margin:6px 0 0;font-size:12.5px;color:#6b6880;line-height:1.4}
+.mdo-cq-sheet{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.mdo-cq-in{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:#fff;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;color:#16181D}
+@media (min-width:768px){.mdo-cq-sheet{align-items:center}.mdo-cq-in{border-radius:16px}}
+.mdo-cq-head{display:flex;justify-content:space-between;align-items:center;font-size:18px}
+.mdo-cq-x{width:38px;height:38px;border:0;border-radius:50%;background:#F0F0F1;font-size:22px;line-height:1;cursor:pointer;padding:0}
+.mdo-cq-sub{font-size:14px;color:#5E636D;margin:6px 0 12px}
+.mdo-cq-in form{display:grid;gap:10px}
+.mdo-cq-in label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.mdo-cq-in input,.mdo-cq-in textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #D9D6E3;border-radius:12px;font-size:16px;background:#fff}
+.mdo-cq-in input:focus,.mdo-cq-in textarea:focus{border-color:#6123E0;outline:none}
+.mdo-cq-in button[type=submit]{width:100%}
+.mdo-cq-msg{margin:0;min-height:1em;font-size:14px;color:#5E636D}
+.mdo-cq-msg.is-err{color:#B42318}
+.mdo-cq-ok{margin:8px 0;padding:14px;border-radius:12px;background:#EAF8EF;color:#14532D;font-weight:600}

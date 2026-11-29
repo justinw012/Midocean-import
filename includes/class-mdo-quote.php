@@ -27,6 +27,8 @@ class MDO_Quote {
 		add_action( 'woocommerce_email_before_order_table', array( __CLASS__, 'mail_intro' ), 5, 4 );
 		add_action( 'wp_ajax_mdo_quote', array( __CLASS__, 'submit' ) );
 		add_action( 'wp_ajax_nopriv_mdo_quote', array( __CLASS__, 'submit' ) );
+		add_action( 'woocommerce_proceed_to_checkout', array( __CLASS__, 'cart_button' ), 30 );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'cart_assets' ), 20 );
 		add_action( 'init', array( __CLASS__, 'mode_switch' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 60 );
 		add_action( 'wp_footer', array( __CLASS__, 'mode_banner' ) );
@@ -140,26 +142,14 @@ class MDO_Quote {
 		if ( '' === $name || ! is_email( $email ) ) {
 			wp_send_json_error( array( 'msg' => 'Vul de naam en een geldig e-mailadres in.' ) );
 		}
-		$pid = absint( $_POST['product'] ?? 0 );
-		$vid = absint( $_POST['variation'] ?? 0 );
-		$r   = MDO_Cart::parse( $pid, $vid, wp_unslash( $_POST['config'] ?? '' ) ); // phpcs:ignore
-		if ( is_wp_error( $r ) ) {
-			wp_send_json_error( array( 'msg' => $r->get_error_message() ) );
+		if ( function_exists( 'wc_load_cart' ) && ( ! WC()->cart ) ) {
+			wc_load_cart();
 		}
-		$sizes = array();
-		$qty   = max( 1, min( 1000000, absint( $_POST['qty'] ?? 0 ) ) );
-		if ( $r['sizes'] ) {
-			$qty = 0;
-			foreach ( $r['sizes'] as $sz ) {
-				$sizes[ $sz['size'] ] = (int) $sz['qty'];
-				$qty                 += (int) $sz['qty'];
-			}
+		$cart = WC()->cart;
+		if ( ! $cart || $cart->is_empty() ) {
+			wp_send_json_error( array( 'msg' => 'Je winkelwagen is leeg.' ) );
 		}
-		$q   = MDO_Pricing::quote( $r['cfg'], $r['color'], $qty, $r['prints'], $sizes );
-		$var = wc_get_product( $vid );
-		if ( is_wp_error( $q ) || ! $var ) {
-			wp_send_json_error( array( 'msg' => 'Deze samenstelling kan niet berekend worden. Neem contact met ons op.' ) );
-		}
+		$cart->calculate_totals(); // zet de staffelprijzen van de configurator
 
 		$order = wc_create_order( array(
 			'customer_id' => $admin ? 0 : get_current_user_id(),
@@ -168,26 +158,27 @@ class MDO_Quote {
 		if ( is_wp_error( $order ) ) {
 			wp_send_json_error( array( 'msg' => 'Opslaan lukte niet. Probeer het later opnieuw.' ) );
 		}
-		$values = array(
-			'mdo'       => array( 'prints' => $r['prints'], 'note' => $r['note'] ) + ( $r['sizes'] ? array( 'sizes' => $r['sizes'] ) : array() ),
-			'mdo_quote' => array( 'setup' => $q['setup'], 'unit' => $q['unit'] ),
-			'data'      => $var,
-			'quantity'  => $qty,
-		);
-		if ( ! empty( $_POST['mdo_thumb'] ) ) {
-			$thumb = MDO_Cart::make_thumb( $r['cfg'], $r['color'], wp_unslash( $_POST['mdo_thumb'] ) ); // phpcs:ignore
-			if ( $thumb ) {
-				$values['mdo_thumb'] = $thumb;
-			}
+		$first = '';
+		$pcs   = 0;
+		foreach ( $cart->get_cart() as $ckey => $values ) {
+			$product = $values['data'];
+			$item    = new WC_Order_Item_Product();
+			$item->set_props( array(
+				'quantity'     => $values['quantity'],
+				'variation'    => $values['variation'] ?? array(),
+				'subtotal'     => $values['line_subtotal'],
+				'total'        => $values['line_total'],
+				'subtotal_tax' => $values['line_subtotal_tax'],
+				'total_tax'    => $values['line_tax'],
+				'taxes'        => $values['line_tax_data'],
+			) );
+			$item->set_product( $product );
+			MDO_Cart::order_meta( $item, $ckey, $values, $order );
+			$order->add_item( $item );
+			$first = $first ? $first : $product->get_name();
+			$pcs  += (int) $values['quantity'];
 		}
-		$item = new WC_Order_Item_Product();
-		$item->set_product( $var );
-		$item->set_quantity( $qty );
-		$line = round( (float) $q['per_pc'] * $qty, 2 ); // excl. btw
-		$item->set_subtotal( $line );
-		$item->set_total( $line );
-		MDO_Cart::order_meta( $item, '', $values, $order );
-		$order->add_item( $item );
+		$lines = count( $cart->get_cart() );
 
 		$parts = preg_split( '/\s+/', $name, 2 );
 		$order->set_billing_first_name( $parts[0] );
@@ -202,6 +193,7 @@ class MDO_Quote {
 		$order->set_status( self::REQ, $admin ? 'Offerte aangemaakt door ' . wp_get_current_user()->display_name . '.' : 'Offerteaanvraag via de website.' );
 		$order->save();
 
+		$cart->empty_cart();
 		if ( $admin ) {
 			wp_send_json_success( array(
 				'msg'  => 'Offerte aangemaakt.',
@@ -216,7 +208,7 @@ class MDO_Quote {
 		$sum = self::summary( $order );
 		wp_mail(
 			$to,
-			'Offerteaanvraag #' . $order->get_order_number() . ': ' . $var->get_name() . ', ' . number_format_i18n( $qty ) . ' stuks',
+			'Offerteaanvraag #' . $order->get_order_number() . ': ' . ( 1 === $lines ? $first . ', ' . number_format_i18n( $pcs ) . ' stuks' : $lines . ' producten' ),
 			"Nieuwe offerteaanvraag via de website.\n\n" . $sum . "\n\nOpenen in WooCommerce: " . $order->get_edit_order_url() .
 			"\n\nPas eventueel de prijs aan en zet de status op \"Offerte verstuurd\": de klant krijgt dan de offerte met betaallink.",
 			array( 'Reply-To: ' . $name . ' <' . $email . '>' )
@@ -250,6 +242,26 @@ class MDO_Quote {
 		return trim( $out );
 	}
 
+	// ---------- knop in de winkelwagen ----------
+
+	public static function cart_button() {
+		$admin = self::admin_mode();
+		echo '<div class="mdo-cq"><span class="mdo-cq-or">of</span><button type="button" class="button mdo-cq-btn" data-mdo-quote>' . ( $admin ? 'Offerte aanmaken' : 'Offerte aanvragen' ) . '</button>' .
+			'<p class="mdo-cq-note">' . ( $admin ? 'Offertestand: dit wordt een offerte voor een klant.' : 'Voor alles in je winkelwagen. Je betaalt pas als je akkoord bent.' ) . '</p></div>';
+	}
+
+	public static function cart_assets() {
+		if ( ! function_exists( 'is_cart' ) || ! is_cart() ) {
+			return;
+		}
+		wp_enqueue_script( 'mdo-quote', MDO_URL . 'assets/quote.js', array(), MDO_VERSION, true );
+		wp_localize_script( 'mdo-quote', 'MDO_QUOTE', array(
+			'ajax'  => admin_url( 'admin-ajax.php' ),
+			'nonce' => wp_create_nonce( 'mdo_logo' ),
+			'admin' => self::admin_mode(),
+		) );
+	}
+
 	// ---------- zelf een offerte maken (offertestand) ----------
 
 	public static function mode_switch() {
@@ -269,7 +281,7 @@ class MDO_Quote {
 
 	public static function page() {
 		echo '<div class="wrap"><h1>Nieuwe offerte</h1>' .
-			'<p>Je kiest product, kleur, aantal en bedrukking in de webshop zelf, net als een klant. Daarna vul je de klantgegevens in. De offerte staat dan bij Bestellingen met status <strong>Offerteaanvraag</strong>.</p>' .
+			'<p>Je stelt de producten in de webshop zelf samen en legt ze in de winkelwagen, net als een klant. In de winkelwagen klik je op <strong>Offerte aanmaken</strong> en vul je de klantgegevens in. De offerte staat dan bij Bestellingen met status <strong>Offerteaanvraag</strong>.</p>' .
 			'<p><a class="button button-primary button-hero" href="' . esc_url( home_url( '/?mdo_offertestand=1' ) ) . '">Start offertestand in de webshop</a></p>' .
 			'<h2>Een offerte versturen</h2><ol><li>Open de offerte bij Bestellingen (status Offerteaanvraag).</li><li>Pas zo nodig prijzen aan of voeg verzendkosten toe, en klik op <em>Opnieuw berekenen</em>.</li>' .
 			'<li>Zet de status op <strong>Offerte verstuurd</strong> en klik op Bijwerken. De klant krijgt de offerte met een betaallink.</li><li>Na betalen wordt het vanzelf een gewone bestelling.</li></ol></div>';
@@ -279,7 +291,7 @@ class MDO_Quote {
 		if ( ! self::admin_mode() ) {
 			return;
 		}
-		echo '<div class="mdo-qmode">Offertestand: kies een product en klik op <strong>Offerte aanmaken</strong>. <a href="' . esc_url( home_url( '/?mdo_offertestand=0' ) ) . '">Stoppen</a></div>';
+		echo '<div class="mdo-qmode">Offertestand: leg producten in de winkelwagen en klik daar op <strong>Offerte aanmaken</strong>. <a href="' . esc_url( home_url( '/?mdo_offertestand=0' ) ) . '">Stoppen</a></div>';
 	}
 
 	/** Voor de configurator. */
