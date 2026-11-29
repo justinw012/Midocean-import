@@ -78,7 +78,7 @@ class MDO_Cart {
 	}
 
 	/** Leest en controleert de keuzes uit het formulier tegen de printdata van het product. */
-	private static function parse( $product_id, $variation_id, $raw ) {
+	public static function parse( $product_id, $variation_id, $raw ) {
 		$product = wc_get_product( $product_id );
 		if ( ! MDO_Frontend::configurable( $product ) ) {
 			return new WP_Error( 'mdo', 'Dit product kan niet samengesteld worden.' );

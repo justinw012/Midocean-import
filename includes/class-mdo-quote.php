@@ -1,191 +1,289 @@
 <?php
 /**
- * Offerteaanvragen voor grote oplages: formulier in de configurator, opgeslagen in WordPress
- * (menu "Offertes") en een melding per e-mail aan de winkel.
+ * Offertes als WooCommerce-bestellingen.
+ *
+ * - Klant vraagt vanuit de configurator een offerte aan: er ontstaat een bestelling met status
+ *   "Offerteaanvraag" (nog niet te betalen), met dezelfde product- en bedrukkingsgegevens als een gewone bestelling.
+ * - Jullie passen eventueel prijzen aan en zetten de status op "Offerte verstuurd": de klant krijgt
+ *   automatisch een mail met de offerte en een betaallink. Na betalen wordt het een gewone bestelling.
+ * - Zelf een offerte maken: WooCommerce → Nieuwe offerte zet de configurator in "offertestand".
  */
 defined( 'ABSPATH' ) || exit;
 
 class MDO_Quote {
 
-	const TYPE = 'mdo_offerte';
+	const REQ    = 'mdo-aanvraag'; // aangevraagd, nog niet te betalen
+	const SENT   = 'mdo-offerte';  // verstuurd, klant kan betalen
+	const COOKIE = 'mdo_offertestand';
 
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register' ) );
+		add_filter( 'wc_order_statuses', array( __CLASS__, 'statuses' ) );
+		add_filter( 'woocommerce_valid_order_statuses_for_payment', array( __CLASS__, 'payable' ) );
+		add_filter( 'wc_order_is_editable', array( __CLASS__, 'editable' ), 10, 2 );
+		add_action( 'woocommerce_order_status_' . self::SENT, array( __CLASS__, 'send_to_customer' ), 10, 2 );
+		add_filter( 'woocommerce_email_subject_customer_invoice', array( __CLASS__, 'mail_subject' ), 10, 2 );
+		add_filter( 'woocommerce_email_heading_customer_invoice', array( __CLASS__, 'mail_heading' ), 10, 2 );
+		add_action( 'woocommerce_email_before_order_table', array( __CLASS__, 'mail_intro' ), 5, 4 );
 		add_action( 'wp_ajax_mdo_quote', array( __CLASS__, 'submit' ) );
 		add_action( 'wp_ajax_nopriv_mdo_quote', array( __CLASS__, 'submit' ) );
-		add_filter( 'manage_' . self::TYPE . '_posts_columns', array( __CLASS__, 'columns' ) );
-		add_action( 'manage_' . self::TYPE . '_posts_custom_column', array( __CLASS__, 'column' ), 10, 2 );
-		add_action( 'add_meta_boxes', array( __CLASS__, 'boxes' ) );
-		add_action( 'save_post_' . self::TYPE, array( __CLASS__, 'save_status' ) );
-		add_filter( 'add_menu_classes', array( __CLASS__, 'menu_badge' ) );
+		add_action( 'init', array( __CLASS__, 'mode_switch' ) );
+		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 60 );
+		add_action( 'wp_footer', array( __CLASS__, 'mode_banner' ) );
 	}
 
 	public static function register() {
-		register_post_type( self::TYPE, array(
-			'labels'          => array(
-				'name'          => 'Offertes',
-				'singular_name' => 'Offerteaanvraag',
-				'menu_name'     => 'Offertes',
-				'all_items'     => 'Alle aanvragen',
-				'edit_item'     => 'Offerteaanvraag',
-				'search_items'  => 'Zoek aanvragen',
-				'not_found'     => 'Nog geen offerteaanvragen.',
-			),
-			'public'          => false,
-			'show_ui'         => true,
-			'show_in_menu'    => true,
-			'menu_position'   => 56,
-			'menu_icon'       => 'dashicons-email-alt',
-			'supports'        => array( 'title' ),
-			'capability_type' => 'post',
-			'capabilities'    => array( 'create_posts' => 'do_not_allow' ),
-			'map_meta_cap'    => true,
+		register_post_status( 'wc-' . self::REQ, array(
+			'label'                     => 'Offerteaanvraag',
+			'public'                    => false,
+			'exclude_from_search'       => true,
+			'show_in_admin_all_list'    => true,
+			'show_in_admin_status_list' => true,
+			/* translators: %s: aantal */
+			'label_count'               => _n_noop( 'Offerteaanvraag <span class="count">(%s)</span>', 'Offerteaanvragen <span class="count">(%s)</span>' ),
+		) );
+		register_post_status( 'wc-' . self::SENT, array(
+			'label'                     => 'Offerte verstuurd',
+			'public'                    => false,
+			'exclude_from_search'       => true,
+			'show_in_admin_all_list'    => true,
+			'show_in_admin_status_list' => true,
+			/* translators: %s: aantal */
+			'label_count'               => _n_noop( 'Offerte verstuurd <span class="count">(%s)</span>', 'Offertes verstuurd <span class="count">(%s)</span>' ),
 		) );
 	}
 
-	/** Aanvraag ontvangen (AJAX vanuit de configurator). */
+	public static function statuses( $list ) {
+		$out = array();
+		foreach ( $list as $k => $v ) {
+			$out[ $k ] = $v;
+			if ( 'wc-pending' === $k ) {
+				$out[ 'wc-' . self::REQ ]  = 'Offerteaanvraag';
+				$out[ 'wc-' . self::SENT ] = 'Offerte verstuurd';
+			}
+		}
+		if ( ! isset( $out[ 'wc-' . self::REQ ] ) ) {
+			$out[ 'wc-' . self::REQ ]  = 'Offerteaanvraag';
+			$out[ 'wc-' . self::SENT ] = 'Offerte verstuurd';
+		}
+		return $out;
+	}
+
+	public static function payable( $s ) {
+		$s[] = self::SENT;
+		return $s;
+	}
+
+	public static function editable( $ok, $order ) {
+		return $ok || $order->has_status( array( self::REQ, self::SENT ) );
+	}
+
+	// ---------- offerte versturen ----------
+
+	/** Status "Offerte verstuurd": klant krijgt de offerte met betaallink (WooCommerce-mail met bestelgegevens). */
+	public static function send_to_customer( $order_id, $order = null ) {
+		$order = $order ? $order : wc_get_order( $order_id );
+		if ( ! $order || ! $order->get_billing_email() || ! function_exists( 'WC' ) ) {
+			return;
+		}
+		$mails = WC()->mailer()->get_emails();
+		if ( ! empty( $mails['WC_Email_Customer_Invoice'] ) ) {
+			$mails['WC_Email_Customer_Invoice']->trigger( $order->get_id(), $order );
+			$order->add_order_note( 'Offerte met betaallink gemaild naar ' . $order->get_billing_email() . '.' );
+		}
+	}
+
+	private static function is_quote( $order ) {
+		return $order && is_a( $order, 'WC_Order' ) && $order->has_status( self::SENT );
+	}
+
+	public static function mail_subject( $subject, $order ) {
+		return self::is_quote( $order ) ? 'Je offerte van ' . get_bloginfo( 'name' ) . ' (#' . $order->get_order_number() . ')' : $subject;
+	}
+
+	public static function mail_heading( $heading, $order ) {
+		return self::is_quote( $order ) ? 'Je offerte' : $heading;
+	}
+
+	public static function mail_intro( $order, $sent_to_admin, $plain, $email ) {
+		if ( $sent_to_admin || ! self::is_quote( $order ) || ! $email || 'customer_invoice' !== $email->id ) {
+			return;
+		}
+		$t = 'Hieronder staat je offerte. Akkoord? Via de betaallink bestel je hem direct. Vragen of iets aanpassen? Beantwoord deze mail.';
+		echo $plain ? esc_html( $t ) . "\n\n" : '<p>' . esc_html( $t ) . '</p>';
+	}
+
+	// ---------- aanvraag vanuit de configurator ----------
+
+	private static function admin_mode() {
+		return ! empty( $_COOKIE[ self::COOKIE ] ) && current_user_can( 'edit_shop_orders' );
+	}
+
 	public static function submit() {
 		if ( ! check_ajax_referer( 'mdo_logo', 'nonce', false ) ) {
 			wp_send_json_error( array( 'msg' => 'De pagina is verlopen. Ververs de pagina en probeer het opnieuw.' ) );
 		}
 		if ( ! empty( $_POST['website'] ) ) { // honeypot
-			wp_send_json_success();
+			wp_send_json_success( array( 'msg' => 'Bedankt!' ) );
 		}
-		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? md5( sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) ) : 'x';
-		$key = 'mdo_quote_' . $ip;
-		if ( (int) get_transient( $key ) >= 5 ) {
+		$admin = self::admin_mode();
+		$ip    = isset( $_SERVER['REMOTE_ADDR'] ) ? md5( sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) ) : 'x';
+		$key   = 'mdo_quote_' . $ip;
+		if ( ! $admin && (int) get_transient( $key ) >= 5 ) {
 			wp_send_json_error( array( 'msg' => 'Je hebt net al een paar aanvragen verstuurd. Probeer het over een uur opnieuw of neem contact met ons op.' ) );
 		}
-		$f = array(
-			'name'    => sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) ),
-			'company' => sanitize_text_field( wp_unslash( $_POST['company'] ?? '' ) ),
-			'email'   => sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ),
-			'phone'   => sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) ),
-			'note'    => sanitize_textarea_field( wp_unslash( $_POST['note'] ?? '' ) ),
-			'qty'     => max( 1, (int) ( $_POST['qty'] ?? 0 ) ),
-			'color'   => sanitize_text_field( wp_unslash( $_POST['color'] ?? '' ) ),
-			'print'   => sanitize_textarea_field( wp_unslash( $_POST['print'] ?? '' ) ),
-			'price'   => sanitize_text_field( wp_unslash( $_POST['price'] ?? '' ) ),
-			'product' => (int) ( $_POST['product'] ?? 0 ),
+		$name    = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
+		$company = sanitize_text_field( wp_unslash( $_POST['company'] ?? '' ) );
+		$email   = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+		$phone   = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
+		$note    = sanitize_textarea_field( wp_unslash( $_POST['note'] ?? '' ) );
+		if ( '' === $name || ! is_email( $email ) ) {
+			wp_send_json_error( array( 'msg' => 'Vul de naam en een geldig e-mailadres in.' ) );
+		}
+		$pid = absint( $_POST['product'] ?? 0 );
+		$vid = absint( $_POST['variation'] ?? 0 );
+		$r   = MDO_Cart::parse( $pid, $vid, wp_unslash( $_POST['config'] ?? '' ) ); // phpcs:ignore
+		if ( is_wp_error( $r ) ) {
+			wp_send_json_error( array( 'msg' => $r->get_error_message() ) );
+		}
+		$sizes = array();
+		$qty   = max( 1, min( 1000000, absint( $_POST['qty'] ?? 0 ) ) );
+		if ( $r['sizes'] ) {
+			$qty = 0;
+			foreach ( $r['sizes'] as $sz ) {
+				$sizes[ $sz['size'] ] = (int) $sz['qty'];
+				$qty                 += (int) $sz['qty'];
+			}
+		}
+		$q   = MDO_Pricing::quote( $r['cfg'], $r['color'], $qty, $r['prints'], $sizes );
+		$var = wc_get_product( $vid );
+		if ( is_wp_error( $q ) || ! $var ) {
+			wp_send_json_error( array( 'msg' => 'Deze samenstelling kan niet berekend worden. Neem contact met ons op.' ) );
+		}
+
+		$order = wc_create_order( array(
+			'customer_id' => $admin ? 0 : get_current_user_id(),
+			'created_via' => 'mdo-offerte',
+		) );
+		if ( is_wp_error( $order ) ) {
+			wp_send_json_error( array( 'msg' => 'Opslaan lukte niet. Probeer het later opnieuw.' ) );
+		}
+		$values = array(
+			'mdo'       => array( 'prints' => $r['prints'], 'note' => $r['note'] ) + ( $r['sizes'] ? array( 'sizes' => $r['sizes'] ) : array() ),
+			'mdo_quote' => array( 'setup' => $q['setup'], 'unit' => $q['unit'] ),
+			'data'      => $var,
+			'quantity'  => $qty,
 		);
-		if ( '' === $f['name'] || ! is_email( $f['email'] ) ) {
-			wp_send_json_error( array( 'msg' => 'Vul je naam en een geldig e-mailadres in.' ) );
+		if ( ! empty( $_POST['mdo_thumb'] ) ) {
+			$thumb = MDO_Cart::make_thumb( $r['cfg'], $r['color'], wp_unslash( $_POST['mdo_thumb'] ) ); // phpcs:ignore
+			if ( $thumb ) {
+				$values['mdo_thumb'] = $thumb;
+			}
 		}
-		$product = $f['product'] ? wc_get_product( $f['product'] ) : null;
-		$pname   = $product ? $product->get_name() : 'Onbekend product';
-		$id      = wp_insert_post( array(
-			'post_type'   => self::TYPE,
-			'post_status' => 'publish',
-			'post_title'  => wp_strip_all_tags( $f['name'] . ( $f['company'] ? ' (' . $f['company'] . ')' : '' ) . ' – ' . $pname . ' – ' . number_format_i18n( $f['qty'] ) . ' st.' ),
-		), true );
-		if ( is_wp_error( $id ) ) {
-			wp_send_json_error( array( 'msg' => 'Versturen lukte niet. Probeer het later opnieuw.' ) );
+		$item = new WC_Order_Item_Product();
+		$item->set_product( $var );
+		$item->set_quantity( $qty );
+		$line = round( (float) $q['per_pc'] * $qty, 2 ); // excl. btw
+		$item->set_subtotal( $line );
+		$item->set_total( $line );
+		MDO_Cart::order_meta( $item, '', $values, $order );
+		$order->add_item( $item );
+
+		$parts = preg_split( '/\s+/', $name, 2 );
+		$order->set_billing_first_name( $parts[0] );
+		$order->set_billing_last_name( $parts[1] ?? '' );
+		$order->set_billing_company( $company );
+		$order->set_billing_email( $email );
+		$order->set_billing_phone( $phone );
+		if ( $note ) {
+			$order->set_customer_note( $note );
 		}
-		foreach ( $f as $k => $v ) {
-			update_post_meta( $id, '_q_' . $k, $v );
+		$order->calculate_totals( true );
+		$order->set_status( self::REQ, $admin ? 'Offerte aangemaakt door ' . wp_get_current_user()->display_name . '.' : 'Offerteaanvraag via de website.' );
+		$order->save();
+
+		if ( $admin ) {
+			wp_send_json_success( array(
+				'msg'  => 'Offerte aangemaakt.',
+				'edit' => $order->get_edit_order_url(),
+			) );
 		}
-		update_post_meta( $id, '_q_state', 'nieuw' );
 		set_transient( $key, (int) get_transient( $key ) + 1, HOUR_IN_SECONDS );
 
-		// Melding aan de winkel.
-		$to = sanitize_email( (string) MDO_Settings::get( 'footer_email' ) );
-		$to = $to ? $to : get_option( 'admin_email' );
-		$body = "Nieuwe offerteaanvraag via de website.\n\n" . self::text( $id ) . "\n\nBekijk in WordPress: " . admin_url( 'post.php?post=' . $id . '&action=edit' );
-		wp_mail( $to, 'Offerteaanvraag: ' . $pname . ', ' . number_format_i18n( $f['qty'] ) . ' stuks', $body, array( 'Reply-To: ' . $f['name'] . ' <' . $f['email'] . '>' ) );
-
-		// Bevestiging aan de klant.
-		wp_mail( $f['email'], 'We hebben je offerteaanvraag ontvangen', "Hallo " . $f['name'] . ",\n\nBedankt voor je aanvraag. We nemen zo snel mogelijk contact met je op.\n\n" . self::text( $id, false ) . "\n\nMet vriendelijke groet,\n" . get_bloginfo( 'name' ) );
-
-		wp_send_json_success( array( 'msg' => 'Bedankt! We hebben je aanvraag ontvangen en nemen zo snel mogelijk contact met je op.' ) );
-	}
-
-	private static function m( $id, $k ) {
-		return (string) get_post_meta( $id, '_q_' . $k, true );
-	}
-
-	/** Leesbare samenvatting voor mails en het beheerscherm. */
-	private static function text( $id, $contact = true ) {
-		$p    = (int) self::m( $id, 'product' );
-		$rows = array(
-			'Product'          => $p ? get_the_title( $p ) . "\n  " . get_permalink( $p ) : '',
-			'Kleur'            => self::m( $id, 'color' ),
-			'Aantal'           => number_format_i18n( (int) self::m( $id, 'qty' ) ) . ' stuks',
-			'Bedrukking'       => self::m( $id, 'print' ),
-			'Webshopprijs'     => self::m( $id, 'price' ),
-			'Opmerking'        => self::m( $id, 'note' ),
+		// Melding aan de winkel en bevestiging aan de klant.
+		$to  = sanitize_email( (string) MDO_Settings::get( 'footer_email' ) );
+		$to  = $to ? $to : get_option( 'admin_email' );
+		$sum = self::summary( $order );
+		wp_mail(
+			$to,
+			'Offerteaanvraag #' . $order->get_order_number() . ': ' . $var->get_name() . ', ' . number_format_i18n( $qty ) . ' stuks',
+			"Nieuwe offerteaanvraag via de website.\n\n" . $sum . "\n\nOpenen in WooCommerce: " . $order->get_edit_order_url() .
+			"\n\nPas eventueel de prijs aan en zet de status op \"Offerte verstuurd\": de klant krijgt dan de offerte met betaallink.",
+			array( 'Reply-To: ' . $name . ' <' . $email . '>' )
 		);
-		if ( $contact ) {
-			$rows = array(
-				'Naam'     => self::m( $id, 'name' ),
-				'Bedrijf'  => self::m( $id, 'company' ),
-				'E-mail'   => self::m( $id, 'email' ),
-				'Telefoon' => self::m( $id, 'phone' ),
-			) + $rows;
-		}
-		$out = '';
-		foreach ( $rows as $k => $v ) {
-			if ( '' !== trim( (string) $v ) ) {
+		wp_mail(
+			$email,
+			'We hebben je offerteaanvraag ontvangen (#' . $order->get_order_number() . ')',
+			'Hallo ' . $parts[0] . ",\n\nBedankt voor je aanvraag. We bekijken hem en sturen je zo snel mogelijk de offerte.\n\n" . $sum . "\n\nMet vriendelijke groet,\n" . get_bloginfo( 'name' )
+		);
+
+		wp_send_json_success( array( 'msg' => 'Bedankt! We hebben je aanvraag ontvangen (nummer ' . $order->get_order_number() . ') en sturen je zo snel mogelijk de offerte.' ) );
+	}
+
+	private static function summary( $order ) {
+		$out = 'Naam: ' . trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ) . "\n";
+		foreach ( array( 'Bedrijf' => $order->get_billing_company(), 'E-mail' => $order->get_billing_email(), 'Telefoon' => $order->get_billing_phone() ) as $k => $v ) {
+			if ( $v ) {
 				$out .= $k . ': ' . $v . "\n";
 			}
+		}
+		foreach ( $order->get_items() as $it ) {
+			$out .= "\n" . $it->get_name() . ' – ' . number_format_i18n( $it->get_quantity() ) . " stuks\n";
+			foreach ( $it->get_formatted_meta_data( '_', true ) as $m ) {
+				$out .= wp_strip_all_tags( $m->display_key . ': ' . $m->display_value ) . "\n";
+			}
+		}
+		$out .= "\nTotaal: " . html_entity_decode( wp_strip_all_tags( wc_price( $order->get_total() ) ) ) . ' (excl. eventuele verzendkosten)';
+		if ( $order->get_customer_note() ) {
+			$out .= "\nOpmerking: " . $order->get_customer_note();
 		}
 		return trim( $out );
 	}
 
-	// ---------- beheer ----------
+	// ---------- zelf een offerte maken (offertestand) ----------
 
-	public static function columns( $c ) {
-		return array(
-			'cb'        => $c['cb'] ?? '',
-			'title'     => 'Aanvraag',
-			'mdo_q_st'  => 'Status',
-			'mdo_q_con' => 'Contact',
-			'date'      => 'Datum',
-		);
-	}
-
-	public static function column( $col, $id ) {
-		if ( 'mdo_q_st' === $col ) {
-			$st = self::m( $id, 'state' );
-			echo 'behandeld' === $st ? '<span style="color:#1A7F4B">Behandeld</span>' : '<strong style="color:#6123E0">Nieuw</strong>';
-		} elseif ( 'mdo_q_con' === $col ) {
-			echo '<a href="mailto:' . esc_attr( self::m( $id, 'email' ) ) . '">' . esc_html( self::m( $id, 'email' ) ) . '</a>';
-			if ( self::m( $id, 'phone' ) ) {
-				echo '<br>' . esc_html( self::m( $id, 'phone' ) );
-			}
-		}
-	}
-
-	public static function boxes() {
-		add_meta_box( 'mdo_quote_box', 'Aanvraag', array( __CLASS__, 'box' ), self::TYPE, 'normal', 'high' );
-	}
-
-	public static function box( $post ) {
-		wp_nonce_field( 'mdo_quote_state', 'mdo_quote_state_nonce' );
-		echo '<pre style="white-space:pre-wrap;font:14px/1.6 -apple-system,Segoe UI,sans-serif;margin:0 0 16px">' . esc_html( self::text( $post->ID ) ) . '</pre>';
-		$st = self::m( $post->ID, 'state' );
-		echo '<p><label><input type="checkbox" name="mdo_quote_done" value="1" ' . checked( 'behandeld', $st, false ) . '> Behandeld</label></p>';
-		echo '<p><a class="button button-primary" href="mailto:' . esc_attr( self::m( $post->ID, 'email' ) ) . '?subject=' . rawurlencode( 'Offerte ' . get_the_title( (int) self::m( $post->ID, 'product' ) ) ) . '">Beantwoorden per e-mail</a></p>';
-	}
-
-	public static function save_status( $id ) {
-		if ( ! isset( $_POST['mdo_quote_state_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['mdo_quote_state_nonce'] ) ), 'mdo_quote_state' ) || ! current_user_can( 'edit_post', $id ) ) {
+	public static function mode_switch() {
+		if ( ! isset( $_GET['mdo_offertestand'] ) || ! current_user_can( 'edit_shop_orders' ) ) { // phpcs:ignore
 			return;
 		}
-		update_post_meta( $id, '_q_state', empty( $_POST['mdo_quote_done'] ) ? 'nieuw' : 'behandeld' );
+		$on = '1' === $_GET['mdo_offertestand']; // phpcs:ignore
+		setcookie( self::COOKIE, $on ? '1' : '', $on ? time() + DAY_IN_SECONDS : time() - 3600, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
+		$_COOKIE[ self::COOKIE ] = $on ? '1' : '';
+		wp_safe_redirect( $on ? wc_get_page_permalink( 'shop' ) : admin_url( 'admin.php?page=wc-orders' ) );
+		exit;
 	}
 
-	/** Aantal nieuwe aanvragen als bolletje in het menu. */
-	public static function menu_badge( $menu ) {
-		$n = get_posts( array( 'post_type' => self::TYPE, 'numberposts' => 99, 'fields' => 'ids', 'meta_key' => '_q_state', 'meta_value' => 'nieuw' ) );
-		$n = count( $n );
-		if ( ! $n ) {
-			return $menu;
+	public static function menu() {
+		add_submenu_page( 'woocommerce', 'Nieuwe offerte', 'Nieuwe offerte', 'edit_shop_orders', 'mdo-nieuwe-offerte', array( __CLASS__, 'page' ) );
+	}
+
+	public static function page() {
+		echo '<div class="wrap"><h1>Nieuwe offerte</h1>' .
+			'<p>Je kiest product, kleur, aantal en bedrukking in de webshop zelf, net als een klant. Daarna vul je de klantgegevens in. De offerte staat dan bij Bestellingen met status <strong>Offerteaanvraag</strong>.</p>' .
+			'<p><a class="button button-primary button-hero" href="' . esc_url( home_url( '/?mdo_offertestand=1' ) ) . '">Start offertestand in de webshop</a></p>' .
+			'<h2>Een offerte versturen</h2><ol><li>Open de offerte bij Bestellingen (status Offerteaanvraag).</li><li>Pas zo nodig prijzen aan of voeg verzendkosten toe, en klik op <em>Opnieuw berekenen</em>.</li>' .
+			'<li>Zet de status op <strong>Offerte verstuurd</strong> en klik op Bijwerken. De klant krijgt de offerte met een betaallink.</li><li>Na betalen wordt het vanzelf een gewone bestelling.</li></ol></div>';
+	}
+
+	public static function mode_banner() {
+		if ( ! self::admin_mode() ) {
+			return;
 		}
-		foreach ( $menu as $i => $item ) {
-			if ( isset( $item[2] ) && 'edit.php?post_type=' . self::TYPE === $item[2] ) {
-				$menu[ $i ][0] .= ' <span class="awaiting-mod"><span class="pending-count">' . $n . '</span></span>';
-			}
-		}
-		return $menu;
+		echo '<div class="mdo-qmode">Offertestand: kies een product en klik op <strong>Offerte aanmaken</strong>. <a href="' . esc_url( home_url( '/?mdo_offertestand=0' ) ) . '">Stoppen</a></div>';
+	}
+
+	/** Voor de configurator. */
+	public static function is_admin_mode() {
+		return self::admin_mode();
 	}
 }

@@ -202,6 +202,7 @@ class MDO_Frontend {
 			'sizeChart'      => self::size_chart( $product ),
 			'qtyNote'        => (string) $s['qty_note'],
 			'name'           => html_entity_decode( wp_strip_all_tags( $product->get_name() ) ),
+			'adminQuote'     => class_exists( 'MDO_Quote' ) && MDO_Quote::is_admin_mode(),
 			'tax'            => self::tax_factor( $product ),
 			'taxLabel'       => self::tax_label(),
 			'taxRate'        => self::tax_rate( $product ),
