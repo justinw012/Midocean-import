@@ -428,10 +428,45 @@
   var qtyTimer = 0, focusQty = false;
   function nf(n) { return Number(n).toLocaleString('nl-NL'); }
   // Kost een staffel hoger in totaal minder? Dan is "meer stuks voor minder geld" de beste tip.
-  function quoteHref(n) {
-    var color = cfg.colors[st.color], lines = selections().map(function (x) { return '- ' + x.face.label + ': ' + cfg.techniques[x.opt.tech.id].name; });
-    var body = 'Product: ' + (cfg.name || document.title) + '\nLink: ' + location.href.split('?')[0] + '\nKleur: ' + color.name + '\nAantal: ' + n + ' stuks\n' + (lines.length ? 'Bedrukking:\n' + lines.join('\n') + '\n' : '') + '\nOpmerking:\n';
-    return 'mailto:' + cfg.quoteMail + '?subject=' + encodeURIComponent('Offerte: ' + (cfg.name || document.title) + ', ' + n + ' stuks') + '&body=' + encodeURIComponent(body);
+  function quoteInfo() {
+    var color = cfg.colors[st.color], q = quote(color, st.qty, priceSels(selections()));
+    return {
+      color: color.name,
+      print: selections().map(function (x) { return x.face.label + ': ' + cfg.techniques[x.opt.tech.id].name + (x.fs.mode === 'text' ? ' (tekst: ' + x.fs.text + ')' : x.fs.logo ? ' (logo: ' + x.fs.logo.name + ')' : ''); }).join('\n') || 'Blanco',
+      price: eur(q.perPc) + ' per stuk, totaal ' + eur(q.total) + (cfg.taxLabel ? ' (' + cfg.taxLabel + ')' : '')
+    };
+  }
+  // Offerte aanvragen: formulier in een venster; de aanvraag komt in WordPress (menu Offertes) en per mail.
+  function openQuote() {
+    var info = quoteInfo(), ov = document.createElement('div');
+    ov.className = 'mdo-sheet';
+    ov.innerHTML = '<div class="mdo-sheet-in mdo-quote" role="dialog" aria-modal="true" aria-label="Offerte aanvragen"><div class="mdo-row-between"><strong style="font-size:17px">Offerte aanvragen</strong><button type="button" class="mdo-sheet-x" aria-label="Sluiten">×</button></div>' +
+      '<p class="mdo-muted">' + esc(cfg.name || '') + ' · ' + esc(info.color) + ' · <strong>' + nf(st.qty) + ' stuks</strong></p>' +
+      '<form novalidate><label>Naam *<input name="name" class="mdo-input" autocomplete="name" required></label>' +
+      '<label>Bedrijf<input name="company" class="mdo-input" autocomplete="organization"></label>' +
+      '<label>E-mail *<input name="email" type="email" class="mdo-input" autocomplete="email" required></label>' +
+      '<label>Telefoon<input name="phone" type="tel" class="mdo-input" autocomplete="tel"></label>' +
+      '<label>Opmerking<textarea name="note" class="mdo-input" rows="3" placeholder="Bijvoorbeeld meerdere kleuren, gewenste leverdatum of afleveradressen"></textarea></label>' +
+      '<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">' +
+      '<p class="mdo-quote-msg" role="status"></p><button type="submit" class="mdo-buy button alt">Aanvraag versturen</button></form></div>';
+    var close = function () { ov.remove(); };
+    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.mdo-sheet-x')) close(); });
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    var f = ov.querySelector('form'), msg = ov.querySelector('.mdo-quote-msg'), btn = f.querySelector('button[type="submit"]');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!f.elements.name.value.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.elements.email.value.trim())) { msg.className = 'mdo-quote-msg is-err'; msg.textContent = 'Vul je naam en een geldig e-mailadres in.'; return; }
+      var fd = new FormData(f);
+      fd.append('action', 'mdo_quote'); fd.append('nonce', cfg.nonce); fd.append('product', cfg.productId);
+      fd.append('qty', st.qty); fd.append('color', info.color); fd.append('print', info.print); fd.append('price', info.price);
+      btn.disabled = true; msg.className = 'mdo-quote-msg'; msg.textContent = 'Versturen…';
+      fetch(cfg.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
+        if (r && r.success) { f.innerHTML = '<p class="mdo-quote-ok">' + esc((r.data && r.data.msg) || 'Bedankt! We nemen zo snel mogelijk contact met je op.') + '</p>'; }
+        else { btn.disabled = false; msg.className = 'mdo-quote-msg is-err'; msg.textContent = (r && r.data && r.data.msg) || 'Versturen lukte niet. Probeer het opnieuw.'; }
+      }).catch(function () { btn.disabled = false; msg.className = 'mdo-quote-msg is-err'; msg.textContent = 'Versturen lukte niet. Controleer je verbinding en probeer het opnieuw.'; });
+    });
+    document.body.appendChild(ov);
+    setTimeout(function () { var fn = f.elements.name; if (fn && fn.focus) fn.focus(); }, 50);
   }
   function cheaperMore(color, n, ps) {
     var cur = quote(color, n, ps).total, best = null;
@@ -447,7 +482,7 @@
     var color = cfg.colors[st.color], n = st.qty, ps = priceSels(selections()), last = cfg.tiers[cfg.tiers.length - 1], h = '';
     var cm = cheaperMore(color, n, ps);
     if (cm) h += '<div class="mdo-more"><p><strong>' + nf(cm.qty - n) + ' stuks meer is goedkoper!</strong> ' + nf(cm.qty) + ' stuks kost ' + eur(cm.total) + ', dat is ' + eur(cm.save) + ' minder dan ' + nf(n) + ' stuks.</p><button type="button" data-act="qty" data-v="' + cm.qty + '" class="mdo-pill">Maak er ' + nf(cm.qty) + ' van</button></div>';
-    if (n >= last && cfg.quoteMail) h += '<div class="mdo-big"><p><strong>Grote oplage?</strong> Vanaf ' + nf(last) + ' stuks maken we graag een offerte op maat.</p><a class="mdo-pill" href="' + esc(quoteHref(n)) + '">Offerte aanvragen</a></div>';
+    if (n >= last) h += '<div class="mdo-big"><p><strong>Grote oplage?</strong> Vanaf ' + nf(last) + ' stuks maken we graag een offerte op maat.</p><button type="button" class="mdo-pill" data-act="quote">Offerte aanvragen</button></div>';
     return h;
   }
   function priceHtml() {
@@ -994,6 +1029,7 @@
     else if (a === 'va') fs.va = v;
     else if (a === 'noteinfo') { openNoteInfo(); return; }
     else if (a === 'logoinfo') { openLogoInfo(); return; }
+    else if (a === 'quote') { openQuote(); return; }
     else if (a === 'rot') { fs.rot = parseInt(v, 10); fs.size = null; }
     else if (a === 'goto') { st.step = parseInt(v, 10); render(); return; }
     else if (a === 'next') { st.step = Math.min(2, st.step + 1); render(); root.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
