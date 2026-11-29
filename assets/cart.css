@@ -66,8 +66,11 @@
 /* Offerte aanvragen in de winkelwagen */
 .mdo-cq{margin-top:10px;text-align:center}
 .mdo-cq-or{display:block;font-size:13px;color:#8E939C;margin:2px 0 8px}
-.mdo-cq-btn{display:block!important;width:100%;box-sizing:border-box;text-align:center;background:#fff!important;color:#6123E0!important;border:2px solid #6123E0!important;border-radius:999px!important;font-weight:700!important}
-.mdo-cq-btn:hover{background:#F6F3FC!important}
+/* Zelfde vorm als "Doorgaan naar afrekenen" (45 px hoog, 14 px, rond), maar als omlijnde tweede knop */
+.woocommerce .mdo-cq .mdo-cq-btn{display:block!important;width:100%;box-sizing:border-box;height:45px;line-height:41px!important;padding:0 22px!important;margin:0!important;text-align:center;font-size:14px!important;font-weight:400!important;text-transform:none;letter-spacing:normal;background:#fff!important;color:#222!important;border:2px solid #222!important;border-radius:999px!important;box-shadow:none!important;transition:background-color .2s,color .2s}
+.woocommerce .mdo-cq .mdo-cq-btn:hover,.woocommerce .mdo-cq .mdo-cq-btn:focus-visible{background:#222!important;color:#fff!important}
+.mdo-cq-in button[type=submit]{height:45px;line-height:45px;padding:0 22px!important;border-radius:999px!important;font-size:14px!important;font-weight:400!important;background:#222!important;color:#fff!important;border:0!important}
+.mdo-cq-in button[type=submit]:hover{background:#000!important}
 .mdo-cq-note{margin:6px 0 0;font-size:12.5px;color:#6b6880;line-height:1.4}
 .mdo-cq-sheet{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .mdo-cq-in{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:#fff;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;color:#16181D}
