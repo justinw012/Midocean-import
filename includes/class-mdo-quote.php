@@ -32,6 +32,65 @@ class MDO_Quote {
 		add_action( 'init', array( __CLASS__, 'mode_switch' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 60 );
 		add_action( 'wp_footer', array( __CLASS__, 'mode_banner' ) );
+		// Duidelijke knop "Offerte versturen" in het bestelscherm.
+		add_action( 'add_meta_boxes', array( __CLASS__, 'order_box' ), 30 );
+		add_action( 'woocommerce_process_shop_order_meta', array( __CLASS__, 'order_box_save' ), 60 );
+		add_filter( 'woocommerce_order_actions', array( __CLASS__, 'order_actions' ), 10, 2 );
+		add_action( 'woocommerce_order_action_mdo_send_quote', array( __CLASS__, 'order_action_send' ) );
+	}
+
+	public static function order_box() {
+		foreach ( array( 'shop_order', 'woocommerce_page_wc-orders' ) as $screen ) {
+			add_meta_box( 'mdo_quote_send', 'Offerte', array( __CLASS__, 'order_box_html' ), $screen, 'side', 'high' );
+		}
+	}
+
+	public static function order_box_html( $obj ) {
+		$order = wc_get_order( $obj instanceof WP_Post ? $obj->ID : ( is_object( $obj ) && method_exists( $obj, 'get_id' ) ? $obj->get_id() : 0 ) );
+		if ( ! $order ) {
+			return;
+		}
+		if ( $order->has_status( self::REQ ) ) {
+			echo '<p>Controleer de prijzen (pas ze eventueel aan en klik op <em>Opnieuw berekenen</em>). Daarna:</p>' .
+				'<p><button type="submit" class="button button-primary button-large" name="mdo_send_quote" value="1" style="width:100%">Offerte versturen naar klant</button></p>' .
+				'<p class="description">De klant (' . esc_html( $order->get_billing_email() ) . ') krijgt de offerte met een betaallink. De status wordt "Offerte verstuurd".</p>';
+		} elseif ( $order->has_status( self::SENT ) ) {
+			echo '<p>Offerte verstuurd. Betaalt de klant, dan wordt het vanzelf een gewone bestelling.</p>' .
+				'<p><button type="submit" class="button" name="mdo_send_quote" value="1" style="width:100%">Opnieuw versturen</button></p>';
+		} else {
+			echo '<p class="description">Dit is geen offerte.</p>';
+		}
+	}
+
+	/** Na opslaan: status op "Offerte verstuurd" (stuurt de mail), of bij een verstuurde offerte opnieuw mailen. */
+	public static function order_box_save( $order_id ) {
+		if ( empty( $_POST['mdo_send_quote'] ) || ! current_user_can( 'edit_shop_orders' ) ) { // phpcs:ignore -- WooCommerce controleert de nonce van dit formulier
+			return;
+		}
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return;
+		}
+		if ( $order->has_status( self::SENT ) ) {
+			self::send_to_customer( $order_id, $order );
+		} else {
+			$order->update_status( self::SENT, 'Offerte verstuurd.' );
+		}
+	}
+
+	public static function order_actions( $actions, $order = null ) {
+		if ( $order && is_a( $order, 'WC_Order' ) && $order->has_status( array( self::REQ, self::SENT ) ) ) {
+			$actions['mdo_send_quote'] = 'Offerte versturen naar klant';
+		}
+		return $actions;
+	}
+
+	public static function order_action_send( $order ) {
+		if ( $order->has_status( self::SENT ) ) {
+			self::send_to_customer( $order->get_id(), $order );
+		} else {
+			$order->update_status( self::SENT, 'Offerte verstuurd.' );
+		}
 	}
 
 	public static function register() {
@@ -284,7 +343,7 @@ class MDO_Quote {
 			'<p>Je stelt de producten in de webshop zelf samen en legt ze in de winkelwagen, net als een klant. In de winkelwagen klik je op <strong>Offerte aanmaken</strong> en vul je de klantgegevens in. De offerte staat dan bij Bestellingen met status <strong>Offerteaanvraag</strong>.</p>' .
 			'<p><a class="button button-primary button-hero" href="' . esc_url( home_url( '/?mdo_offertestand=1' ) ) . '">Start offertestand in de webshop</a></p>' .
 			'<h2>Een offerte versturen</h2><ol><li>Open de offerte bij Bestellingen (status Offerteaanvraag).</li><li>Pas zo nodig prijzen aan of voeg verzendkosten toe, en klik op <em>Opnieuw berekenen</em>.</li>' .
-			'<li>Zet de status op <strong>Offerte verstuurd</strong> en klik op Bijwerken. De klant krijgt de offerte met een betaallink.</li><li>Na betalen wordt het vanzelf een gewone bestelling.</li></ol></div>';
+			'<li>Klik rechts in het blok <strong>Offerte</strong> op <strong>Offerte versturen naar klant</strong>. De klant krijgt de offerte met een betaallink.</li><li>Na betalen wordt het vanzelf een gewone bestelling.</li></ol></div>';
 	}
 
 	public static function mode_banner() {
