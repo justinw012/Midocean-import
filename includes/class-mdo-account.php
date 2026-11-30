@@ -36,6 +36,8 @@ class MDO_Account {
 		add_filter( 'woocommerce_my_account_my_orders_columns', array( __CLASS__, 'columns' ) );
 		add_action( 'woocommerce_my_account_my_orders_column_order-status', array( __CLASS__, 'col_status' ) );
 		add_action( 'woocommerce_my_account_my_orders_column_order-number', array( __CLASS__, 'col_number' ) );
+		add_action( 'woocommerce_my_account_my_orders_column_order-date', array( __CLASS__, 'col_date' ) );
+		add_action( 'woocommerce_my_account_my_orders_column_order-total', array( __CLASS__, 'col_total' ) );
 		add_filter( 'woocommerce_my_account_my_orders_actions', array( __CLASS__, 'pay_first' ), 20, 2 );
 		add_action( 'woocommerce_order_details_before_order_table', array( __CLASS__, 'pay_banner' ), 5 );
 	}
@@ -172,12 +174,22 @@ class MDO_Account {
 			'<a class="mdo-acc-btn mdo-acc-btn-main mdo-paybar-btn" href="' . esc_url( $order->get_checkout_payment_url() ) . '">Nu betalen</a></div>';
 	}
 
+	public static function col_date( $order ) {
+		$d = $order->get_date_created();
+		echo $d ? '<time datetime="' . esc_attr( $d->date( 'c' ) ) . '">' . esc_html( date_i18n( 'j M Y', $d->getTimestamp() ) ) . '</time>' : '';
+	}
+
+	public static function col_total( $order ) {
+		$n = $order->get_item_count();
+		echo '<strong class="mdo-ol-tot">' . wp_kses_post( wc_price( $order->get_total() ) ) . '</strong><small class="mdo-ol-items">' . esc_html( number_format_i18n( $n ) . ( 1 === $n ? ' artikel' : ' artikelen' ) ) . '</small>';
+	}
+
 	public static function col_status( $order ) {
 		echo self::status_badge( $order ); // phpcs:ignore
 	}
 
 	public static function col_number( $order ) {
-		echo '<a class="mdo-ol-num" href="' . esc_url( $order->get_view_order_url() ) . '">' . self::thumbs( $order, 2 ) . '<span>#' . esc_html( $order->get_order_number() ) . '</span></a>'; // phpcs:ignore
+		echo '<a class="mdo-ol-num" href="' . esc_url( $order->get_view_order_url() ) . '">' . self::thumbs( $order, 1 ) . '<span>#' . esc_html( $order->get_order_number() ) . '</span></a>'; // phpcs:ignore
 	}
 
 	private static function status_badge( $order ) {

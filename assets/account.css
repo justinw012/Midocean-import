@@ -173,3 +173,29 @@
 .mdo-paybar span{font-size:13.5px;color:#40434A}
 .mdo-paybar-btn{height:46px!important;padding:0 26px!important;font-size:15px!important}
 @media (max-width:600px){.mdo-paybar-btn{width:100%}}
+/* Bestellingenlijst: niets meer door elkaar */
+.mdo-account table.woocommerce-orders-table tbody th,.mdo-account table.woocommerce-orders-table tbody td{background:none!important;border:0!important;border-top:1px solid #F1EFEA!important;padding:14px 12px!important;vertical-align:middle;font-weight:400;text-align:left}
+.mdo-account table.woocommerce-orders-table thead th{padding:12px!important;white-space:nowrap}
+.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-number{white-space:nowrap;width:1%}
+.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-date{white-space:nowrap;color:#40434A}
+.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-total{white-space:nowrap}
+.mdo-ol-tot{display:block;font-weight:700;color:#16181D}
+.mdo-ol-items{display:block;font-size:12.5px;color:#6b6880}
+.mdo-ol-num{gap:10px}
+.mdo-ol-num .mdo-od-thumbs img,.mdo-ol-num .mdo-od-more{width:38px;height:38px}
+.mdo-ol-num .mdo-od-more{margin-left:-12px}
+.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-actions{white-space:normal;text-align:right;width:1%}
+.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-actions .button{margin:3px 0 3px 6px!important;white-space:nowrap}
+@media (min-width:861px) and (max-width:1180px){
+  .mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-actions{min-width:120px}
+  .mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-actions .button{display:flex!important;justify-content:center;margin:4px 0!important;width:100%}
+}
+.mdo-account table.woocommerce-orders-table{table-layout:auto!important;width:100%}
+.mdo-account table.woocommerce-orders-table thead th{text-align:left!important}
+.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-number,.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-number a{overflow:visible}
+.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-actions{white-space:nowrap}
+.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-actions .button{display:inline-flex!important;width:auto}
+@media (min-width:861px) and (max-width:1180px){
+  .mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-actions{white-space:normal}
+}
+.mdo-ol-num{display:flex!important;align-items:center;white-space:nowrap}.mdo-ol-num>*{flex:none!important}.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-number{min-width:140px}
