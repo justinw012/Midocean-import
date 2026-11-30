@@ -338,3 +338,14 @@ html:has(body.mdo-configured),body.mdo-configured{overflow-x:clip!important;over
 .mdo-gal-count{position:absolute;z-index:3;right:12px;bottom:10px;padding:3px 10px;border-radius:999px;background:rgba(22,24,29,.6);color:#fff;font-size:12px;font-weight:600}
 .mdo-turn-down{bottom:10px}
 .mdo-turn-strip,.mdo-turn-hint{display:none!important}
+/* Productfoto's: altijd alle miniaturen in beeld (ook op mobiel), klein en in één rij */
+.mdo-configured .mdo-stage .mdo-stage-strip.mdo-thumbs-all{display:flex!important;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;justify-content:center;margin:10px 0 0;padding:2px}
+.mdo-stage-strip.mdo-thumbs-all::-webkit-scrollbar{display:none}
+.mdo-stage-strip.mdo-thumbs-all button{border-radius:12px!important;border:1.5px solid #ECEAE5!important;background:#fff}
+.mdo-stage-strip.mdo-thumbs-all button.is-on{border:2px solid #6123E0!important}
+@media (max-width:700px){
+  .mdo-configured .mdo-stage .mdo-stage-strip.mdo-thumbs-all{justify-content:flex-start}
+  .mdo-stage-strip.mdo-thumbs-all button{width:52px!important;height:52px!important;flex:0 0 52px}
+  .mdo-configured .mdo-stage.is-compact .mdo-stage-main.mdo-turnable{flex-direction:column}
+}
+.mdo-gal-count{display:none}

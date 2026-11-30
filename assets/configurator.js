@@ -933,8 +933,8 @@
     var anim2 = turnAnim ? ' mdo-turn-in-' + turnAnim : '';
     turnAnim = '';
     return tabs + '<div class="mdo-stage-main mdo-turnable"><a class="mdo-gallery-main' + anim2 + '" href="' + esc(cur.full) + '" data-act="zoom"><img src="' + esc(cur.large) + '" alt="' + esc(cur.alt || c.name) + '"></a>' +
-      (nav ? '<button type="button" class="mdo-turn mdo-turn-prev" data-gnav="prev" aria-label="Vorige foto">‹</button><button type="button" class="mdo-turn mdo-turn-next" data-gnav="next" aria-label="Volgende foto">›</button><span class="mdo-gal-count">' + (galView + 1) + ' / ' + g.length + '</span>' : '') + '</div>' +
-      '<div class="mdo-gallery-thumbs mdo-stage-strip">' + g.map(function (x, i) {
+      (nav ? '<button type="button" class="mdo-turn mdo-turn-prev" data-gnav="prev" aria-label="Vorige foto">‹</button><button type="button" class="mdo-turn mdo-turn-next" data-gnav="next" aria-label="Volgende foto">›</button>' : '') + '</div>' +
+      '<div class="mdo-gallery-thumbs mdo-stage-strip mdo-thumbs-all">' + g.map(function (x, i) {
         return '<button type="button" data-gi="' + i + '" class="' + (galView === i ? 'is-on' : '') + '" aria-label="Foto ' + (i + 1) + '"><img src="' + esc(x.thumb) + '" alt=""></button>';
       }).join('') + '</div>';
   }
