@@ -84,6 +84,7 @@ A: {verzendkosten}
 # Retourneren
 V: Kan ik een bestelling retourneren?
 A: Bedrukte artikelen worden speciaal voor jou gemaakt en kunnen daarom niet geretourneerd worden. Is er iets mis met je bestelling? Neem dan zo snel mogelijk contact met ons op.',
+			'retour_text'      => 'Bedrukte artikelen maken we speciaal voor jou, met jouw logo of tekst. Ze kunnen daarom niet geretourneerd of omgeruild worden. Voordat we gaan drukken, krijg je altijd een drukproef ter goedkeuring.'."\n".''."\n".'Is er iets mis met je bestelling, bijvoorbeeld beschadigd of anders dan de goedgekeurde drukproef? Neem dan zo snel mogelijk contact met ons op via {email} of {telefoon}, dan lossen we het samen op.',
 			'over_title'       => 'PromoFun: de specialist in promotieartikelen voor jouw merk',
 			'over_intro'       => "Bij PromoFun helpen we bedrijven hun merkidentiteit te versterken met unieke promotieartikelen. Onze aanpak en hoogwaardige producten zorgen ervoor dat onze klanten blijvende indrukken achterlaten bij hun doelgroepen.\n\nMet onze focus op kwaliteit en creativiteit realiseren we succesvolle campagnes voor uiteenlopende klanten, wat leidt tot meer merkbekendheid en klantloyaliteit.",
 			'over_story_title' => 'Van concept tot succes: onze reis',

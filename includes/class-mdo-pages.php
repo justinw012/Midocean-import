@@ -11,6 +11,7 @@ class MDO_Pages {
 		add_shortcode( 'promofun_over', array( __CLASS__, 'over' ) );
 		add_shortcode( 'promofun_contact', array( __CLASS__, 'contact' ) );
 		add_shortcode( 'promofun_faq', array( __CLASS__, 'faq' ) );
+		add_shortcode( 'promofun_retour', array( __CLASS__, 'retour' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'wp_ajax_mdo_contact', array( __CLASS__, 'send' ) );
 		add_action( 'wp_ajax_nopriv_mdo_contact', array( __CLASS__, 'send' ) );
@@ -18,7 +19,7 @@ class MDO_Pages {
 
 	public static function assets() {
 		$post = get_post();
-		if ( ! is_singular() || ! $post || ( ! has_shortcode( $post->post_content, 'promofun_over' ) && ! has_shortcode( $post->post_content, 'promofun_contact' ) && ! has_shortcode( $post->post_content, 'promofun_faq' ) ) ) {
+		if ( ! is_singular() || ! $post || ( ! has_shortcode( $post->post_content, 'promofun_over' ) && ! has_shortcode( $post->post_content, 'promofun_contact' ) && ! has_shortcode( $post->post_content, 'promofun_faq' ) && ! has_shortcode( $post->post_content, 'promofun_retour' ) ) ) {
 			return;
 		}
 		wp_enqueue_style( 'mdo-pages', MDO_URL . 'assets/pages.css', array(), MDO_VERSION );
@@ -241,6 +242,34 @@ class MDO_Pages {
 			</section>
 			<?php if ( $ld ) : ?>
 			<script type="application/ld+json"><?php echo wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => $ld ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); ?></script>
+			<?php endif; ?>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+
+	// ---------- Retourneren ----------
+
+	public static function retour() {
+		$s     = MDO_Settings::all();
+		$email = sanitize_email( (string) $s['footer_email'] );
+		$phone = trim( (string) $s['footer_phone'] );
+		$html  = self::paras( (string) $s['retour_text'] );
+		$html  = strtr( $html, array(
+			'{email}'    => $email ? '<a href="mailto:' . esc_attr( $email ) . '">' . esc_html( $email ) . '</a>' : 'e-mail',
+			'{telefoon}' => $phone ? '<a href="tel:' . esc_attr( preg_replace( '/[^0-9+]/', '', $phone ) ) . '">' . esc_html( $phone ) . '</a>' : 'telefoon',
+		) );
+		$cpage = self::find_page( 'promofun_contact' );
+		ob_start();
+		?>
+		<div class="mdo-pg mdo-retour">
+			<section class="mdo-pg-hero mdo-pg-hero-sm">
+				<span class="mdo-pg-kicker">Retourneren</span>
+				<h2>Retourneren en klachten</h2>
+			</section>
+			<article class="mdo-pg-card mdo-pg-text"><?php echo $html; // phpcs:ignore -- opgebouwd uit esc_html en eigen links ?></article>
+			<?php if ( $cpage ) : ?>
+			<p class="mdo-pg-btns mdo-pg-left"><a class="mdo-pg-btn mdo-pg-btn-main" href="<?php echo esc_url( get_permalink( $cpage ) ); ?>">Neem contact op</a></p>
 			<?php endif; ?>
 		</div>
 		<?php

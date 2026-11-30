@@ -71,7 +71,7 @@ class MDO_Footer {
 			array( '[promofun_over]', 'over', 'over-ons' ),
 			array( '[promofun_contact]', 'contact', 'contact-2' ),
 			array( '[promofun_faq]', 'faq', 'veelgestelde-vragen' ),
-			array( 'retourneren', 'retour', 'retourbeleid', 'refund_returns' ),
+			array( '[promofun_retour]', 'retourneren', 'retour', 'retourbeleid', 'refund_returns' ),
 		) as $paths ) {
 			$l = self::page_link( $paths );
 			if ( $l ) {

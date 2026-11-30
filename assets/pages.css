@@ -84,3 +84,6 @@ a.mdo-pg-item:hover{border-color:#CDBDF7;box-shadow:0 6px 18px rgba(97,35,224,.0
 .mdo-faq-a p{font-size:15px}
 .mdo-faq-none{max-width:860px;margin:0 auto 26px;padding:16px;border-radius:14px;background:#FFF6E5;color:#7A4B00}
 .mdo-faq .mdo-pg-cta{max-width:860px;margin:10px auto 0}
+.mdo-pg-text{max-width:860px}
+.mdo-pg-text a{color:#6123E0;font-weight:600}
+.mdo-pg-left{justify-content:flex-start;margin-top:18px}
