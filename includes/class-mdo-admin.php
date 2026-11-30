@@ -63,6 +63,13 @@ class MDO_Admin {
 			'footer_address'   => sanitize_textarea_field( wp_unslash( $in['footer_address'] ?? '' ) ),
 			'footer_kvk'       => sanitize_text_field( wp_unslash( $in['footer_kvk'] ?? '' ) ),
 			'footer_btw'       => sanitize_text_field( wp_unslash( $in['footer_btw'] ?? '' ) ),
+			'over_title'       => sanitize_text_field( wp_unslash( $in['over_title'] ?? '' ) ),
+			'over_intro'       => sanitize_textarea_field( wp_unslash( $in['over_intro'] ?? '' ) ),
+			'over_story_title' => sanitize_text_field( wp_unslash( $in['over_story_title'] ?? '' ) ),
+			'over_story'       => sanitize_textarea_field( wp_unslash( $in['over_story'] ?? '' ) ),
+			'over_mission'     => sanitize_textarea_field( wp_unslash( $in['over_mission'] ?? '' ) ),
+			'over_values'      => sanitize_textarea_field( wp_unslash( $in['over_values'] ?? '' ) ),
+			'over_team'        => sanitize_textarea_field( wp_unslash( $in['over_team'] ?? '' ) ),
 			'home_products'    => implode( ',', array_filter( array_map( 'absint', preg_split( '/[\s,;]+/', (string) ( $in['home_products'] ?? '' ) ) ) ) ),
 			'home_hero'        => implode( ',', array_filter( array_map( 'absint', preg_split( '/[\s,;]+/', (string) ( $in['home_hero'] ?? '' ) ) ) ) ),
 			'categories'       => array_values( array_map( 'sanitize_text_field', (array) ( $in['categories'] ?? array() ) ) ),
@@ -366,6 +373,16 @@ class MDO_Admin {
 						</p>
 						<p><label>Adres (optioneel)<br><textarea name="footer_address" rows="2" class="regular-text"><?php echo esc_textarea( $s['footer_address'] ); ?></textarea></label></p>
 						<p class="description">Leeg = niet tonen. Klantenservice toont vanzelf je pagina's Verzending, Over, Contact, Veelgestelde vragen, Algemene voorwaarden en Privacybeleid als ze bestaan.</p>
+					</td></tr>
+					<tr><th>Over ons <code>[promofun_over]</code></th><td>
+						<p><label>Kop<br><input type="text" name="over_title" value="<?php echo esc_attr( $s['over_title'] ); ?>" class="large-text"></label></p>
+						<p><label>Inleiding (lege regel = nieuwe alinea)<br><textarea name="over_intro" rows="4" class="large-text"><?php echo esc_textarea( $s['over_intro'] ); ?></textarea></label></p>
+						<p><label>Kop van het verhaal<br><input type="text" name="over_story_title" value="<?php echo esc_attr( $s['over_story_title'] ); ?>" class="large-text"></label></p>
+						<p><label>Ons verhaal<br><textarea name="over_story" rows="5" class="large-text"><?php echo esc_textarea( $s['over_story'] ); ?></textarea></label></p>
+						<p><label>Onze missie<br><textarea name="over_mission" rows="2" class="large-text"><?php echo esc_textarea( $s['over_mission'] ); ?></textarea></label></p>
+						<p><label>Onze waarden<br><textarea name="over_values" rows="2" class="large-text"><?php echo esc_textarea( $s['over_values'] ); ?></textarea></label></p>
+						<p><label>Team (per regel: Naam | Functie)<br><textarea name="over_team" rows="3" class="large-text"><?php echo esc_textarea( $s['over_team'] ); ?></textarea></label></p>
+						<p class="description">Contactpagina: zet <code>[promofun_contact]</code> op een lege pagina. Die gebruikt de gegevens van de Footer hierboven; berichten gaan naar het e-mailadres daar.</p>
 					</td></tr>
 					<tr><th>Homepage <code>[promofun_home]</code></th><td>
 						<p><label>Kop (elke regel apart; de laatste regel krijgt de kleuren van het logo)<br><textarea name="home_title" rows="3" class="large-text"><?php echo esc_textarea( $s['home_title'] ); ?></textarea></label></p>

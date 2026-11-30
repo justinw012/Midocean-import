@@ -46,6 +46,14 @@ class MDO_Settings {
 			'footer_kvk'       => '',
 			'footer_btw'       => '', // kleurverloop van het logo in de hele site
 			'tax_toggle'       => 1, // klant kiest zelf incl./excl. btw
+			// Over ons-pagina [promofun_over] (tekst van de oude pagina).
+			'over_title'       => 'PromoFun: de specialist in promotieartikelen voor jouw merk',
+			'over_intro'       => "Bij PromoFun helpen we bedrijven hun merkidentiteit te versterken met unieke promotieartikelen. Onze aanpak en hoogwaardige producten zorgen ervoor dat onze klanten blijvende indrukken achterlaten bij hun doelgroepen.\n\nMet onze focus op kwaliteit en creativiteit realiseren we succesvolle campagnes voor uiteenlopende klanten, wat leidt tot meer merkbekendheid en klantloyaliteit.",
+			'over_story_title' => 'Van concept tot succes: onze reis',
+			'over_story'       => "PromoFun werd opgericht met één doel: bedrijven helpen hun boodschap effectief over te brengen. Sinds onze oprichting bouwen we aan een sterke reputatie met promotieartikelen die echte impact maken. Door de jaren heen zijn we gegroeid en hebben we ons assortiment uitgebreid, zodat we nog beter aansluiten op de behoeften van onze klanten.\n\nWat begon als een klein familiebedrijf, is uitgegroeid tot een vaste partner op het gebied van promotieartikelen, met een brede klantenbasis en een betrokken team.",
+			'over_mission'     => 'Bij PromoFun is onze missie om merken te laten schitteren met creatieve en opvallende promotieartikelen die een blijvende band creëren met hun doelgroep.',
+			'over_values'      => 'Wij geloven in kwaliteit, creativiteit en klantgerichtheid. Deze waarden drijven ons om altijd het beste te leveren aan onze klanten.',
+			'over_team'        => "Marcel Wolterinck | Eigenaar\nJustin Wolterinck | Product & web\nAnnette Wolterinck | Sales",
 			'home_products'    => '',
 			'home_hero'        => '',
 		);

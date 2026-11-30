@@ -1,0 +1,66 @@
+/* Over ons en Contact */
+.mdo-pg{--pf-grad:linear-gradient(90deg,#2EC5EE,#6123E0 55%,#E048C8);color:#16181D;margin:0 0 40px}
+.mdo-pg h2{font-size:clamp(24px,3.2vw,34px);line-height:1.2;margin:6px 0 14px;font-weight:800}
+.mdo-pg h3{font-size:19px;line-height:1.3;margin:4px 0 10px;font-weight:700}
+.mdo-pg p{font-size:15.5px;line-height:1.65;margin:0 0 12px;color:#3D4048}
+.mdo-pg-kicker{display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--pf-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mdo-pg-hero{padding:34px 34px 22px;border-radius:24px;background:linear-gradient(135deg,#EEF9FD 0%,#F4EEFF 55%,#FDEFF9 100%);margin-bottom:22px}
+.mdo-pg-hero-sm{padding-bottom:14px}
+.mdo-pg-lead{max-width:760px}
+.mdo-pg-lead p{font-size:16.5px}
+.mdo-pg-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;margin-bottom:34px}
+.mdo-pg-stack{display:grid;gap:22px;align-content:start}
+.mdo-pg-card{background:#fff;border:1px solid #ECEAE5;border-radius:20px;padding:24px 26px}
+.mdo-pg-tint1{background:#F6F3FC;border-color:#EAE3FB}
+.mdo-pg-tint2{background:#EEF9FD;border-color:#DDF0F8}
+.mdo-pg-team{text-align:center;margin:0 0 34px}
+.mdo-pg-people{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;margin-top:8px}
+.mdo-pg-person{display:flex;flex-direction:column;align-items:center;gap:4px;width:200px;padding:22px 14px;border:1px solid #ECEAE5;border-radius:20px;background:#fff}
+.mdo-pg-person strong{font-size:16px}
+.mdo-pg-person span:last-child{font-size:14px;color:#6b6880}
+.mdo-pg-avatar{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff;margin-bottom:8px}
+.mdo-pg-av0{background:linear-gradient(135deg,#2EC5EE,#6123E0)}
+.mdo-pg-av1{background:linear-gradient(135deg,#6123E0,#E048C8)}
+.mdo-pg-av2{background:linear-gradient(135deg,#E048C8,#FF9F43)}
+.mdo-pg-cta{text-align:center;padding:34px 24px;border-radius:24px;background:#6123E0;color:#fff}
+.mdo-pg-cta h2{color:#fff}
+.mdo-pg-cta p{color:rgba(255,255,255,.88);max-width:620px;margin:0 auto 18px}
+.mdo-pg-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.mdo-pg-btn{display:inline-flex;align-items:center;justify-content:center;height:45px;padding:0 24px;border-radius:999px;border:2px solid #222;background:#fff;color:#222!important;font-size:14px;font-weight:600;text-decoration:none!important;cursor:pointer;transition:background-color .2s,color .2s}
+.mdo-pg-btn:hover{background:#222;color:#fff!important}
+.mdo-pg-btn-main{background:#222;color:#fff!important}
+.mdo-pg-btn-main:hover{background:#000}
+.mdo-pg-cta .mdo-pg-btn{border-color:#fff;background:transparent;color:#fff!important}
+.mdo-pg-cta .mdo-pg-btn:hover{background:#fff;color:#6123E0!important}
+.mdo-pg-cta .mdo-pg-btn-main{background:#fff;color:#6123E0!important}
+/* Contact */
+.mdo-pg-contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:22px;align-items:start}
+.mdo-pg-info{display:grid;gap:12px}
+.mdo-pg-item{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;border:1px solid #ECEAE5;border-radius:18px;background:#fff;color:#16181D!important;text-decoration:none!important;font-size:15.5px;line-height:1.45;transition:border-color .2s,box-shadow .2s}
+a.mdo-pg-item:hover{border-color:#CDBDF7;box-shadow:0 6px 18px rgba(97,35,224,.08)}
+.mdo-pg-item small{display:block;font-size:12.5px;color:#8E939C;font-weight:600;margin-bottom:2px}
+.mdo-pg-item>span:last-child{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.mdo-pg-ic{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#F6F3FC;color:#6123E0;font-size:18px}
+.mdo-pg-quote p{font-size:14.5px}
+.mdo-pg-form{display:grid;gap:12px}
+.mdo-pg-form h3{margin-bottom:2px}
+.mdo-pg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mdo-pg-form label{display:grid;gap:5px;font-weight:600;font-size:14px}
+.mdo-pg-form input,.mdo-pg-form textarea{width:100%;box-sizing:border-box;padding:11px 13px;border:1.5px solid #D9D6E3;border-radius:12px;font-size:16px;background:#fff;font-family:inherit}
+.mdo-pg-form input:focus,.mdo-pg-form textarea:focus{border-color:#6123E0;outline:none}
+.mdo-pg-form .mdo-pg-btn{justify-self:start}
+.mdo-pg-hp{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important}
+.mdo-pg-msg{margin:0;min-height:1em;font-size:14px;color:#5E636D}
+.mdo-pg-msg.is-err{color:#B42318}
+.mdo-pg-ok{padding:16px;border-radius:14px;background:#EAF8EF;color:#14532D;font-weight:600}
+@media (max-width:860px){
+  .mdo-pg-grid,.mdo-pg-contact{grid-template-columns:1fr}
+  .mdo-pg-hero{padding:24px 20px 14px;border-radius:20px}
+  .mdo-pg-card{padding:20px}
+}
+@media (max-width:520px){
+  .mdo-pg-two{grid-template-columns:1fr}
+  .mdo-pg-person{width:calc(50% - 9px);padding:18px 10px}
+  .mdo-pg-avatar{width:68px;height:68px;font-size:23px}
+  .mdo-pg-form .mdo-pg-btn{justify-self:stretch}
+}
