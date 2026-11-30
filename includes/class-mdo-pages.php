@@ -10,6 +10,7 @@ class MDO_Pages {
 	public static function init() {
 		add_shortcode( 'promofun_over', array( __CLASS__, 'over' ) );
 		add_shortcode( 'promofun_contact', array( __CLASS__, 'contact' ) );
+		add_shortcode( 'promofun_faq', array( __CLASS__, 'faq' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'wp_ajax_mdo_contact', array( __CLASS__, 'send' ) );
 		add_action( 'wp_ajax_nopriv_mdo_contact', array( __CLASS__, 'send' ) );
@@ -17,10 +18,13 @@ class MDO_Pages {
 
 	public static function assets() {
 		$post = get_post();
-		if ( ! is_singular() || ! $post || ( ! has_shortcode( $post->post_content, 'promofun_over' ) && ! has_shortcode( $post->post_content, 'promofun_contact' ) ) ) {
+		if ( ! is_singular() || ! $post || ( ! has_shortcode( $post->post_content, 'promofun_over' ) && ! has_shortcode( $post->post_content, 'promofun_contact' ) && ! has_shortcode( $post->post_content, 'promofun_faq' ) ) ) {
 			return;
 		}
 		wp_enqueue_style( 'mdo-pages', MDO_URL . 'assets/pages.css', array(), MDO_VERSION );
+		if ( has_shortcode( $post->post_content, 'promofun_faq' ) ) {
+			wp_enqueue_script( 'mdo-faq', MDO_URL . 'assets/faq.js', array(), MDO_VERSION, true );
+		}
 		if ( has_shortcode( $post->post_content, 'promofun_contact' ) ) {
 			wp_enqueue_script( 'mdo-pages', MDO_URL . 'assets/pages.js', array(), MDO_VERSION, true );
 			wp_localize_script( 'mdo-pages', 'MDO_CONTACT', array(
@@ -122,6 +126,125 @@ class MDO_Pages {
 	private static function find_page( $code ) {
 		$ids = get_posts( array( 'post_type' => 'page', 'post_status' => 'publish', 's' => '[' . $code, 'fields' => 'ids', 'numberposts' => 1 ) );
 		return $ids ? (int) $ids[0] : 0;
+	}
+
+	// ---------- Veelgestelde vragen ----------
+
+	/** Woorden die de site zelf invult. */
+	private static function faq_tokens() {
+		$s    = MDO_Settings::all();
+		$ship = class_exists( 'MDO_Shipping' ) ? MDO_Shipping::get() : array( 'cost' => '', 'free_from' => '' );
+		$cost = (float) $ship['cost'];
+		$vk   = $cost > 0 ? 'We rekenen ' . wp_strip_all_tags( wc_price( $cost ) ) . ' verzendkosten per bestelling' : 'Verzenden is gratis';
+		if ( $cost > 0 && '' !== (string) $ship['free_from'] ) {
+			$vk .= '; vanaf ' . wp_strip_all_tags( wc_price( (float) $ship['free_from'] ) ) . ' verzenden we gratis';
+		}
+		$vk .= '. Je ziet het bedrag ook in de winkelwagen.';
+		$pay = array();
+		if ( function_exists( 'WC' ) && WC()->payment_gateways() ) {
+			foreach ( WC()->payment_gateways()->get_available_payment_gateways() as $g ) {
+				$pay[] = wp_strip_all_tags( $g->get_title() );
+			}
+		}
+		$pay = array_values( array_unique( array_filter( $pay ) ) );
+		if ( $pay ) {
+			$last = array_pop( $pay );
+			$pm   = 'Je kunt betalen met ' . ( $pay ? implode( ', ', $pay ) . ' of ' : '' ) . $last . '. Bij een offerte betaal je via de betaallink in de mail.';
+		} else {
+			$pm = 'Je ziet de betaalmogelijkheden bij het afrekenen.';
+		}
+		return array(
+			'{verzendkosten}'  => $vk,
+			'{betaalmethoden}' => $pm,
+			'{hoeveelheid}'    => trim( (string) $s['qty_note'] ) ? trim( $s['qty_note'] ) : 'Ja, je krijgt het aantal dat je bestelt.',
+			'{email}'          => (string) $s['footer_email'],
+			'{telefoon}'       => (string) $s['footer_phone'],
+		);
+	}
+
+	/** "# Onderwerp", "V: vraag", "A: antwoord" → onderwerpen met vragen. */
+	private static function faq_parse( $text ) {
+		$tok    = self::faq_tokens();
+		$groups = array();
+		$g      = -1;
+		$q      = null;
+		foreach ( preg_split( "/\r?\n/", (string) $text ) as $line ) {
+			$line = trim( $line );
+			if ( '' === $line ) {
+				continue;
+			}
+			if ( '#' === $line[0] ) {
+				$groups[] = array( 'title' => trim( ltrim( $line, '#' ) ), 'items' => array() );
+				$g        = count( $groups ) - 1;
+				continue;
+			}
+			if ( $g < 0 ) {
+				$groups[] = array( 'title' => 'Algemeen', 'items' => array() );
+				$g        = 0;
+			}
+			if ( preg_match( '/^V:\s*(.+)$/iu', $line, $m ) ) {
+				$groups[ $g ]['items'][] = array( 'q' => $m[1], 'a' => '' );
+				$q                       = count( $groups[ $g ]['items'] ) - 1;
+			} elseif ( null !== $q && isset( $groups[ $g ]['items'][ $q ] ) ) {
+				$a = preg_replace( '/^A:\s*/iu', '', $line );
+				$groups[ $g ]['items'][ $q ]['a'] .= ( $groups[ $g ]['items'][ $q ]['a'] ? "\n" : '' ) . strtr( $a, $tok );
+			}
+		}
+		return array_values( array_filter( $groups, function ( $x ) {
+			return ! empty( $x['items'] );
+		} ) );
+	}
+
+	public static function faq() {
+		$groups = self::faq_parse( MDO_Settings::get( 'faq_text' ) );
+		$cpage  = self::find_page( 'promofun_contact' );
+		$ld     = array();
+		ob_start();
+		?>
+		<div class="mdo-pg mdo-faq" data-mdo-faq>
+			<section class="mdo-pg-hero mdo-pg-hero-sm">
+				<span class="mdo-pg-kicker">Veelgestelde vragen</span>
+				<h2>Waarmee kunnen we je helpen?</h2>
+				<label class="mdo-faq-search"><span class="screen-reader-text">Zoek een vraag</span>
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+					<input type="search" placeholder="Zoek een vraag, bijv. levertijd of logo" data-faq-q autocomplete="off">
+				</label>
+				<div class="mdo-faq-chips" role="tablist">
+					<button type="button" class="is-on" data-faq-g="">Alles</button>
+					<?php foreach ( $groups as $i => $gr ) : ?>
+					<button type="button" data-faq-g="<?php echo (int) $i; ?>"><?php echo esc_html( $gr['title'] ); ?></button>
+					<?php endforeach; ?>
+				</div>
+			</section>
+			<?php foreach ( $groups as $i => $gr ) : ?>
+			<section class="mdo-faq-group" data-faq-group="<?php echo (int) $i; ?>">
+				<h3><?php echo esc_html( $gr['title'] ); ?></h3>
+				<?php
+				foreach ( $gr['items'] as $it ) :
+					$ld[] = array( '@type' => 'Question', 'name' => $it['q'], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $it['a'] ) );
+					?>
+				<details class="mdo-faq-item">
+					<summary><?php echo esc_html( $it['q'] ); ?></summary>
+					<div class="mdo-faq-a"><?php echo self::paras( $it['a'] ); // phpcs:ignore ?></div>
+				</details>
+				<?php endforeach; ?>
+			</section>
+			<?php endforeach; ?>
+			<p class="mdo-faq-none" hidden>Geen vragen gevonden. Probeer een ander woord, of stel je vraag hieronder.</p>
+			<section class="mdo-pg-cta">
+				<h2>Staat je vraag er niet bij?</h2>
+				<p>We helpen je graag verder.</p>
+				<div class="mdo-pg-btns">
+					<?php if ( $cpage ) : ?><a class="mdo-pg-btn mdo-pg-btn-main" href="<?php echo esc_url( get_permalink( $cpage ) ); ?>">Neem contact op</a><?php endif; ?>
+					<?php if ( MDO_Settings::get( 'footer_phone' ) ) : ?><a class="mdo-pg-btn" href="tel:<?php echo esc_attr( preg_replace( '/[^0-9+]/', '', MDO_Settings::get( 'footer_phone' ) ) ); ?>">Bel <?php echo esc_html( MDO_Settings::get( 'footer_phone' ) ); ?></a><?php endif; ?>
+				</div>
+			</section>
+			<?php if ( $ld ) : ?>
+			<script type="application/ld+json"><?php echo wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => $ld ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); ?></script>
+			<?php endif; ?>
+		</div>
+		<?php
+		return ob_get_clean();
 	}
 
 	// ---------- Contact ----------

@@ -47,6 +47,43 @@ class MDO_Settings {
 			'footer_btw'       => '', // kleurverloop van het logo in de hele site
 			'tax_toggle'       => 1, // klant kiest zelf incl./excl. btw
 			// Over ons-pagina [promofun_over] (tekst van de oude pagina).
+			'faq_text'         => '# Bestellen
+V: Hoe bestel ik?
+A: Kies een product, de kleur en het aantal. Upload je logo (of typ een tekst) en kies waar en hoe het erop komt. Je ziet direct een voorbeeld en de prijs inclusief bedrukking. Leg het in de winkelwagen en reken af.
+V: Welke aantallen kan ik bestellen?
+A: Kies een van de staffels (50, 100, 250, 500, 1.000 of 2.500+) of vul via "Ander aantal" zelf een aantal in. Hoe meer stuks, hoe lager de prijs per stuk. Is een paar stuks meer in totaal goedkoper, dan zie je dat meteen.
+V: Kan ik meerdere producten in één bestelling doen?
+A: Ja. Stel elk product samen en leg het in de winkelwagen. Je rekent alles in één keer af.
+V: Wat als een product niet (genoeg) op voorraad is?
+A: Je kunt het gewoon bestellen en betalen. Na je bestelling laten we je weten wanneer het geleverd wordt.
+V: Krijg ik precies het aantal dat ik bestel?
+A: {hoeveelheid}
+# Logo en bedrukking
+V: Welke bestanden kan ik uploaden?
+A: PDF, AI, EPS, SVG, PNG en JPG, tot 20 MB. Het beste is een vectorbestand (PDF, AI, EPS of SVG): dat blijft scherp op elk formaat. Bij het uploaden staat een i-tje met tips.
+V: Ik heb mijn logo nu niet bij de hand. Kan ik toch bestellen?
+A: Ja. Sla het uploaden over en lever je logo later aan; we nemen na je bestelling contact met je op.
+V: Zie ik vooraf hoe het eruit komt te zien?
+A: Je ziet direct een voorbeeld op het product; dat is een indicatie. Voordat we gaan drukken krijg je een drukproef ter goedkeuring.
+V: Welke bedrukkingstechnieken zijn er?
+A: Dat verschilt per product: bijvoorbeeld zeefdruk, tampondruk, gravure, full colour of borduren. Bij elk product zie je welke technieken en drukposities er kunnen, met het prijsverschil.
+V: Wat zijn instelkosten?
+A: Eenmalige kosten per bedrukking om de drukmachine klaar te maken. Ze zitten al verwerkt in de prijs per stuk die je ziet.
+# Prijzen, betalen en offerte
+V: Zijn de prijzen inclusief bedrukking?
+A: Ja, de prijs per stuk is inclusief bedrukking en instelkosten. Met de schakelaar bovenaan kies je zelf of je prijzen inclusief of exclusief btw ziet.
+V: Hoe kan ik betalen?
+A: {betaalmethoden}
+V: Kan ik eerst een offerte krijgen?
+A: Ja. Leg je producten in de winkelwagen en kies "Offerte aanvragen". Je krijgt de offerte per mail en betaalt pas als je akkoord bent.
+# Levering
+V: Hoe lang duurt het voordat ik mijn bestelling heb?
+A: Bij elk product staat wanneer het klaar is bij jouw aantal ("Klaar rond …"). Dat is een indicatie, gerekend vanaf het goedkeuren van de drukproef.
+V: Wat zijn de verzendkosten?
+A: {verzendkosten}
+# Retourneren
+V: Kan ik een bestelling retourneren?
+A: Bedrukte artikelen worden speciaal voor jou gemaakt en kunnen daarom niet geretourneerd worden. Is er iets mis met je bestelling? Neem dan zo snel mogelijk contact met ons op.',
 			'over_title'       => 'PromoFun: de specialist in promotieartikelen voor jouw merk',
 			'over_intro'       => "Bij PromoFun helpen we bedrijven hun merkidentiteit te versterken met unieke promotieartikelen. Onze aanpak en hoogwaardige producten zorgen ervoor dat onze klanten blijvende indrukken achterlaten bij hun doelgroepen.\n\nMet onze focus op kwaliteit en creativiteit realiseren we succesvolle campagnes voor uiteenlopende klanten, wat leidt tot meer merkbekendheid en klantloyaliteit.",
 			'over_story_title' => 'Van concept tot succes: onze reis',

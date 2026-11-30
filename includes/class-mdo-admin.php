@@ -63,6 +63,7 @@ class MDO_Admin {
 			'footer_address'   => sanitize_textarea_field( wp_unslash( $in['footer_address'] ?? '' ) ),
 			'footer_kvk'       => sanitize_text_field( wp_unslash( $in['footer_kvk'] ?? '' ) ),
 			'footer_btw'       => sanitize_text_field( wp_unslash( $in['footer_btw'] ?? '' ) ),
+			'faq_text'         => sanitize_textarea_field( wp_unslash( $in['faq_text'] ?? '' ) ),
 			'over_title'       => sanitize_text_field( wp_unslash( $in['over_title'] ?? '' ) ),
 			'over_intro'       => sanitize_textarea_field( wp_unslash( $in['over_intro'] ?? '' ) ),
 			'over_story_title' => sanitize_text_field( wp_unslash( $in['over_story_title'] ?? '' ) ),
@@ -373,6 +374,10 @@ class MDO_Admin {
 						</p>
 						<p><label>Adres (optioneel)<br><textarea name="footer_address" rows="2" class="regular-text"><?php echo esc_textarea( $s['footer_address'] ); ?></textarea></label></p>
 						<p class="description">Leeg = niet tonen. Klantenservice toont vanzelf je pagina's Verzending, Over, Contact, Veelgestelde vragen, Algemene voorwaarden en Privacybeleid als ze bestaan.</p>
+					</td></tr>
+					<tr><th>Veelgestelde vragen <code>[promofun_faq]</code></th><td>
+						<p><label>Vragen en antwoorden<br><textarea name="faq_text" rows="14" class="large-text code"><?php echo esc_textarea( $s['faq_text'] ); ?></textarea></label></p>
+						<p class="description">Een regel met <code># Onderwerp</code> begint een nieuw onderwerp. <code>V:</code> is de vraag, <code>A:</code> het antwoord. Deze woorden vult de site zelf in: <code>{verzendkosten}</code> (uit de verzendinstellingen), <code>{betaalmethoden}</code> (de betaalmethoden die aan staan in WooCommerce), <code>{hoeveelheid}</code> (de melding hoeveelheid hierboven), <code>{email}</code> en <code>{telefoon}</code> (uit de footer).</p>
 					</td></tr>
 					<tr><th>Over ons <code>[promofun_over]</code></th><td>
 						<p><label>Kop<br><input type="text" name="over_title" value="<?php echo esc_attr( $s['over_title'] ); ?>" class="large-text"></label></p>
