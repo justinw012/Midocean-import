@@ -63,6 +63,8 @@ class MDO_Frontend {
 		add_action( 'woocommerce_single_product_summary', array( __CLASS__, 'render' ), 30 );
 		// Eén prijs: de "vanaf"-prijs van de configurator (incl. bedrukking) in plaats van de kale productprijs.
 		remove_action( 'woocommerce_single_product_summary', 'woocommerce_template_single_price', 10 );
+		// Artikelnummer en categorieën niet onder de prijzen, maar in het tabblad Specificaties.
+		remove_action( 'woocommerce_single_product_summary', 'woocommerce_template_single_meta', 40 );
 
 		// Fotogalerij vervangen door een galerij die per kleur alle foto's toont.
 		// (De standaardgalerij en Variation Gallery luisteren naar het oude bestelformulier.)
@@ -288,13 +290,11 @@ class MDO_Frontend {
 		if ( ! $product || ! $product->get_meta( '_mdo_master_code' ) ) {
 			return $tabs;
 		}
-		if ( self::specs_rows( $product ) || self::attribute_rows( $product ) || $product->get_meta( '_mdo_documents' ) ) {
-			$tabs['mdo_specs'] = array(
-				'title'    => 'Specificaties &amp; downloads',
-				'priority' => 15,
-				'callback' => array( __CLASS__, 'specs_html' ),
-			);
-		}
+		$tabs['mdo_specs'] = array(
+			'title'    => 'Specificaties &amp; downloads',
+			'priority' => 15,
+			'callback' => array( __CLASS__, 'specs_html' ),
+		);
 		return $tabs;
 	}
 
@@ -450,9 +450,17 @@ class MDO_Frontend {
 		global $product;
 		$rows = self::specs_rows( $product ) + self::attribute_rows( $product );
 		$docs = (array) $product->get_meta( '_mdo_documents' );
+		$sku  = $product->get_sku() ? $product->get_sku() : (string) $product->get_meta( '_mdo_master_code' );
+		$cats = wc_get_product_category_list( $product->get_id(), ', ' );
 		echo '<div class="mdo-specs">';
-		if ( $rows ) {
+		if ( $rows || $sku || $cats ) {
 			echo '<table class="woocommerce-product-attributes shop_attributes"><tbody>';
+			if ( $sku ) {
+				echo '<tr><th>Artikelnummer</th><td>' . esc_html( $sku ) . '</td></tr>';
+			}
+			if ( $cats ) {
+				echo '<tr><th>Categorie</th><td>' . wp_kses_post( $cats ) . '</td></tr>';
+			}
 			foreach ( $rows as $k => $v ) {
 				echo '<tr><th>' . esc_html( $k ) . '</th><td>' . esc_html( $v ) . '</td></tr>';
 			}
