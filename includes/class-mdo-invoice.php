@@ -180,208 +180,275 @@ class MDO_Invoice {
 		return '';
 	}
 
-	/** De factuur als pdf. */
+	/** Afbeeldingsbytes: ontwerp of productfoto van een regel. */
+	private static function item_image( $item ) {
+		if ( ! class_exists( 'MDO_Account' ) || ! class_exists( 'MDO_Cart' ) ) {
+			return '';
+		}
+		$src = MDO_Account::thumb_src( $item );
+		return $src ? MDO_Cart::image_bytes( $src ) : '';
+	}
+
+	private static function logo_bytes() {
+		$id = (int) get_theme_mod( 'custom_logo' );
+		if ( ! $id ) {
+			return '';
+		}
+		$path = get_attached_file( $id );
+		return ( $path && is_file( $path ) ) ? (string) file_get_contents( $path ) : ''; // phpcs:ignore
+	}
+
+	/** Factuur of offerte als pdf. */
 	public static function pdf( $order, $quote = false ) {
 		$p   = new MDO_Pdf();
 		$me  = self::seller();
-		$L   = 48;
-		$R   = MDO_Pdf::W - 48;
+		$L   = 40;
+		$R   = MDO_Pdf::W - 40;
+		$W   = $R - $L;
 		$acc = '6123E0';
 		$mut = '6B6880';
+		$ink = '16181D';
+		$tint = 'F4F1FB';
+		$line = 'ECEAE5';
 		$p->add_page();
 
-		// Kop
-		$p->rect( 0, 0, MDO_Pdf::W, 6, $acc );
-		$p->text( $L, 60, strtoupper( $me['web'] ? $me['web'] : $me['name'] ), 20, true, $acc );
-		$y = 78;
-		foreach ( array_merge( array( $me['name'] ), $me['lines'] ) as $l ) {
-			$p->text( $L, $y, $l, 9, false, $mut );
-			$y += 12;
+		// Kopband: logo links, titel rechts
+		$p->rect( 0, 0, MDO_Pdf::W, 5, $acc );
+		$p->rrect( $L, 24, $W, 84, 16, $tint );
+		$logo = self::logo_bytes();
+		if ( ! $logo || ! $p->image( $logo, $L + 18, 36, 190, 60, 0, 'L', $tint ) ) {
+			$p->text( $L + 20, 74, strtoupper( $me['web'] ? $me['web'] : $me['name'] ), 20, true, $acc );
 		}
-		foreach ( array_filter( array( $me['email'], $me['phone'], $me['kvk'] ? 'KvK ' . $me['kvk'] : '', $me['btw'] ? 'Btw ' . $me['btw'] : '' ) ) as $l ) {
-			$p->text( $L, $y, $l, 9, false, $mut );
-			$y += 12;
-		}
-		$p->text( $R, 60, $quote ? 'Offerte' : 'Factuur', 24, true, '16181D', 'R' );
-		$paid  = $order->get_date_paid() ? $order->get_date_paid() : $order->get_date_created();
-		$idate = $order->get_meta( '_mdo_invoice_date' ) ? strtotime( $order->get_meta( '_mdo_invoice_date' ) ) : ( $paid ? $paid->getTimestamp() : time() );
-		$created = $order->get_date_created() ? date_i18n( 'j F Y', $order->get_date_created()->getTimestamp() ) : '';
-		$meta    = $quote ? array(
-			'Offertenummer' => '#' . $order->get_order_number(),
-			'Datum'         => $created,
-		) : array(
-			'Factuurnummer' => (string) $order->get_meta( '_mdo_invoice_no' ),
-			'Factuurdatum'  => date_i18n( 'j F Y', $idate ),
-			'Bestelnummer'  => '#' . $order->get_order_number(),
-			'Besteldatum'   => $created,
-		);
-		$yy = 84;
-		foreach ( $meta as $k => $v ) {
-			$p->text( $R - 120, $yy, $k, 9, false, $mut, 'R' );
-			$p->text( $R, $yy, $v, 9, true, '16181D', 'R' );
-			$yy += 13;
-		}
+		$p->text( $R - 20, 66, $quote ? 'Offerte' : 'Factuur', 26, true, $ink, 'R' );
+		$p->text( $R - 20, 86, $quote ? 'Nummer #' . $order->get_order_number() : (string) $order->get_meta( '_mdo_invoice_no' ), 11, true, $acc, 'R' );
 
-		// Adressen
-		$y   = max( $y, $yy ) + 22;
-		$bil = self::address( $order, 'billing' );
+		// Drie kaarten: klant, gegevens, wij
+		$created = $order->get_date_created() ? date_i18n( 'j F Y', $order->get_date_created()->getTimestamp() ) : '';
+		$paid    = $order->get_date_paid() ? $order->get_date_paid() : $order->get_date_created();
+		$idate   = $order->get_meta( '_mdo_invoice_date' ) ? strtotime( $order->get_meta( '_mdo_invoice_date' ) ) : ( $paid ? $paid->getTimestamp() : time() );
+		$cust    = self::address( $order, 'billing' );
+		$vat     = self::vat_number( $order );
+		$extra   = array_filter( array( $order->get_billing_email(), $order->get_billing_phone(), $vat ? 'Btw: ' . $vat : '' ) );
+		$info    = $quote ? array(
+			array( 'Offertenummer', '#' . $order->get_order_number() ),
+			array( 'Datum', $created ),
+		) : array(
+			array( 'Factuurnummer', (string) $order->get_meta( '_mdo_invoice_no' ) ),
+			array( 'Factuurdatum', date_i18n( 'j F Y', $idate ) ),
+			array( 'Bestelnummer', '#' . $order->get_order_number() ),
+			array( 'Besteldatum', $created ),
+		);
 		$shp = $order->has_shipping_address() ? self::address( $order, 'shipping' ) : array();
-		$p->text( $L, $y, 'Factuuradres', 9, true, $acc );
-		if ( $shp && $shp !== $bil ) {
-			$p->text( 320, $y, 'Afleveradres', 9, true, $acc );
+		$us  = array_merge( $me['lines'], array_filter( array( $me['email'], $me['phone'], $me['kvk'] ? 'KvK ' . $me['kvk'] : '', $me['btw'] ? 'Btw ' . $me['btw'] : '' ) ) );
+		$cw  = ( $W - 20 ) / 3;
+		$rows_c = count( $cust ) + count( $extra ) + 1;
+		$rows_i = count( $info ) * 2 + 1;
+		$rows_u = count( $us ) + 2;
+		$ch  = 30 + max( $rows_c * 12.5, $rows_i * 11.5, $rows_u * 12 ) + 6;
+		$cy  = 124;
+		$cards = array( $L, $L + $cw + 10, $L + 2 * ( $cw + 10 ) );
+		foreach ( $cards as $cx ) {
+			$p->rrect( $cx, $cy, $cw, $ch, 14, null, $line );
 		}
-		$y1 = $y + 15;
-		foreach ( $bil as $l ) {
-			$p->text( $L, $y1, $l, 10 );
-			$y1 += 13;
-		}
-		$vat = self::vat_number( $order );
-		if ( $vat ) {
-			$p->text( $L, $y1, 'Btw-nummer: ' . $vat, 9, false, $mut );
-			$y1 += 13;
-		}
-		$y2 = $y + 15;
-		if ( $shp && $shp !== $bil ) {
-			foreach ( $shp as $l ) {
-				$p->text( 320, $y2, $l, 10 );
-				$y2 += 13;
+		// klant
+		$p->text( $cards[0] + 14, $cy + 22, $quote ? 'Offerte voor' : 'Factuur aan', 8.5, true, $acc );
+		$yy = $cy + 38;
+		foreach ( $cust as $i => $l ) {
+			foreach ( MDO_Pdf::wrap( $l, $cw - 28, 9.5, 0 === $i ) as $w ) {
+				$p->text( $cards[0] + 14, $yy, $w, 9.5, 0 === $i, $ink );
+				$yy += 12.5;
 			}
 		}
-		$y = max( $y1, $y2 ) + 20;
+		foreach ( $extra as $l ) {
+			$p->text( $cards[0] + 14, $yy, $l, 8.5, false, $mut );
+			$yy += 12;
+		}
+		// gegevens
+		$p->text( $cards[1] + 14, $cy + 22, $quote ? 'Offerte' : 'Factuurgegevens', 8.5, true, $acc );
+		$yy = $cy + 38;
+		foreach ( $info as $kv ) {
+			$p->text( $cards[1] + 14, $yy, $kv[0], 8, false, $mut );
+			$p->text( $cards[1] + 14, $yy + 11, $kv[1], 9.5, true, $ink );
+			$yy += 24;
+		}
+		// wij
+		$p->text( $cards[2] + 14, $cy + 22, 'Van', 8.5, true, $acc );
+		$p->text( $cards[2] + 14, $cy + 38, $me['name'], 9.5, true, $ink );
+		$yy = $cy + 51;
+		foreach ( $us as $l ) {
+			$p->text( $cards[2] + 14, $yy, $l, 8.5, false, $mut );
+			$yy += 12;
+		}
+		$y = $cy + $ch + 14;
+		if ( $shp && $shp !== $cust ) {
+			$p->text( $L + 2, $y + 4, 'Afleveradres: ' . implode( ', ', $shp ), 8.5, false, $mut );
+			$y += 16;
+		}
 
 		// Tabel
-		$cols = array( 'qty' => 330, 'unit' => 410, 'vat' => 455, 'tot' => $R );
-		$head = function ( $y ) use ( $p, $L, $R, $cols ) {
-			$p->rect( $L, $y, $R - $L, 24, 'F3EFFC' );
-			$p->text( $L + 10, $y + 16, 'Omschrijving', 9, true );
-			$p->text( $cols['qty'], $y + 16, 'Aantal', 9, true, '16181D', 'R' );
-			$p->text( $cols['unit'], $y + 16, 'Stukprijs', 9, true, '16181D', 'R' );
-			$p->text( $cols['vat'], $y + 16, 'Btw', 9, true, '16181D', 'R' );
-			$p->text( $cols['tot'] - 10, $y + 16, 'Bedrag', 9, true, '16181D', 'R' );
-			return $y + 24;
+		$cX = array( 'img' => $L + 10, 'desc' => $L + 62, 'qty' => $L + 305, 'unit' => $L + 385, 'vat' => $L + 428, 'tot' => $R - 14 );
+		$head = function ( $y ) use ( $p, $L, $W, $cX, $tint, $ink ) {
+			$p->rrect( $L, $y, $W, 26, 10, $tint );
+			$p->text( $cX['desc'], $y + 17, 'Product', 8.5, true, $ink );
+			$p->text( $cX['qty'], $y + 17, 'Aantal', 8.5, true, $ink, 'R' );
+			$p->text( $cX['unit'], $y + 17, 'Prijs per stuk', 8.5, true, $ink, 'R' );
+			$p->text( $cX['vat'], $y + 17, 'Btw', 8.5, true, $ink, 'R' );
+			$p->text( $cX['tot'], $y + 17, 'Bedrag', 8.5, true, $ink, 'R' );
+			$p->text( $cX['tot'], $y - 5, 'Bedragen exclusief btw', 7.5, false, '8E939C', 'R' );
+			return $y + 32;
 		};
-		$p->text( $R, $y - 6, 'Bedragen exclusief btw', 8, false, $mut, 'R' );
-		$y      = $head( $y );
-		$rows   = array();
+		$y    = $head( $y + 6 );
+		$rows = array();
 		foreach ( $order->get_items() as $item ) {
-			$qty  = max( 1, (int) $item->get_quantity() );
-			$net  = (float) $item->get_total();
-			$tax  = (float) $item->get_total_tax();
-			$sub  = array();
+			$qty = max( 1, (int) $item->get_quantity() );
+			$net = (float) $item->get_total();
+			$tax = (float) $item->get_total_tax();
+			$sub = array();
 			foreach ( $item->get_formatted_meta_data( '_', true ) as $m ) {
-				if ( 0 === stripos( wp_strip_all_tags( $m->display_key ), 'instelkosten' ) ) {
+				$k = wp_strip_all_tags( $m->display_key );
+				if ( 0 === stripos( $k, 'instelkosten' ) || 0 === stripos( $k, 'kleur' ) ) {
 					continue;
 				}
-				$sub[] = wp_strip_all_tags( $m->display_key ) . ': ' . trim( wp_strip_all_tags( $m->display_value ) );
+				$sub[] = $k . ': ' . trim( wp_strip_all_tags( $m->display_value ) );
 			}
-			$rows[] = array( $item->get_name(), $sub, $qty, $net / $qty, $net, $net > 0 ? round( $tax / $net * 100 ) : 0 );
+			$rows[] = array( $item->get_name(), $sub, $qty, $net / $qty, $net, $net > 0 ? round( $tax / $net * 100 ) : 0, self::item_image( $item ) );
 		}
 		foreach ( $order->get_fees() as $fee ) {
 			$net    = (float) $fee->get_total();
-			$rows[] = array( $fee->get_name(), array(), 1, $net, $net, $net > 0 ? round( (float) $fee->get_total_tax() / $net * 100 ) : 0 );
+			$rows[] = array( $fee->get_name(), array(), 1, $net, $net, $net > 0 ? round( (float) $fee->get_total_tax() / $net * 100 ) : 0, '' );
 		}
 		foreach ( $order->get_shipping_methods() as $sm ) {
 			$net    = (float) $sm->get_total();
-			$rows[] = array( 'Verzendkosten' . ( $sm->get_name() && 'Verzendkosten' !== $sm->get_name() ? ' (' . $sm->get_name() . ')' : '' ), array(), 1, $net, $net, $net > 0 ? round( (float) $sm->get_total_tax() / $net * 100 ) : 0 );
+			$rows[] = array( 'Verzendkosten', array(), 1, $net, $net, $net > 0 ? round( (float) $sm->get_total_tax() / $net * 100 ) : 0, '' );
 		}
 		foreach ( $rows as $r ) {
-			$name  = MDO_Pdf::wrap( $r[0], 250, 10, true );
-			$sub   = array();
+			$name = MDO_Pdf::wrap( $r[0], 200, 9.5, true );
+			$sub  = array();
 			foreach ( $r[1] as $s ) {
-				$sub = array_merge( $sub, MDO_Pdf::wrap( $s, 250, 8.5 ) );
+				$sub = array_merge( $sub, MDO_Pdf::wrap( $s, 225, 8 ) );
 			}
-			$h = 10 + count( $name ) * 13 + count( $sub ) * 11 + 6;
-			if ( $y + $h > MDO_Pdf::H - 150 ) {
+			$h = max( $r[6] ? 56 : 30, 12 + count( $name ) * 12 + count( $sub ) * 10.5 + 8 );
+			if ( $y + $h > MDO_Pdf::H - 120 ) {
 				$p->add_page();
-				$p->rect( 0, 0, MDO_Pdf::W, 6, $acc );
-				$y = $head( 50 );
+				$p->rect( 0, 0, MDO_Pdf::W, 5, $acc );
+				$y = $head( 36 );
 			}
-			$ty = $y + 17;
-			foreach ( $name as $i => $l ) {
-				$p->text( $L + 10, $ty, $l, 10, true );
-				$ty += 13;
+			if ( $r[6] ) {
+				$p->rrect( $cX['img'], $y + 6, 44, 44, 9, 'F3F1EC' );
+				$p->image( $r[6], $cX['img'], $y + 6, 44, 44, 9 );
+			}
+			$ty = $y + 18;
+			foreach ( $name as $l ) {
+				$p->text( $r[6] ? $cX['desc'] : $cX['img'] + 2, $ty, $l, 9.5, true, $ink );
+				$ty += 12;
 			}
 			foreach ( $sub as $l ) {
-				$p->text( $L + 10, $ty - 1, $l, 8.5, false, $mut );
-				$ty += 11;
+				$p->text( $r[6] ? $cX['desc'] : $cX['img'] + 2, $ty - 1, $l, 8, false, $mut );
+				$ty += 10.5;
 			}
-			$p->text( $cols['qty'], $y + 17, number_format_i18n( $r[2] ), 10, false, '16181D', 'R' );
-			$p->text( $cols['unit'], $y + 17, self::unit( $r[3] ), 10, false, '16181D', 'R' );
-			$p->text( $cols['vat'], $y + 17, $r[5] . '%', 10, false, $mut, 'R' );
-			$p->text( $cols['tot'] - 10, $y + 17, self::eur( $r[4] ), 10, false, '16181D', 'R' );
+			$p->text( $cX['qty'], $y + 18, number_format_i18n( $r[2] ), 9.5, false, $ink, 'R' );
+			$p->text( $cX['unit'], $y + 18, self::unit( $r[3] ), 9.5, false, $ink, 'R' );
+			$p->text( $cX['vat'], $y + 18, $r[5] . '%', 9, false, $mut, 'R' );
+			$p->text( $cX['tot'], $y + 18, self::eur( $r[4] ), 9.5, true, $ink, 'R' );
 			$y += $h;
-			$p->line( $L, $y, $R, $y );
+			$p->line( $L + 8, $y, $R - 8, $y, $line );
 		}
 
-		// Totalen
-		if ( $y > MDO_Pdf::H - 200 ) {
+		// Totalen (rechts) + uitleg (links)
+		if ( $y > MDO_Pdf::H - 240 ) {
 			$p->add_page();
-			$p->rect( 0, 0, MDO_Pdf::W, 6, $acc );
-			$y = 50;
+			$p->rect( 0, 0, MDO_Pdf::W, 5, $acc );
+			$y = 36;
 		}
-		$y    += 22;
-		$net   = (float) $order->get_total() - (float) $order->get_total_tax();
-		$tl    = $R - 160;
-		$p->text( $tl, $y, 'Totaal exclusief btw', 10, false, $mut );
-		$p->text( $R - 10, $y, self::eur( $net ), 10, false, '16181D', 'R' );
+		$y  += 16;
+		$net = (float) $order->get_total() - (float) $order->get_total_tax();
+		$tw  = 220;
+		$tx  = $R - $tw;
+		$lines = array( array( 'Totaal excl. btw', self::eur( $net ) ) );
 		foreach ( $order->get_tax_totals() as $t ) {
-			$y += 16;
-			$label = preg_replace( '/\s*\(.*$/', '', wp_strip_all_tags( $t->label ) );
-			$rate  = $net > 0 ? round( (float) $t->amount / $net * 100 ) : 0;
-			$p->text( $tl, $y, 'Btw' . ( $rate ? ' ' . $rate . '%' : '' ), 10, false, $mut );
-			$p->text( $R - 10, $y, self::eur( $t->amount ), 10, false, '16181D', 'R' );
+			$rate    = $net > 0 ? round( (float) $t->amount / $net * 100 ) : 0;
+			$lines[] = array( 'Btw' . ( $rate ? ' ' . $rate . '%' : '' ), self::eur( $t->amount ) );
 		}
 		if ( ! $order->get_tax_totals() && $vat ) {
-			$y += 16;
-			$p->text( $tl, $y, 'Btw verlegd', 10, false, $mut );
-			$p->text( $R - 10, $y, self::eur( 0 ), 10, false, '16181D', 'R' );
+			$lines[] = array( 'Btw verlegd', self::eur( 0 ) );
 		}
-		$y += 12;
-		$p->rect( $tl - 12, $y, $R - $tl + 12, 30, '6123E0' );
-		$p->text( $tl, $y + 20, 'Totaal', 12, true, 'FFFFFF' );
-		$p->text( $R - 10, $y + 20, self::eur( $order->get_total() ), 12, true, 'FFFFFF', 'R' );
-		$y += 48;
+		$th    = 16 + count( $lines ) * 18 + 44;
+		$bw    = $W - $tw - 14;
+		$steps = array();
 		if ( $quote ) {
-			$p->text( $L, $y, 'Akkoord?', 11, true, $acc );
-			$y += 15;
-			$txt = class_exists( 'MDO_Quote' ) && MDO_Quote::SENT === $order->get_status()
-				? 'Betaal de offerte via de link in de e-mail of in Mijn account op ' . $me['web'] . '. Daarna gaan we voor je aan de slag.'
-				: 'We bekijken je aanvraag en sturen je de offerte met een betaallink. Je betaalt pas als je akkoord bent.';
-			foreach ( MDO_Pdf::wrap( $txt, $R - $L, 9.5 ) as $l ) {
-				$p->text( $L, $y, $l, 9.5, false, '40434A' );
-				$y += 13;
+			$sent  = class_exists( 'MDO_Quote' ) && MDO_Quote::SENT === $order->get_status();
+			$steps = $sent ? array(
+				'Controleer de offerte: producten, aantallen en bedrukking.',
+				'Akkoord? Betaal via de knop in de e-mail of in Mijn account op ' . $me['web'] . '.',
+				'Wij gaan aan de slag. Bij bedrukking krijg je eerst een drukproef.',
+			) : array(
+				'We bekijken je aanvraag en rekenen alles na.',
+				'Je krijgt de offerte met een betaallink per e-mail.',
+				'Je betaalt pas als je akkoord bent.',
+			);
+			$need = 40;
+			foreach ( $steps as $st ) {
+				$need += count( MDO_Pdf::wrap( $st, $bw - 56, 8.5 ) ) * 11 + 5;
 			}
-			$note = trim( (string) $order->get_customer_note() );
-			if ( $note ) {
-				$y += 6;
-				$p->text( $L, $y, 'Opmerking', 9, true, $mut );
-				$y += 13;
-				foreach ( MDO_Pdf::wrap( $note, $R - $L, 9 ) as $l ) {
-					$p->text( $L, $y, $l, 9, false, $mut );
-					$y += 12;
-				}
-			}
-			$fy = MDO_Pdf::H - 52;
-			$p->line( $L, $fy - 16, $R, $fy - 16 );
-			$p->text( MDO_Pdf::W / 2, $fy, 'Bedankt voor je aanvraag!', 10, true, $acc, 'C' );
-			$foot = implode( '  ·  ', array_filter( array( $me['name'], $me['email'], $me['phone'], $me['kvk'] ? 'KvK ' . $me['kvk'] : '', $me['btw'] ? 'Btw ' . $me['btw'] : '' ) ) );
-			$p->text( MDO_Pdf::W / 2, $fy + 14, $foot, 8, false, $mut, 'C' );
-			return $p->output();
+			$th = max( $th, $need + 6 );
 		}
-		$pm   = wp_strip_all_tags( $order->get_payment_method_title() );
-		$paid = $order->get_date_paid();
-		$p->text( $R - 10, $y, 'Betaald' . ( $paid ? ' op ' . date_i18n( 'j F Y', $paid->getTimestamp() ) : '' ) . ( $pm ? ' via ' . $pm : '' ) . '.', 9, false, '14804A', 'R' );
-		if ( ! $order->get_tax_totals() && $vat ) {
-			$y += 14;
-			$p->text( $R - 10, $y, 'Btw verlegd naar de afnemer (art. 196 btw-richtlijn).', 9, false, $mut, 'R' );
+		$p->rrect( $tx, $y, $tw, $th, 14, null, $line );
+		$yy = $y + 22;
+		foreach ( $lines as $l ) {
+			$p->text( $tx + 16, $yy, $l[0], 9.5, false, $mut );
+			$p->text( $R - 16, $yy, $l[1], 9.5, false, $ink, 'R' );
+			$yy += 18;
+		}
+		$p->rrect( $tx + 6, $y + $th - 42, $tw - 12, 36, 11, $acc );
+		$p->text( $tx + 20, $y + $th - 19, 'Totaal', 12, true, 'FFFFFF' );
+		$p->text( $R - 20, $y + $th - 19, self::eur( $order->get_total() ), 13, true, 'FFFFFF', 'R' );
+
+		if ( $quote ) {
+			$p->rrect( $L, $y, $bw, $th, 14, $tint );
+			$p->text( $L + 16, $y + 22, $sent ? 'Zo ga je akkoord' : 'Hoe nu verder?', 10.5, true, $acc );
+			$yy = $y + 40;
+			foreach ( $steps as $i => $st ) {
+				$p->rrect( $L + 16, $yy - 10, 14, 14, 7, $acc );
+				$p->text( $L + 23, $yy, (string) ( $i + 1 ), 8, true, 'FFFFFF', 'C' );
+				foreach ( MDO_Pdf::wrap( $st, $bw - 56, 8.5 ) as $w ) {
+					$p->text( $L + 38, $yy, $w, 8.5, false, '40434A' );
+					$yy += 11;
+				}
+				$yy += 5;
+			}
+		} else {
+			$pm = wp_strip_all_tags( $order->get_payment_method_title() );
+			$pd = $order->get_date_paid();
+			$p->rrect( $L, $y, $bw, $th, 14, 'EAF8EF' );
+			$p->text( $L + 16, $y + 24, 'Betaald', 11, true, '14804A' );
+			$msg = ( $pd ? 'Op ' . date_i18n( 'j F Y', $pd->getTimestamp() ) : 'Ontvangen' ) . ( $pm ? ' via ' . $pm : '' ) . '. Je hoeft niets meer te doen.';
+			$yy  = $y + 40;
+			foreach ( MDO_Pdf::wrap( $msg, $bw - 32, 9 ) as $w ) {
+				$p->text( $L + 16, $yy, $w, 9, false, '14532D' );
+				$yy += 12;
+			}
+			if ( ! $order->get_tax_totals() && $vat ) {
+				$p->text( $L + 16, $yy + 4, 'Btw verlegd naar de afnemer (art. 196 btw-richtlijn).', 8, false, $mut );
+			}
+		}
+		$y += $th + 16;
+
+		$note = trim( (string) $order->get_customer_note() );
+		if ( $note && $y < MDO_Pdf::H - 110 ) {
+			$p->text( $L + 2, $y + 4, 'Opmerking', 8.5, true, $mut );
+			$y += 17;
+			foreach ( array_slice( MDO_Pdf::wrap( $note, $W, 9 ), 0, 4 ) as $w ) {
+				$p->text( $L + 2, $y, $w, 9, false, '40434A' );
+				$y += 12;
+			}
 		}
 
 		// Voet
-		$fy = MDO_Pdf::H - 52;
-		$p->line( $L, $fy - 16, $R, $fy - 16 );
-		$p->text( MDO_Pdf::W / 2, $fy, 'Bedankt voor je bestelling!', 10, true, $acc, 'C' );
-		$foot = implode( '  ·  ', array_filter( array( $me['name'], $me['email'], $me['phone'], $me['kvk'] ? 'KvK ' . $me['kvk'] : '', $me['btw'] ? 'Btw ' . $me['btw'] : '' ) ) );
-		$p->text( MDO_Pdf::W / 2, $fy + 14, $foot, 8, false, $mut, 'C' );
+		$fy = MDO_Pdf::H - 42;
+		$p->line( $L, $fy - 18, $R, $fy - 18, $line );
+		$p->text( MDO_Pdf::W / 2, $fy - 2, $quote ? 'Bedankt voor je aanvraag!' : 'Bedankt voor je bestelling!', 10, true, $acc, 'C' );
+		$foot = implode( '  ·  ', array_filter( array( $me['name'], $me['web'], $me['email'], $me['phone'] ) ) );
+		$p->text( MDO_Pdf::W / 2, $fy + 12, $foot, 8, false, $mut, 'C' );
 		return $p->output();
 	}
 }

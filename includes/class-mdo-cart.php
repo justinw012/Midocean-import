@@ -552,7 +552,7 @@ class MDO_Cart {
 	}
 
 	/** Foto ophalen: eigen uploads van schijf, Midocean via de cache van de mockup-maker. */
-	private static function image_bytes( $url ) {
+	public static function image_bytes( $url ) {
 		$url = (string) $url;
 		if ( '' === $url ) {
 			return '';
