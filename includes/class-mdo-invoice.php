@@ -16,10 +16,54 @@ class MDO_Invoice {
 		add_filter( 'woocommerce_my_account_my_orders_actions', array( __CLASS__, 'list_action' ), 10, 2 );
 		add_action( 'woocommerce_order_details_after_order_table', array( __CLASS__, 'order_button' ), 5 );
 		add_action( 'woocommerce_admin_order_data_after_order_details', array( __CLASS__, 'admin_button' ) );
+		add_action( 'woocommerce_process_shop_order_meta', array( __CLASS__, 'admin_paid_save' ), 70 );
+		add_filter( 'woocommerce_payment_gateways', array( __CLASS__, 'gateway' ) );
+	}
+
+	public static function gateway( $g ) {
+		if ( ! class_exists( 'MDO_Gateway_Invoice' ) && class_exists( 'WC_Payment_Gateway' ) ) {
+			require_once __DIR__ . '/class-mdo-gateway-invoice.php';
+		}
+		if ( class_exists( 'MDO_Gateway_Invoice' ) ) {
+			$g[] = 'MDO_Gateway_Invoice';
+		}
+		return $g;
+	}
+
+	public static function admin_paid_save( $order_id ) {
+		$order = wc_get_order( $order_id );
+		if ( ! $order || ! self::on_account( $order ) || ! isset( $_POST['mdo_account_paid_shown'] ) ) { // phpcs:ignore
+			return;
+		}
+		$now = ! empty( $_POST['mdo_account_paid'] ); // phpcs:ignore
+		$was = (bool) $order->get_meta( '_mdo_account_paid' );
+		if ( $now !== $was ) {
+			if ( $now ) {
+				$order->update_meta_data( '_mdo_account_paid', current_time( 'Y-m-d' ) );
+				$order->add_order_note( 'Factuur (op rekening) gemarkeerd als betaald.' );
+			} else {
+				$order->delete_meta_data( '_mdo_account_paid' );
+				$order->add_order_note( 'Factuur (op rekening) weer op onbetaald gezet.' );
+			}
+			$order->save();
+		}
 	}
 
 	public static function available( $order ) {
-		return $order && is_a( $order, 'WC_Order' ) && $order->is_paid() && $order->get_total() > 0;
+		if ( ! $order || ! is_a( $order, 'WC_Order' ) || $order->get_total() <= 0 ) {
+			return false;
+		}
+		return $order->is_paid() || ( self::on_account( $order ) && ! $order->has_status( array( 'cancelled', 'failed', 'refunded' ) ) );
+	}
+
+	/** Op rekening (bedrijf) geaccepteerd. */
+	public static function on_account( $order ) {
+		return $order && (bool) $order->get_meta( '_mdo_on_account' );
+	}
+
+	/** Is de factuur betaald? Op rekening: pas als het vinkje "Factuur betaald" staat. */
+	public static function paid( $order ) {
+		return self::on_account( $order ) ? (bool) $order->get_meta( '_mdo_account_paid' ) : $order->is_paid();
 	}
 
 	/** Offerte als pdf: bij een offerteaanvraag of verstuurde offerte. */
@@ -74,6 +118,10 @@ class MDO_Invoice {
 	}
 
 	public static function admin_button( $order ) {
+		if ( self::on_account( $order ) ) {
+			$due = (string) $order->get_meta( '_mdo_due' );
+			echo '<p class="form-field form-field-wide"><input type="hidden" name="mdo_account_paid_shown" value="1"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="mdo_account_paid" value="1"' . checked( (bool) $order->get_meta( '_mdo_account_paid' ), true, false ) . '> <strong>Factuur betaald</strong> (op rekening' . ( $due ? ', vervalt ' . esc_html( date_i18n( 'j M Y', strtotime( $due ) ) ) : '' ) . ')</label></p>';
+		}
 		if ( self::quote_available( $order ) ) {
 			echo '<p class="form-field form-field-wide"><a class="button" target="_blank" href="' . esc_url( self::quote_url( $order ) ) . '">Offerte (pdf)</a></p>';
 			return;
@@ -118,6 +166,16 @@ class MDO_Invoice {
 		header( 'Content-Length: ' . strlen( $pdf ) );
 		echo $pdf; // phpcs:ignore
 		exit;
+	}
+
+	/** Rekeningnummer uit de instellingen van "Directe bankoverschrijving". */
+	private static function bank() {
+		$acc = get_option( 'woocommerce_bacs_accounts', array() );
+		$a   = is_array( $acc ) && $acc ? reset( $acc ) : array();
+		return array(
+			'iban' => trim( (string) ( $a['iban'] ?? '' ) ),
+			'name' => trim( (string) ( $a['account_name'] ?? '' ) ),
+		);
 	}
 
 	private static function eur( $n, $dec = 2 ) {
@@ -178,6 +236,43 @@ class MDO_Invoice {
 			}
 		}
 		return '';
+	}
+
+	/**
+	 * Verwachte levering van een regel (zelfde regel als de configurator): werkdagen voor drukproef,
+	 * productie (levertijdtabel per techniek en aantal), transport en marge, vanaf vandaag.
+	 */
+	private static function eta( $item ) {
+		if ( ! class_exists( 'MDO_Filter' ) || ! class_exists( 'MDO_Frontend' ) ) {
+			return '';
+		}
+		foreach ( $item->get_formatted_meta_data( '_', true ) as $m ) {
+			if ( false !== stripos( wp_strip_all_tags( $m->display_value ), 'leverdatum volgt' ) ) {
+				return 'Verwachte levering: volgt (nu niet genoeg voorraad)';
+			}
+		}
+		$s    = MDO_Settings::all();
+		$lead = MDO_Frontend::lead_table();
+		if ( ! $lead ) {
+			return '';
+		}
+		$cfg  = $item->get_meta( '_mdo_config' );
+		$prod = 0;
+		foreach ( ( is_array( $cfg ) && ! empty( $cfg['prints'] ) ) ? $cfg['prints'] : array() as $pr ) {
+			$prod = max( $prod, MDO_Filter::prod_days( $lead, (string) ( $pr['techname'] ?? '' ), (int) $item->get_quantity() ) );
+		}
+		$days = (int) $s['lead_proof'] + $prod + (int) $s['lead_transport'] + (int) $s['lead_margin'];
+		$t    = strtotime( current_time( 'Y-m-d' ) );
+		while ( (int) gmdate( 'N', $t ) >= 6 ) {
+			$t = strtotime( '+1 day', $t );
+		}
+		while ( $days > 0 ) {
+			$t = strtotime( '+1 day', $t );
+			if ( (int) gmdate( 'N', $t ) < 6 ) {
+				$days--;
+			}
+		}
+		return 'Verwachte levering: rond ' . date_i18n( 'D j M', $t ) . ' (bij akkoord vandaag, na goedkeuring drukproef)';
 	}
 
 	/** Afbeeldingsbytes: ontwerp of productfoto van een regel. */
@@ -264,8 +359,16 @@ class MDO_Invoice {
 		if ( $valid ) {
 			$info[] = array( 'Geldig tot', date_i18n( 'j F Y', strtotime( $valid ) ) );
 		}
+		$ref = (string) $order->get_meta( '_mdo_reference' );
+		if ( $ref ) {
+			$info[] = array( 'Je referentie', $ref );
+		}
 		$shp = $order->has_shipping_address() ? self::address( $order, 'shipping' ) : array();
 		$us  = array_merge( $me['lines'], array_filter( array( $me['email'], $me['phone'], $me['kvk'] ? 'KvK ' . $me['kvk'] : '', $me['btw'] ? 'Btw ' . $me['btw'] : '' ) ) );
+		$cp  = $quote ? trim( (string) MDO_Settings::get( 'quote_contact' ) ) : '';
+		if ( $cp ) {
+			$us[] = 'Contact: ' . $cp;
+		}
 		$cw  = ( $W - 20 ) / 3;
 		$rows_c = count( $cust ) + count( $extra ) + 1;
 		$rows_i = count( $info ) * 2 + 1;
@@ -324,6 +427,12 @@ class MDO_Invoice {
 					continue;
 				}
 				$sub[] = $k . ': ' . trim( wp_strip_all_tags( $m->display_value ) );
+			}
+			if ( $quote ) {
+				$eta = self::eta( $item );
+				if ( $eta ) {
+					$sub[] = $eta;
+				}
 			}
 			$rows[] = array( $item->get_name(), $sub, $qty, $net / $qty, $net, $net > 0 ? round( $tax / $net * 100 ) : 0, self::item_image( $item ) );
 		}
@@ -396,7 +505,7 @@ class MDO_Invoice {
 		}
 
 		// Totalen (rechts) + uitleg (links)
-		if ( $y > MDO_Pdf::H - 240 ) {
+		if ( $y + 16 + ( $quote ? 160 : 130 ) > MDO_Pdf::H - 64 ) {
 			$footer();
 			$p->add_page();
 			self::decorate( $p, false );
@@ -467,9 +576,26 @@ class MDO_Invoice {
 				$p->text( $L + 100, $yy + 21, 'Offerte accepteren  ›', 11, true, 'FFFFFF', 'C' );
 				$p->link( $L + 16, $yy + 2, 168, 30, $order->get_checkout_payment_url() );
 			}
+		} elseif ( self::on_account( $order ) && ! self::paid( $order ) ) {
+			$due  = (string) $order->get_meta( '_mdo_due' );
+			$bank = self::bank();
+			$p->rrect( $L, $y, $bw, $th, 16, 'FFF6E5' );
+			$p->text( $L + 16, $y + 24, 'Te betalen', 11, true, '8A5300' );
+			$msg = 'Graag ' . self::eur( $order->get_total() ) . ' overmaken' . ( $due ? ' vóór ' . date_i18n( 'j F Y', strtotime( $due ) ) : '' ) .
+				( $bank['iban'] ? ' naar ' . $bank['iban'] . ( $bank['name'] ? ' t.n.v. ' . $bank['name'] : '' ) : '' ) .
+				', onder vermelding van ' . (string) $order->get_meta( '_mdo_invoice_no' ) . '.';
+			$yy  = $y + 40;
+			foreach ( MDO_Pdf::wrap( $msg, $bw - 32, 9 ) as $w ) {
+				$p->text( $L + 16, $yy, $w, 9, false, '5C3A00' );
+				$yy += 12;
+			}
 		} else {
 			$pm = wp_strip_all_tags( $order->get_payment_method_title() );
 			$pd = $order->get_date_paid();
+			if ( self::on_account( $order ) ) {
+				$pm = 'bankoverschrijving';
+				$pd = new WC_DateTime( (string) $order->get_meta( '_mdo_account_paid' ) );
+			}
 			$p->rrect( $L, $y, $bw, $th, 16, 'EAF8EF' );
 			$p->text( $L + 16, $y + 24, 'Betaald', 11, true, '14804A' );
 			$msg = ( $pd ? 'Op ' . date_i18n( 'j F Y', $pd->getTimestamp() ) : 'Ontvangen' ) . ( $pm ? ' via ' . $pm : '' ) . '. Je hoeft niets meer te doen.';

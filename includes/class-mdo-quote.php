@@ -252,8 +252,32 @@ class MDO_Quote {
 		$email   = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
 		$phone   = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
 		$note    = sanitize_textarea_field( wp_unslash( $_POST['note'] ?? '' ) );
+		$ref     = mb_substr( sanitize_text_field( wp_unslash( $_POST['reference'] ?? '' ) ), 0, 60 );
+		$cc_ok   = array( 'NL', 'BE' );
+		$addr    = array(
+			'address_1' => sanitize_text_field( wp_unslash( $_POST['address'] ?? '' ) ),
+			'postcode'  => strtoupper( sanitize_text_field( wp_unslash( $_POST['postcode'] ?? '' ) ) ),
+			'city'      => sanitize_text_field( wp_unslash( $_POST['city'] ?? '' ) ),
+			'country'   => in_array( $_POST['country'] ?? '', $cc_ok, true ) ? $_POST['country'] : 'NL', // phpcs:ignore
+		);
+		$ship    = null;
+		if ( ! empty( $_POST['ship_diff'] ) ) {
+			$ship = array(
+				'name'      => sanitize_text_field( wp_unslash( $_POST['s_name'] ?? '' ) ),
+				'address_1' => sanitize_text_field( wp_unslash( $_POST['s_address'] ?? '' ) ),
+				'postcode'  => strtoupper( sanitize_text_field( wp_unslash( $_POST['s_postcode'] ?? '' ) ) ),
+				'city'      => sanitize_text_field( wp_unslash( $_POST['s_city'] ?? '' ) ),
+				'country'   => in_array( $_POST['s_country'] ?? '', $cc_ok, true ) ? $_POST['s_country'] : 'NL', // phpcs:ignore
+			);
+			if ( '' === $ship['address_1'] || '' === $ship['city'] ) {
+				$ship = null;
+			}
+		}
 		if ( '' === $name || ! is_email( $email ) ) {
 			wp_send_json_error( array( 'msg' => 'Vul de naam en een geldig e-mailadres in.' ) );
+		}
+		if ( ! $admin && ( '' === $addr['address_1'] || '' === $addr['postcode'] || '' === $addr['city'] ) ) {
+			wp_send_json_error( array( 'msg' => 'Vul je adres in (straat en huisnummer, postcode en plaats).' ) );
 		}
 		if ( function_exists( 'wc_load_cart' ) && ( ! WC()->cart ) ) {
 			wc_load_cart();
@@ -313,6 +337,22 @@ class MDO_Quote {
 		$order->set_billing_company( $company );
 		$order->set_billing_email( $email );
 		$order->set_billing_phone( $phone );
+		$order->set_billing_address_1( $addr['address_1'] );
+		$order->set_billing_postcode( $addr['postcode'] );
+		$order->set_billing_city( $addr['city'] );
+		$order->set_billing_country( $addr['country'] );
+		if ( $ship ) {
+			$sp = preg_split( '/\s+/', $ship['name'], 2 );
+			$order->set_shipping_first_name( $ship['name'] ? $sp[0] : $parts[0] );
+			$order->set_shipping_last_name( $ship['name'] ? ( $sp[1] ?? '' ) : ( $parts[1] ?? '' ) );
+			$order->set_shipping_address_1( $ship['address_1'] );
+			$order->set_shipping_postcode( $ship['postcode'] );
+			$order->set_shipping_city( $ship['city'] );
+			$order->set_shipping_country( $ship['country'] );
+		}
+		if ( $ref ) {
+			$order->update_meta_data( '_mdo_reference', $ref );
+		}
 		if ( $note ) {
 			$order->set_customer_note( $note );
 		}
@@ -382,10 +422,25 @@ class MDO_Quote {
 			return;
 		}
 		wp_enqueue_script( 'mdo-quote', MDO_URL . 'assets/quote.js', array(), MDO_VERSION, true );
+		$pre = array();
+		if ( ! self::admin_mode() && is_user_logged_in() && WC()->customer ) {
+			$c   = WC()->customer;
+			$pre = array(
+				'name'     => trim( $c->get_billing_first_name() . ' ' . $c->get_billing_last_name() ),
+				'company'  => $c->get_billing_company(),
+				'email'    => $c->get_billing_email(),
+				'phone'    => $c->get_billing_phone(),
+				'address'  => $c->get_billing_address_1(),
+				'postcode' => $c->get_billing_postcode(),
+				'city'     => $c->get_billing_city(),
+				'country'  => in_array( $c->get_billing_country(), array( 'NL', 'BE' ), true ) ? $c->get_billing_country() : 'NL',
+			);
+		}
 		wp_localize_script( 'mdo-quote', 'MDO_QUOTE', array(
-			'ajax'  => admin_url( 'admin-ajax.php' ),
-			'nonce' => wp_create_nonce( 'mdo_logo' ),
-			'admin' => self::admin_mode(),
+			'ajax'    => admin_url( 'admin-ajax.php' ),
+			'nonce'   => wp_create_nonce( 'mdo_logo' ),
+			'admin'   => self::admin_mode(),
+			'prefill' => $pre,
 		) );
 	}
 

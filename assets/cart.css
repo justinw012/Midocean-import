@@ -105,3 +105,10 @@
 .woocommerce-cart .return-to-shop .button{display:inline-flex!important;align-items:center;height:50px;padding:0 28px!important;border-radius:999px!important;background:#6123E0!important;color:#fff!important;font-weight:700!important;font-size:15px!important;border:0!important}
 .woocommerce-cart .return-to-shop .button:hover{background:#4E14C4!important}
 .woocommerce-cart .woocommerce:has(.cart-empty){display:block!important}
+.mdo-cq-two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.mdo-cq-in select{width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #D9D6E3;border-radius:12px;font-size:16px;background:#fff}
+.mdo-cq-check{display:flex!important;align-items:center;gap:8px;font-weight:600}
+.mdo-cq-check input{width:18px!important;height:18px;accent-color:#6123E0;margin:0}
+.mdo-cq-ship{display:grid;gap:10px;padding:12px;border-radius:14px;background:#F6F3FC}
+.mdo-cq-ship[hidden]{display:none}
+.mdo-cq-opt{font-weight:400;color:#8E939C}

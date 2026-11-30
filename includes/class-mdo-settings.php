@@ -29,6 +29,7 @@ class MDO_Settings {
 			'badge_new_days'   => 90,
 			'qty_note'         => 'Bij bedrukte artikelen kan de geleverde hoeveelheid tot 5% afwijken. Ontvang je minder, dan krijg je het verschil terug.',
 			'quote_days'       => 30,
+			'quote_contact'    => '',
 			'hover_logo'       => 0,
 			'hover_trim'       => 1,
 			'filter_on'        => 1,

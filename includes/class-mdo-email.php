@@ -109,7 +109,12 @@ table.td tfoot tr:last-child th,table.td tfoot tr:last-child td{font-size:17px !
 				$lines = array( 'Gaaf, je bestelling is binnen en betaald! 🎉', 'Bij bedrukte artikelen sturen we je eerst een drukproef ter goedkeuring. Pas als jij akkoord bent, gaan we drukken.', 'Je factuur zit als pdf bij deze mail en staat ook in Mijn account.' );
 				break;
 			case 'customer_on_hold_order':
-				$lines = array( 'Bedankt voor je bestelling! We hebben hem goed ontvangen en zetten alles voor je klaar.', 'Je factuur (pdf) ontvang je zodra je betaling binnen is. Je kunt hem dan ook downloaden in Mijn account.' );
+				if ( class_exists( 'MDO_Invoice' ) && MDO_Invoice::on_account( $order ) ) {
+					$days  = class_exists( 'MDO_Gateway_Invoice' ) ? MDO_Gateway_Invoice::days() : 14;
+					$lines = array( 'Top, bedankt voor je akkoord! 🎉 We gaan voor je aan de slag.', 'Je factuur zit als pdf bij deze mail. Je betaalt op rekening, binnen ' . $days . ' dagen per bankoverschrijving.', 'Bij bedrukte artikelen sturen we je eerst een drukproef ter goedkeuring.' );
+				} else {
+					$lines = array( 'Bedankt voor je bestelling! We hebben hem goed ontvangen en zetten alles voor je klaar.', 'Je factuur (pdf) ontvang je zodra je betaling binnen is. Je kunt hem dan ook downloaden in Mijn account.' );
+				}
 				break;
 			case 'customer_completed_order':
 				$lines = array( 'Je bestelling is afgerond. 📦 We hopen dat je er blij mee bent!', 'Je factuur zit als pdf bij deze mail.' );
@@ -153,7 +158,7 @@ table.td tfoot tr:last-child th,table.td tfoot tr:last-child td{font-size:17px !
 
 	/** Factuur als pdf meesturen bij betaalde bestellingen. */
 	public static function attach_invoice( $attachments, $email_id, $order, $email = null ) {
-		if ( ! in_array( $email_id, array( 'customer_processing_order', 'customer_completed_order', 'customer_invoice' ), true ) ) {
+		if ( ! in_array( $email_id, array( 'customer_processing_order', 'customer_completed_order', 'customer_invoice', 'customer_on_hold_order' ), true ) ) {
 			return $attachments;
 		}
 		if ( ! is_a( $order, 'WC_Order' ) || ! class_exists( 'MDO_Invoice' ) ) {

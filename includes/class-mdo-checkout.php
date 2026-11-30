@@ -32,6 +32,10 @@ class MDO_Checkout {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ), 30 );
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
 		add_filter( 'gettext', array( __CLASS__, 'texts' ), 20, 3 );
+		add_action( 'woocommerce_checkout_create_order', array( __CLASS__, 'save_reference' ), 10, 2 );
+		add_action( 'woocommerce_admin_order_data_after_billing_address', array( __CLASS__, 'admin_reference' ) );
+		add_filter( 'woocommerce_email_order_meta_fields', array( __CLASS__, 'mail_reference' ), 10, 3 );
+		add_action( 'wp_footer', array( __CLASS__, 'company_refresh' ) );
 	}
 
 	/** Kopjes op de afrekenpagina in gewone taal. */
@@ -49,6 +53,36 @@ class MDO_Checkout {
 				return 'Op een ander adres bezorgen?';
 		}
 		return $t;
+	}
+
+	public static function save_reference( $order, $data ) {
+		$ref = isset( $_POST['mdo_reference'] ) ? mb_substr( sanitize_text_field( wp_unslash( $_POST['mdo_reference'] ) ), 0, 60 ) : ''; // phpcs:ignore
+		if ( $ref ) {
+			$order->update_meta_data( '_mdo_reference', $ref );
+		}
+	}
+
+	public static function admin_reference( $order ) {
+		$ref = (string) $order->get_meta( '_mdo_reference' );
+		if ( $ref ) {
+			echo '<p><strong>Referentie klant:</strong> ' . esc_html( $ref ) . '</p>';
+		}
+	}
+
+	public static function mail_reference( $fields, $sent_to_admin, $order ) {
+		$ref = $order ? (string) $order->get_meta( '_mdo_reference' ) : '';
+		if ( $ref ) {
+			$fields['mdo_reference'] = array( 'label' => 'Je referentie', 'value' => $ref );
+		}
+		return $fields;
+	}
+
+	/** Betaalmethoden opnieuw laden als de bedrijfsnaam verandert (op rekening is alleen voor bedrijven). */
+	public static function company_refresh() {
+		if ( ! self::on_checkout() ) {
+			return;
+		}
+		echo '<script>jQuery(function($){var t;$(document.body).on("input change","#billing_company",function(){clearTimeout(t);t=setTimeout(function(){$(document.body).trigger("update_checkout");},600);});});</script>';
 	}
 
 	public static function yes() {
@@ -131,6 +165,15 @@ class MDO_Checkout {
 				$f[ $type ][ $type . '_address_1' ]['placeholder'] = 'Bijv. Dorpsstraat 12';
 			}
 		}
+		$f['order'] = array( 'mdo_reference' => array(
+			'type'              => 'text',
+			'label'             => 'Je referentie of inkoopnummer (optioneel)',
+			'required'          => false,
+			'class'             => array( 'form-row-wide' ),
+			'priority'          => 5,
+			'custom_attributes' => array( 'maxlength' => 60 ),
+			'description'       => 'Komt op je factuur te staan.',
+		) ) + ( $f['order'] ?? array() );
 		if ( isset( $f['order']['order_comments'] ) ) {
 			$f['order']['order_comments']['label']             = 'Opmerking bij je bestelling (optioneel)';
 			$f['order']['order_comments']['placeholder']       = 'Bijv. een gewenste leverdatum of iets over je logo';
