@@ -45,7 +45,13 @@ class MDO_Crumbs {
 			foreach ( array_reverse( get_post_ancestors( get_queried_object_id() ) ) as $a ) {
 				$out[] = array( get_the_title( $a ), get_permalink( $a ) );
 			}
-			$out[] = array( get_the_title(), '' );
+			$ep = self::account_endpoint();
+			if ( $ep ) {
+				$out[] = array( get_the_title(), wc_get_page_permalink( 'myaccount' ) );
+				$out[] = array( $ep, '' );
+			} else {
+				$out[] = array( get_the_title(), '' );
+			}
 		} elseif ( is_single() ) {
 			$out[] = array( get_the_title(), '' );
 		} elseif ( is_search() ) {
@@ -58,7 +64,29 @@ class MDO_Crumbs {
 		return $out;
 	}
 
+	/** Naam van het onderdeel van Mijn account (Bestellingen en offertes, Adressen, …), of ''. */
+	private static function account_endpoint() {
+		if ( ! function_exists( 'is_account_page' ) || ! is_account_page() || ! is_user_logged_in() ) {
+			return '';
+		}
+		$ep = WC()->query->get_current_endpoint();
+		if ( ! $ep ) {
+			return '';
+		}
+		if ( 'view-order' === $ep ) {
+			$o = wc_get_order( absint( get_query_var( 'view-order' ) ) );
+			$q = $o && class_exists( 'MDO_Quote' ) && in_array( $o->get_status(), array( MDO_Quote::REQ, MDO_Quote::SENT ), true );
+			return $o ? ( $q ? 'Offerte #' : 'Bestelling #' ) . $o->get_order_number() : 'Bestelling';
+		}
+		$items = function_exists( 'wc_get_account_menu_items' ) ? wc_get_account_menu_items() : array();
+		return $items[ $ep ] ?? '';
+	}
+
 	private static function title() {
+		$ep = self::account_endpoint();
+		if ( $ep ) {
+			return $ep;
+		}
 		if ( function_exists( 'is_product' ) && is_product() ) {
 			return ''; // staat naast de foto
 		}

@@ -23,6 +23,12 @@ class MDO_Account {
 			}
 		}
 		add_filter( 'woocommerce_account_menu_items', array( __CLASS__, 'menu' ), 20 );
+		add_filter( 'woocommerce_endpoint_orders_title', function () {
+			return 'Bestellingen en offertes';
+		} );
+		add_filter( 'woocommerce_endpoint_edit-account_title', function () {
+			return 'Accountgegevens';
+		} );
 		add_action( 'woocommerce_account_dashboard', array( __CLASS__, 'dashboard' ), 5 );
 		add_filter( 'woocommerce_order_item_name', array( __CLASS__, 'item_name' ), 20, 3 );
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
