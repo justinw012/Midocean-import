@@ -292,3 +292,8 @@ html:has(body.mdo-configured),body.mdo-configured{overflow-x:clip!important;over
 .mdo-quote-alt button{background:none!important;border:0!important;padding:0!important;color:#6123E0!important;font-weight:700;text-decoration:underline;cursor:pointer;font-size:14px;box-shadow:none!important}
 .mdo-quote-main{width:100%}
 .mdo-quote-send{width:100%}
+/* 2.500+ wordt na aanklikken een invulveld in de knop zelf */
+.mdo-pill.mdo-pill-in{display:inline-flex;align-items:center;gap:4px;padding-top:0!important;padding-bottom:0!important;cursor:text}
+.mdo-pill-in input{width:78px;min-width:0;border:0!important;background:transparent!important;padding:6px 0!important;margin:0;font:inherit;font-weight:700;color:inherit;text-align:right;box-shadow:none!important;outline:none;-moz-appearance:textfield}
+.mdo-pill-in input::-webkit-outer-spin-button,.mdo-pill-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.mdo-pill-in span{font-size:.85em;opacity:.85}

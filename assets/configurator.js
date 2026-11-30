@@ -582,9 +582,12 @@
         return '<label class="mdo-size' + (out ? ' is-short' : '') + '"><span>' + esc(sz.size) + '</span><input type="number" min="0" inputmode="numeric" data-act="sizeqty" data-v="' + esc(sz.size) + '" class="mdo-input" value="' + q + '" placeholder="0"></label>';
       }).join('') + '</div><p class="mdo-muted mdo-size-total">Totaal: <strong>' + sizeTotal() + '</strong> stuks. De staffelprijs geldt voor het totaal.</p></section>';
     }
-    var own = st.qtyOwn || cfg.tiers.indexOf(st.qty) < 0, last = cfg.tiers[cfg.tiers.length - 1];
+    var last = cfg.tiers[cfg.tiers.length - 1];
+    var big = st.qty >= last && (st.qtyOwn || st.qty !== last || st.qtyBig);   // 2.500+ gekozen: die knop wordt een invulveld
+    var own = !big && (st.qtyOwn || cfg.tiers.indexOf(st.qty) < 0);
     return '<section class="mdo-sec"><div class="mdo-lbl">Aantal</div><div class="mdo-row">' + cfg.tiers.map(function (t) {
-      return '<button type="button" data-act="qty" data-v="' + t + '" class="mdo-pill' + (!own && t === st.qty ? ' is-on' : '') + '">' + nf(t) + (t === last ? '+' : '') + '</button>';
+      if (t === last && big) return '<label class="mdo-pill is-on mdo-pill-in"><input type="number" min="' + last + '" inputmode="numeric" data-act="qtyin" value="' + st.qty + '" aria-label="Aantal (' + nf(last) + ' of meer)"><span>st.</span></label>';
+      return '<button type="button" data-act="qty" data-v="' + t + '" class="mdo-pill' + (!own && !big && t === st.qty ? ' is-on' : '') + '">' + nf(t) + (t === last ? '+' : '') + '</button>';
     }).join('') + '<button type="button" data-act="qtyown" class="mdo-pill' + (own ? ' is-on' : '') + '">Ander aantal</button></div>' +
       (own ? '<label class="mdo-qtyown"><input type="number" min="1" inputmode="numeric" data-act="qtyin" class="mdo-input mdo-qty" value="' + st.qty + '" aria-label="Eigen aantal"><span>stuks</span></label>' : '') + moreHtml() + '</section>';
   }
@@ -696,10 +699,15 @@
     if (gal && root.contains(gal)) gal.parentNode.removeChild(gal); // niet meeslopen bij het opnieuw opbouwen
     root.innerHTML = h;
     if (focusQty) {
+      var sel = focusQty === 'select';
       focusQty = false;
       var qi = root.querySelector('[data-act="qtyin"]');
-      if (qi && !mobile.matches) qi.focus(); // op mobiel niet: dan springt het toetsenbord steeds open
-      else if (qi && document.activeElement === document.body) qi.focus({ preventScroll: true });
+      if (qi && (!mobile.matches || document.activeElement === document.body)) {
+        qi.focus({ preventScroll: true });
+        // Net aangeklikt: getal selecteren, zodat typen het vervangt. Tijdens typen: cursor achteraan.
+        if (sel) { try { qi.select(); } catch (x) {} }
+        else { var v = qi.value; qi.value = ''; qi.value = v; }
+      }
     }
     placeStage();
     drawWrap();
@@ -976,8 +984,12 @@
     galView = 'design';
     var a = b.getAttribute('data-act'), v = b.getAttribute('data-v'), fs = curFace();
     if (a === 'color') { st.color = parseInt(v, 10); galView = 'design'; if (cfg.colors[st.color].sizes) st.qty = Math.max(1, sizeTotal()); }
-    else if (a === 'qty') { st.qty = parseInt(v, 10); st.qtyOwn = false; }
-    else if (a === 'qtyown') { st.qtyOwn = true; focusQty = true; }
+    else if (a === 'qty') {
+      var tq = parseInt(v, 10);
+      st.qtyBig = tq === cfg.tiers[cfg.tiers.length - 1]; // 2.500+: invulveld met 2.500, zelf op te hogen
+      st.qty = tq; st.qtyOwn = false; if (st.qtyBig) focusQty = 'select';
+    }
+    else if (a === 'qtyown') { st.qtyOwn = true; st.qtyBig = false; if (st.qty >= cfg.tiers[cfg.tiers.length - 1]) st.qty = cfg.tiers[cfg.tiers.length - 2] || st.qty; focusQty = 'select'; }
     else if (a === 'face') st.face = v;
     else if (a === 'mode') { fs.mode = v; fs.pick = null; }
     else if (a === 'colours') { fs.colours = v; fs.pick = null; }
@@ -1024,7 +1036,12 @@
     if (a === 'qtyin') {
       // Na een korte pauze bijwerken, zodat "230" niet al bij "2" verspringt; cursor blijft in het vak.
       clearTimeout(qtyTimer);
-      qtyTimer = setTimeout(function () { var q = parseInt(t.value, 10); if (q > 0 && q !== st.qty) { st.qty = q; st.qtyOwn = true; focusQty = true; render(); } }, 600);
+      qtyTimer = setTimeout(function () {
+        var q = parseInt(t.value, 10);
+        // In het 2.500+-veld niet tussentijds wisselen naar het andere veld terwijl iemand nog typt (bijv. "3" van 3000).
+        if (t.closest('.mdo-pill-in') && q < cfg.tiers[cfg.tiers.length - 1]) return;
+        if (q > 0 && q !== st.qty) { st.qty = q; st.qtyOwn = true; focusQty = true; render(); }
+      }, 600);
     }
     else if (a === 'size') { fs.size = parseInt(t.value, 10); soft(); }
     else if (a === 'text') { fs.text = t.value; soft(); }
