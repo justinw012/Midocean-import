@@ -627,23 +627,45 @@ class MDO_Cart {
 		if ( empty( $values['mdo'] ) ) {
 			return;
 		}
-		foreach ( self::lines( $values['mdo'] ) as $l ) {
+		self::apply_to_item( $item, $values['mdo'], $values['mdo_quote']['setup'] ?? 0, $values['mdo_thumb'] ?? '' );
+	}
+
+	/**
+	 * Ontwerpgegevens op een bestelregel zetten (nieuw of bijwerken).
+	 * $setup: instelkosten (excl. btw); null = bestaande regel laten staan.
+	 * $thumb: token van het plaatje (thumbs/…); null of '' = bestaand plaatje laten staan.
+	 */
+	public static function apply_to_item( $item, array $mdo, $setup = null, $thumb = null ) {
+		$old = $item->get_meta( '_mdo_config' );
+		if ( is_array( $old ) ) {
+			foreach ( self::lines( $old ) as $l ) {
+				$item->delete_meta_data( $l['key'] );
+			}
+			foreach ( (array) ( $old['prints'] ?? array() ) as $p ) {
+				$item->delete_meta_data( '_mdo_logo_' . sanitize_key( $p['position'] ) );
+			}
+			$item->delete_meta_data( '_mdo_config' );
+		}
+		foreach ( self::lines( $mdo ) as $l ) {
 			$item->add_meta_data( $l['key'], $l['value'] );
 		}
-		if ( ! empty( $values['mdo_quote']['setup'] ) ) {
-			$item->add_meta_data( 'Instelkosten', wp_strip_all_tags( wc_price( $values['mdo_quote']['setup'] ) ) . ' (excl. btw, zit in de stukprijs)' );
+		if ( null !== $setup ) {
+			$item->delete_meta_data( 'Instelkosten' );
+			if ( $setup > 0 ) {
+				$item->add_meta_data( 'Instelkosten', wp_strip_all_tags( wc_price( $setup ) ) . ' (excl. btw, zit in de stukprijs)' );
+			}
 		}
-		$thumb = self::thumb_url( $values['mdo_thumb'] ?? '' );
-		if ( $thumb ) {
-			$item->add_meta_data( '_mdo_thumb', $thumb );
+		$url = $thumb ? self::thumb_url( $thumb ) : '';
+		if ( $url ) {
+			$item->update_meta_data( '_mdo_thumb', $url );
 		}
 		$base = MDO_Settings::upload_dir()['url'] . 'logos/';
-		foreach ( $values['mdo']['prints'] as $p ) {
+		foreach ( $mdo['prints'] as $p ) {
 			if ( $p['logo'] ) {
 				$item->add_meta_data( '_mdo_logo_' . sanitize_key( $p['position'] ), $base . $p['logo'] );
 			}
 		}
-		$item->add_meta_data( '_mdo_config', $values['mdo'] );
+		$item->add_meta_data( '_mdo_config', $mdo );
 	}
 
 	/** Logo-upload vanuit de configurator. Bestanden krijgen een willekeurige naam. */

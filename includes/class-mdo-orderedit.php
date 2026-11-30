@@ -1,0 +1,272 @@
+<?php
+/**
+ * Logo later aanleveren / ontwerp van een bestelregel aanpassen.
+ * Onder een bestelling (Mijn account én de bedankpagina, dus ook voor gasten via de link met sleutel):
+ *  1. per drukpositie zonder logo een knop "Logo uploaden";
+ *  2. "Ontwerp aanpassen": de configurator opent met deze regel; opslaan werkt de regel bij.
+ * Prijsregel: zolang de offerte nog niet verstuurd is (Offerteaanvraag) mag alles, ook aantal en techniek.
+ * Daarna (verstuurde offerte, betaalde bestelling) alleen wijzigingen die de prijs niet veranderen.
+ */
+defined( 'ABSPATH' ) || exit;
+
+class MDO_Orderedit {
+
+	public static function init() {
+		add_action( 'woocommerce_order_details_after_order_table', array( __CLASS__, 'tools' ), 3 );
+		add_action( 'wp_ajax_mdo_order_logo', array( __CLASS__, 'ajax_logo' ) );
+		add_action( 'wp_ajax_nopriv_mdo_order_logo', array( __CLASS__, 'ajax_logo' ) );
+		add_action( 'wp_ajax_mdo_order_line', array( __CLASS__, 'ajax_line' ) );
+		add_action( 'wp_ajax_nopriv_mdo_order_line', array( __CLASS__, 'ajax_line' ) );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ), 40 );
+	}
+
+	/** Mag de klant aan deze bestelling nog iets aanleveren/aanpassen? */
+	public static function editable( $order ) {
+		return $order && ! $order->has_status( array( 'completed', 'cancelled', 'refunded', 'failed', 'trash' ) );
+	}
+
+	/** Mag de prijs nog veranderen? Alleen bij een offerteaanvraag die we nog niet hebben verstuurd. */
+	public static function price_free( $order ) {
+		return class_exists( 'MDO_Quote' ) && $order->has_status( MDO_Quote::REQ );
+	}
+
+	/** Bestelling + regel uit een verzoek, met controle van de sleutel. */
+	private static function load( $order_id, $item_id, $key ) {
+		$order = wc_get_order( absint( $order_id ) );
+		if ( ! $order || ! hash_equals( $order->get_order_key(), (string) $key ) ) {
+			return new WP_Error( 'mdo', 'Deze bestelling kunnen we niet vinden.' );
+		}
+		$item = $order->get_item( absint( $item_id ) );
+		if ( ! $item || ! is_a( $item, 'WC_Order_Item_Product' ) ) {
+			return new WP_Error( 'mdo', 'Deze regel kunnen we niet vinden.' );
+		}
+		if ( ! self::editable( $order ) ) {
+			return new WP_Error( 'mdo', 'Deze bestelling is al afgerond. Neem contact met ons op.' );
+		}
+		return array( $order, $item );
+	}
+
+	public static function edit_url( $order, $item ) {
+		$p = $item->get_product();
+		$pid = $p ? ( $p->get_parent_id() ? $p->get_parent_id() : $p->get_id() ) : 0;
+		return $pid ? add_query_arg( array( 'mdo_oedit' => $item->get_id(), 'mdo_order' => $order->get_id(), 'k' => $order->get_order_key() ), get_permalink( $pid ) ) : '';
+	}
+
+	/** Configurator-gegevens om een bestelregel te bewerken (voor MDO_Frontend). */
+	public static function edit_data( $product_id ) {
+		if ( empty( $_GET['mdo_oedit'] ) || empty( $_GET['mdo_order'] ) ) { // phpcs:ignore
+			return null;
+		}
+		$r = self::load( wp_unslash( $_GET['mdo_order'] ), wp_unslash( $_GET['mdo_oedit'] ), sanitize_text_field( wp_unslash( $_GET['k'] ?? '' ) ) ); // phpcs:ignore
+		if ( is_wp_error( $r ) ) {
+			return null;
+		}
+		list( $order, $item ) = $r;
+		$mdo = $item->get_meta( '_mdo_config' );
+		if ( (int) $item->get_product_id() !== (int) $product_id || ! is_array( $mdo ) ) {
+			return null;
+		}
+		return array(
+			'key'       => '',
+			'variation' => (int) $item->get_variation_id(),
+			'qty'       => (int) $item->get_quantity(),
+			'mdo'       => $mdo,
+			'logoBase'  => MDO_Settings::upload_dir()['url'] . 'logos/',
+			'order'     => array(
+				'id'    => $order->get_id(),
+				'item'  => $item->get_id(),
+				'key'   => $order->get_order_key(),
+				'free'  => self::price_free( $order ),
+				'num'   => $order->get_order_number(),
+				'back'  => self::back_url( $order ),
+				'ajax'  => admin_url( 'admin-ajax.php' ),
+				'nonce' => wp_create_nonce( 'mdo_order_edit' ),
+			),
+		);
+	}
+
+	private static function back_url( $order ) {
+		if ( is_user_logged_in() && (int) $order->get_customer_id() === get_current_user_id() ) {
+			return $order->get_view_order_url();
+		}
+		return $order->get_checkout_order_received_url();
+	}
+
+	public static function assets() {
+		if ( ! function_exists( 'is_account_page' ) || ! ( is_account_page() || is_order_received_page() ) ) {
+			return;
+		}
+		wp_enqueue_script( 'mdo-orderedit', MDO_URL . 'assets/orderedit.js', array(), MDO_VERSION, true );
+		wp_localize_script( 'mdo-orderedit', 'MDO_OE', array(
+			'ajax'   => admin_url( 'admin-ajax.php' ),
+			'nonce'  => wp_create_nonce( 'mdo_logo' ),
+			'nonce2' => wp_create_nonce( 'mdo_order_edit' ),
+		) );
+	}
+
+	/** Blok onder de bestelling: logo's aanleveren en ontwerpen aanpassen. */
+	public static function tools( $order ) {
+		if ( ! self::editable( $order ) ) {
+			return;
+		}
+		$rows = '';
+		foreach ( $order->get_items() as $item ) {
+			$mdo = $item->get_meta( '_mdo_config' );
+			if ( ! is_array( $mdo ) ) {
+				continue;
+			}
+			$todo = '';
+			foreach ( (array) ( $mdo['prints'] ?? array() ) as $i => $p ) {
+				if ( 'logo' !== ( $p['mode'] ?? '' ) ) {
+					continue;
+				}
+				$what = esc_html( $p['face'] . ': ' . $p['techname'] . ', ' . $p['w'] . ' × ' . $p['h'] . ' mm' );
+				if ( empty( $p['logo'] ) ) {
+					$todo .= '<div class="mdo-oe-pos" data-pos="' . (int) $i . '"><span>' . $what . '</span>' .
+						'<label class="mdo-acc-btn mdo-acc-btn-main mdo-oe-up">Logo uploaden<input type="file" accept=".pdf,.eps,.ai,.svg,.png,.jpg,.jpeg" hidden></label></div>';
+				} else {
+					$todo .= '<div class="mdo-oe-pos is-done"><span>' . $what . '</span><span class="mdo-oe-ok">✓ ' . esc_html( $p['logoname'] ? $p['logoname'] : 'logo ontvangen' ) . '</span></div>';
+				}
+			}
+			$src  = class_exists( 'MDO_Account' ) ? MDO_Account::thumb_src( $item ) : '';
+			$edit = self::edit_url( $order, $item );
+			$rows .= '<div class="mdo-oe-line" data-item="' . (int) $item->get_id() . '">' .
+				'<div class="mdo-oe-head">' . ( $src ? '<img src="' . esc_url( $src ) . '" alt="">' : '' ) . '<strong>' . esc_html( $item->get_name() ) . '</strong>' .
+				( $edit ? '<a class="mdo-acc-btn" href="' . esc_url( $edit ) . '">Ontwerp aanpassen</a>' : '' ) . '</div>' . $todo . '</div>';
+		}
+		if ( ! $rows ) {
+			return;
+		}
+		$free = self::price_free( $order );
+		if ( isset( $_GET['mdo_saved'] ) ) { // phpcs:ignore
+			echo '<div class="mdo-oe-saved">✓ Je ontwerp is bijgewerkt. Bedankt, we gaan ermee aan de slag!</div>';
+		}
+		echo '<section class="mdo-oe" id="mdo-oe" data-order="' . (int) $order->get_id() . '" data-key="' . esc_attr( $order->get_order_key() ) . '">' .
+			'<h2>Je ontwerp</h2><p class="mdo-oe-intro">Logo nog niet aangeleverd? Upload het hier. Wil je iets aan het ontwerp veranderen, zoals positie, formaat of tekst? Kies <strong>Ontwerp aanpassen</strong>: je komt in de configurator en slaat de wijziging op in deze ' . ( $free ? 'aanvraag' : 'bestelling' ) . '.' .
+			( $free ? '' : ' Wijzigingen die de prijs veranderen (zoals aantal of techniek) gaan via ons: neem dan even contact op.' ) . '</p>' . $rows . '</section>';
+	}
+
+	/** Logo bij een drukpositie zonder logo zetten (bestand is al geüpload via mdo_logo). */
+	public static function ajax_logo() {
+		check_ajax_referer( 'mdo_order_edit', 'nonce' );
+		$r = self::load( $_POST['order'] ?? 0, $_POST['item'] ?? 0, sanitize_text_field( wp_unslash( $_POST['key'] ?? '' ) ) ); // phpcs:ignore
+		if ( is_wp_error( $r ) ) {
+			wp_send_json_error( $r->get_error_message() );
+		}
+		list( $order, $item ) = $r;
+		$mdo   = $item->get_meta( '_mdo_config' );
+		$pos   = absint( $_POST['pos'] ?? -1 ); // phpcs:ignore
+		$token = sanitize_text_field( wp_unslash( $_POST['token'] ?? '' ) ); // phpcs:ignore
+		$name  = sanitize_file_name( wp_unslash( $_POST['name'] ?? '' ) ); // phpcs:ignore
+		if ( ! is_array( $mdo ) || empty( $mdo['prints'][ $pos ] ) || ! preg_match( '#^\d{6}/[a-f0-9]{32}\.[a-z]{2,4}$#', $token ) || ! file_exists( MDO_Settings::upload_dir()['base'] . 'logos/' . $token ) ) {
+			wp_send_json_error( 'Opslaan lukte niet. Probeer het opnieuw.' );
+		}
+		$mdo['prints'][ $pos ]['logo']     = $token;
+		$mdo['prints'][ $pos ]['logoname'] = $name;
+		MDO_Cart::apply_to_item( $item, $mdo, null, null );
+		$item->save();
+		$order->add_order_note( 'Klant heeft een logo aangeleverd voor "' . $item->get_name() . '" (' . $mdo['prints'][ $pos ]['face'] . ').' );
+		self::notify( $order, 'Logo aangeleverd voor "' . $item->get_name() . '" (' . $mdo['prints'][ $pos ]['face'] . ').' );
+		wp_send_json_success( array( 'name' => $name ) );
+	}
+
+	/** Regel bijwerken vanuit de configurator. */
+	public static function ajax_line() {
+		check_ajax_referer( 'mdo_order_edit', 'nonce' );
+		$r = self::load( $_POST['order'] ?? 0, $_POST['item'] ?? 0, sanitize_text_field( wp_unslash( $_POST['key'] ?? '' ) ) ); // phpcs:ignore
+		if ( is_wp_error( $r ) ) {
+			wp_send_json_error( $r->get_error_message() );
+		}
+		list( $order, $item ) = $r;
+		$pid = (int) $item->get_product_id();
+		$vid = absint( $_POST['variation_id'] ?? 0 ); // phpcs:ignore
+		$p   = MDO_Cart::parse( $pid, $vid, wp_unslash( $_POST['mdo_config'] ?? '' ) ); // phpcs:ignore
+		if ( is_wp_error( $p ) ) {
+			wp_send_json_error( $p->get_error_message() );
+		}
+		$qty = $p['sizes'] ? array_sum( wp_list_pluck( $p['sizes'], 'qty' ) ) : max( 1, absint( $_POST['quantity'] ?? 1 ) ); // phpcs:ignore
+		$sz  = array();
+		foreach ( $p['sizes'] as $s ) {
+			$sz[ $s['size'] ] = (int) $s['qty'];
+		}
+		$q = MDO_Pricing::quote( $p['cfg'], $p['color'], $qty, $p['prints'], $sz );
+		if ( is_wp_error( $q ) ) {
+			wp_send_json_error( $q->get_error_message() );
+		}
+		$new_total = round( $q['per_pc'] * $qty, 2 );
+		$old_total = round( (float) $item->get_total(), 2 );
+		$free      = self::price_free( $order );
+		if ( ! $free ) {
+			// Vergelijk met wat de oude configuratie volgens de prijslijst kost (een eventuele korting van ons blijft zo staan).
+			$old_calc = $old_total;
+			$old_mdo  = $item->get_meta( '_mdo_config' );
+			foreach ( $p['cfg']['colors'] as $c ) {
+				if ( (int) $c['id'] === (int) $item->get_variation_id() && is_array( $old_mdo ) ) {
+					$osz = array();
+					foreach ( (array) ( $old_mdo['sizes'] ?? array() ) as $s2 ) {
+						$osz[ $s2['size'] ] = (int) $s2['qty'];
+					}
+					$oq = MDO_Pricing::quote( $p['cfg'], $c, (int) $item->get_quantity(), (array) ( $old_mdo['prints'] ?? array() ), $osz );
+					if ( ! is_wp_error( $oq ) ) {
+						$old_calc = round( $oq['per_pc'] * (int) $item->get_quantity(), 2 );
+					}
+				}
+			}
+			if ( $vid !== (int) $item->get_variation_id() || $qty !== (int) $item->get_quantity() || abs( $new_total - $old_calc ) > 0.01 ) {
+				wp_send_json_error( 'Deze wijziging verandert de prijs of het aantal (' . wp_strip_all_tags( wc_price( $old_calc ) ) . ' → ' . wp_strip_all_tags( wc_price( $new_total ) ) . ' excl. btw). Dat kan niet zelf in een ' . ( class_exists( 'MDO_Quote' ) && $order->has_status( MDO_Quote::SENT ) ? 'verstuurde offerte' : 'betaalde bestelling' ) . '. Neem contact met ons op, dan passen we het aan.' );
+			}
+		}
+		$mdo = array( 'prints' => $p['prints'], 'note' => $p['note'] );
+		if ( $p['sizes'] ) {
+			$mdo['sizes'] = $p['sizes'];
+		}
+		$thumb = ! empty( $_POST['mdo_thumb'] ) ? MDO_Cart::make_thumb( $p['cfg'], $p['color'], wp_unslash( $_POST['mdo_thumb'] ) ) : ''; // phpcs:ignore
+		if ( $free ) {
+			$v = wc_get_product( $vid );
+			if ( $v && $vid !== (int) $item->get_variation_id() ) {
+				$item->set_product( $v );
+				$item->set_name( $v->get_name() );
+				foreach ( $v->get_attributes() as $k => $val ) {
+					$item->update_meta_data( $k, $val );
+				}
+			}
+			$item->set_quantity( $qty );
+			$item->set_subtotal( $new_total );
+			$item->set_total( $new_total );
+		}
+		MDO_Cart::apply_to_item( $item, $mdo, $free ? $q['setup'] : null, $thumb );
+		$item->save();
+		if ( $free ) {
+			$order->calculate_totals( true );
+		}
+		$order->add_order_note( 'Klant heeft het ontwerp van "' . $item->get_name() . '" aangepast.' );
+		$order->save();
+		self::notify( $order, 'Ontwerp aangepast van "' . $item->get_name() . '".' );
+		wp_send_json_success( array( 'redirect' => add_query_arg( 'mdo_saved', 1, self::back_url( $order ) ) ) );
+	}
+
+	/** Mist er bij een regel nog een logo? */
+	public static function needs_logo( $order ) {
+		foreach ( $order->get_items() as $item ) {
+			$mdo = $item->get_meta( '_mdo_config' );
+			foreach ( is_array( $mdo ) ? (array) ( $mdo['prints'] ?? array() ) : array() as $p ) {
+				if ( 'logo' === ( $p['mode'] ?? '' ) && empty( $p['logo'] ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Link waar de klant (ook zonder inloggen) logo's kan aanleveren. */
+	public static function upload_url( $order ) {
+		return $order->get_checkout_order_received_url() . '#mdo-oe';
+	}
+
+	/** Korte mail naar de winkel. */
+	private static function notify( $order, $what ) {
+		$to = sanitize_email( (string) MDO_Settings::get( 'footer_email' ) );
+		$to = $to ? $to : get_option( 'admin_email' );
+		wp_mail( $to, 'Bestelling #' . $order->get_order_number() . ': ' . $what, $what . "\n\nBekijk de bestelling: " . $order->get_edit_order_url() );
+	}
+}

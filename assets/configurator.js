@@ -1113,11 +1113,31 @@
     var go = function (layer) {
       if (sent) return; sent = true;
       hidden('mdo_thumb', layer ? JSON.stringify(layer) : '');
+      if (cfg.edit && cfg.edit.order) { saveOrderLine(btn); return; }
       form.submit();
     };
     setTimeout(function () { go(null); }, 3000); // plaatje niet gelukt: gewoon doorgaan
     try { artLayer(go); } catch (x) { go(null); }
   });
+  // Bestelregel bijwerken (vanuit Mijn account / bedankpagina) in plaats van in de winkelwagen leggen.
+  function saveOrderLine(btn) {
+    var O = cfg.edit.order, fd = new FormData();
+    fd.append('action', 'mdo_order_line'); fd.append('nonce', O.nonce);
+    fd.append('order', O.id); fd.append('item', O.item); fd.append('key', O.key);
+    ['variation_id', 'quantity', 'mdo_config', 'mdo_thumb'].forEach(function (n) { var i = form.querySelector('[name="' + n + '"]'); if (i) fd.append(n, i.value); });
+    var msg = root.querySelector('.mdo-oe-msg');
+    if (!msg) { msg = document.createElement('p'); msg.className = 'mdo-oe-msg'; btn.parentNode.insertBefore(msg, btn.nextSibling); }
+    msg.className = 'mdo-oe-msg'; msg.textContent = 'Opslaan…';
+    fetch(O.ajax, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
+      if (r && r.success && r.data && r.data.redirect) { location.href = r.data.redirect; return; }
+      btn.disabled = false; msg.className = 'mdo-oe-msg is-err'; msg.textContent = (r && r.data) || 'Opslaan lukte niet. Probeer het opnieuw.';
+    }).catch(function () { btn.disabled = false; msg.className = 'mdo-oe-msg is-err'; msg.textContent = 'Opslaan lukte niet. Controleer je verbinding.'; });
+  }
+  if (cfg.edit && cfg.edit.order && !document.querySelector('.mdo-oe-banner')) {
+    var bn = document.createElement('div'); bn.className = 'mdo-oe-banner';
+    bn.innerHTML = '<strong>Je past het ontwerp aan van ' + (cfg.edit.order.free ? 'offerteaanvraag' : 'bestelling') + ' #' + esc(cfg.edit.order.num) + '</strong><span>' + (cfg.edit.order.free ? 'Je kunt alles aanpassen, ook aantal en techniek.' : 'Je kunt logo, positie, formaat en tekst aanpassen. Wijzigingen die de prijs veranderen gaan via ons.') + ' <a href="' + esc(cfg.edit.order.back) + '">Terug zonder opslaan</a></span>';
+    root.parentNode.insertBefore(bn, root);
+  }
   function hidden(name, value) {
     var i = form.querySelector('input[name="' + name + '"]');
     if (!i) { i = document.createElement('input'); i.type = 'hidden'; i.name = name; form.appendChild(i); }

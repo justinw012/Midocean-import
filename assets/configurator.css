@@ -297,3 +297,8 @@ html:has(body.mdo-configured),body.mdo-configured{overflow-x:clip!important;over
 .mdo-pill-in input{width:78px;min-width:0;border:0!important;background:transparent!important;padding:6px 0!important;margin:0;font:inherit;font-weight:700;color:inherit;text-align:right;box-shadow:none!important;outline:none;-moz-appearance:textfield}
 .mdo-pill-in input::-webkit-outer-spin-button,.mdo-pill-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .mdo-pill-in span{font-size:.85em;opacity:.85}
+.mdo-oe-banner{display:grid;gap:4px;margin:0 0 14px;padding:14px 16px;border-radius:16px;background:linear-gradient(120deg,#EEF4FF,#F3EDFD 55%,#FCEFF8);border:1px solid #CDBDF7;font-size:14px;color:#40434A}
+.mdo-oe-banner strong{color:#16181D;font-size:15px}
+.mdo-oe-banner a{color:#6123E0;font-weight:600}
+.mdo-oe-msg{margin:8px 0 0;font-size:14px;color:#40434A}
+.mdo-oe-msg.is-err{color:#B42318}

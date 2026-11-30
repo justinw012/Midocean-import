@@ -138,13 +138,18 @@ table.td tfoot tr:last-child th,table.td tfoot tr:last-child td{font-size:17px !
 		if ( ! $lines ) {
 			return;
 		}
+		if ( $lines && class_exists( 'MDO_Orderedit' ) && MDO_Orderedit::editable( $order ) && MDO_Orderedit::needs_logo( $order ) ) {
+			$lines[] = 'Je logo hebben we nog niet. Upload het eenvoudig hier: ' . MDO_Orderedit::upload_url( $order );
+		}
 		if ( $plain_text ) {
 			echo esc_html( $hi ) . "\n" . esc_html( implode( "\n", $lines ) ) . ( $btn ? "\n" . esc_url_raw( $btn ) : '' ) . "\n\n";
 			return;
 		}
 		echo '<div class="mdo-mail-hi"><p><strong>' . esc_html( $hi ) . '</strong></p>';
 		foreach ( $lines as $l ) {
-			echo '<p>' . esc_html( $l ) . '</p>';
+			$h = esc_html( $l );
+			$h = preg_replace( '#(https?://[^\s<]+)#', '<a href="$1">Logo uploaden</a>', $h );
+			echo '<p>' . $h . '</p>'; // phpcs:ignore -- ge-escaped
 		}
 		if ( $btn ) {
 			echo '<p><a class="mdo-mail-btn" href="' . esc_url( $btn ) . '">' . esc_html( $label ) . '</a></p>';

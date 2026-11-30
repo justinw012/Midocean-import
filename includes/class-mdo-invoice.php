@@ -640,7 +640,7 @@ class MDO_Invoice {
 				$facts[] = 'Deze offerte is geldig tot en met ' . date_i18n( 'j F Y', strtotime( $valid ) ) . '. Prijzen zijn inclusief bedrukking en instelkosten.';
 			}
 			if ( $later ) {
-				$facts[] = 'Je logo hebben we nog niet. Stuur het (liefst als pdf, ai, eps of svg) naar ' . ( $me['email'] ? $me['email'] : 'ons' ) . ', dan maken we de drukproef.';
+				$facts[] = 'Je logo hebben we nog niet. Upload het via de link hieronder (liefst als pdf, ai, eps of svg) of mail het naar ' . ( $me['email'] ? $me['email'] : 'ons' ) . '.';
 			}
 			if ( $printed ) {
 				$facts[] = 'Na akkoord krijg je eerst een digitale drukproef. We drukken pas als jij die hebt goedgekeurd.';
@@ -654,7 +654,7 @@ class MDO_Invoice {
 		$tid  = function_exists( 'wc_terms_and_conditions_page_id' ) ? (int) wc_terms_and_conditions_page_id() : 0;
 		$turl = $tid ? get_permalink( $tid ) : '';
 		if ( $facts || $turl ) {
-			$need = 24 + count( $facts ) * 13 + ( $turl ? 16 : 0 );
+			$need = 24 + count( $facts ) * 13 + ( $turl ? 16 : 0 ) + ( ! empty( $later ) ? 30 : 0 );
 			if ( $y + $need > MDO_Pdf::H - 70 ) {
 				$footer();
 				$p->add_page();
@@ -673,6 +673,12 @@ class MDO_Invoice {
 					$y += 2;
 				}
 				$y += 4;
+				if ( ! empty( $later ) && class_exists( 'MDO_Orderedit' ) ) {
+					$p->rrect( $L + 2, $y - 4, 150, 24, 12, $acc );
+					$p->text( $L + 77, $y + 12, 'Logo uploaden  ›', 10, true, 'FFFFFF', 'C' );
+					$p->link( $L + 2, $y - 4, 150, 24, MDO_Orderedit::upload_url( $order ) );
+					$y += 30;
+				}
 			}
 			if ( $turl ) {
 				$short = preg_replace( '#^https?://(www\.)?#', '', untrailingslashit( $turl ) );

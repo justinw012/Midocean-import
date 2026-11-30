@@ -264,7 +264,10 @@ class MDO_Frontend {
 			woocommerce_template_single_add_to_cart();
 			return;
 		}
-		$edit = class_exists( 'MDO_Cart' ) ? MDO_Cart::edit_data( $product->get_id() ) : null;
+		$edit = class_exists( 'MDO_Orderedit' ) ? MDO_Orderedit::edit_data( $product->get_id() ) : null;
+		if ( ! $edit && class_exists( 'MDO_Cart' ) ) {
+			$edit = MDO_Cart::edit_data( $product->get_id() );
+		}
 		if ( $edit ) {
 			$cfg['edit'] = $edit;
 		}
