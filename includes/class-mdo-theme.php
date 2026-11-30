@@ -54,17 +54,8 @@ class MDO_Theme {
 	}
 
 	public static function search_form() {
-		$cur  = ( is_search() && isset( $_GET['term'] ) ) ? sanitize_title( wp_unslash( $_GET['term'] ) ) : ''; // phpcs:ignore
-		$cats = get_terms( array( 'taxonomy' => 'product_cat', 'parent' => 0, 'hide_empty' => true, 'orderby' => 'name', 'order' => 'ASC' ) );
-		$opts = '<option value="">Alle categorieën</option>';
-		foreach ( is_array( $cats ) ? $cats : array() as $c ) {
-			if ( 'uncategorized' === $c->slug || 'geen-categorie' === $c->slug ) {
-				continue;
-			}
-			$opts .= '<option value="' . esc_attr( $c->slug ) . '"' . selected( $cur, $c->slug, false ) . '>' . esc_html( $c->name ) . '</option>';
-		}
 		return '<form role="search" method="get" id="searchform" action="' . esc_url( home_url( '/' ) ) . '">' .
-			'<div class="search-wrap"><div class="sm_search_wrap"><select class="sm_search_product false" name="term" aria-label="Categorie">' . $opts . '</select></div>' .
+			'<div class="search-wrap mdo-search-nocat">' .
 			'<div class="sm_search_form"><input type="text" value="' . esc_attr( get_search_query() ) . '" name="s" id="s" placeholder="Zoek een product…" autocomplete="off"/>' .
 			'<button type="submit" id="searchsubmit" aria-label="Zoeken"><i class="fa fa-search"></i></button>' .
 			'<input type="hidden" name="post_type" value="product" /><input type="hidden" name="taxonomy" value="product_cat" /></div>' .

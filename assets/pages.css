@@ -102,3 +102,4 @@ a.mdo-pg-item:hover{border-color:#CDBDF7;box-shadow:0 6px 18px rgba(97,35,224,.0
 /* Thema zet p-kleur in .entry-content: tekst op paars altijd wit */
 .mdo-pg .mdo-pg-cta h2,.mdo-pg .mdo-pg-cta h3{color:#fff!important}
 .mdo-pg .mdo-pg-cta p{color:rgba(255,255,255,.9)!important}
+.mdo-pg-form input:not([type=hidden]):not(.mdo-pg-hp){height:48px!important;padding:11px 13px!important;border:1.5px solid #D9D6E3!important;border-radius:12px!important;line-height:1.3!important;margin:0!important}
