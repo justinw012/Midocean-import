@@ -19,7 +19,7 @@ class MDO_Pages {
 
 	public static function assets() {
 		$post = get_post();
-		if ( ! is_singular() || ! $post || ( ! has_shortcode( $post->post_content, 'promofun_over' ) && ! has_shortcode( $post->post_content, 'promofun_contact' ) && ! has_shortcode( $post->post_content, 'promofun_faq' ) && ! has_shortcode( $post->post_content, 'promofun_retour' ) && ! has_shortcode( $post->post_content, 'promofun_privacy' ) ) ) {
+		if ( ! is_singular() || ! $post || ( ! has_shortcode( $post->post_content, 'promofun_over' ) && ! has_shortcode( $post->post_content, 'promofun_contact' ) && ! has_shortcode( $post->post_content, 'promofun_faq' ) && ! has_shortcode( $post->post_content, 'promofun_retour' ) && ! has_shortcode( $post->post_content, 'promofun_privacy' ) && ! has_shortcode( $post->post_content, 'promofun_voorwaarden' ) ) ) {
 			return;
 		}
 		wp_enqueue_style( 'mdo-pages', MDO_URL . 'assets/pages.css', array(), MDO_VERSION );
