@@ -208,3 +208,12 @@ li.woocommerce-mini-cart-item.mini_cart_item{padding-top:10px!important;padding-
 .mdo-qmode{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99999;padding:10px 16px;border-radius:999px;background:#16181D;color:#fff;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .mdo-qmode a{color:#C9B6FF!important;margin-left:8px;text-decoration:underline}
 body.mdo-has-bar .mdo-qmode{bottom:96px}
+/* Zoekbalk rond, net als de knoppen en filters op de rest van de site */
+.header-three .sml-product-search-wrap .search-wrap{border-radius:999px!important;border:1.5px solid #E3DDF3!important;background:#fff}
+.header-three .sml-product-search-wrap .search-wrap:focus-within{border-color:#6123E0!important;box-shadow:0 0 0 3px rgba(97,35,224,.12)}
+.header-three .sml-product-search-wrap .sm_search_wrap{padding-left:8px}
+.header-three .sml-product-search-wrap .nice-select{background:transparent!important}
+.header-three .sml-product-search-wrap .nice-select .list{border-radius:14px;margin-top:8px;box-shadow:0 12px 30px rgba(22,24,29,.14)}
+.header-three .sml-product-search-wrap .sm_search_form button#searchsubmit{border-radius:999px!important;top:50%!important;right:4px!important;height:calc(100% - 8px)!important;min-height:0!important;padding:0 22px!important;transform:translateY(-50%)}
+.header-three .sml-product-search-wrap .sm_search_form input[type="text"]{padding-right:90px!important}
+.header-three .sml-product-search-wrap select.sm_search_product{padding-right:30px!important;background-color:transparent!important;cursor:pointer}
