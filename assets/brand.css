@@ -163,7 +163,7 @@ body.mdo-footer-on .store-mart-lite-footer-wrap a{color:#C9CCD3!important}
 .mdo-mega-head:hover .mdo-mega-name{color:#6123E0}
 .mdo-mega-img{flex:none;width:56px;height:56px;border-radius:14px;background:#F3F1EC;overflow:hidden;display:block}
 .mdo-mega-img img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
-.mdo-mega-name{min-width:0;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:12 6 6;-webkit-hyphenate-limit-before:6;-webkit-hyphenate-limit-after:6}
+.mdo-mega-name{min-width:0;overflow-wrap:break-word;hyphens:manual;-webkit-hyphens:manual}
 .mdo-mega-name small{font-weight:500;color:#8E939C;font-size:12px}
 .mdo-mega-col ul{list-style:none;margin:8px 0 0 68px;padding:0}
 .mdo-mega-col li{margin:0;padding:3px 0;border:0!important}

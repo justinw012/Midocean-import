@@ -108,7 +108,7 @@ class MDO_Theme {
 						$subs = empty( $c[3] ) ? array() : get_terms( array( 'taxonomy' => 'product_cat', 'parent' => $c[3], 'hide_empty' => true, 'orderby' => 'count', 'order' => 'DESC', 'number' => 5 ) );
 						?>
 					<div class="mdo-mega-col">
-						<a class="mdo-mega-head" href="<?php echo esc_url( $c[1] ); ?>"><span class="mdo-mega-img"><img src="<?php echo esc_url( $c[2] ); ?>" alt="" loading="lazy"></span><span class="mdo-mega-name"><?php echo esc_html( $c[0] ); ?><?php if ( ! empty( $c[4] ) ) : ?> <small><?php echo esc_html( number_format_i18n( $c[4] ) ); ?></small><?php endif; ?></span></a>
+						<a class="mdo-mega-head" href="<?php echo esc_url( $c[1] ); ?>"><span class="mdo-mega-img"><img src="<?php echo esc_url( $c[2] ); ?>" alt="" loading="lazy"></span><span class="mdo-mega-name"><?php echo self::soft_hyphens( esc_html( $c[0] ) ); // phpcs:ignore ?><?php if ( ! empty( $c[4] ) ) : ?> <small><?php echo esc_html( number_format_i18n( $c[4] ) ); ?></small><?php endif; ?></span></a>
 						<?php if ( is_array( $subs ) && $subs ) : ?>
 						<ul>
 							<?php foreach ( $subs as $sub ) : ?>
@@ -201,5 +201,10 @@ class MDO_Theme {
 			echo MDO_Home::card( $rid ); // phpcs:ignore
 		}
 		echo '</ul></section>';
+	}
+
+	/** Afbreekpunten (&shy;) in samengestelde woorden, zodat een lange naam netjes breekt: lunch-benodigdheden. */
+	public static function soft_hyphens( $name ) {
+		return preg_replace( '/(?<=\p{L}{3})(benodigdheden|accessoires|gereedschap|hangers|gerei|artikelen|producten|spelletjes|wearables)/iu', '&shy;$1', $name );
 	}
 }
