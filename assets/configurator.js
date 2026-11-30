@@ -110,62 +110,6 @@
     return t.max === 0 || t.max >= parseInt(k, 10);
   }
   function faceByKey(k) { for (var i = 0; i < cfg.faces.length; i++) if (cfg.faces[i].key === k) return cfg.faces[i]; return null; }
-  // ---------- draaiweergave: kanten als een rondje (voor, rechts, achter, links) plus boven/onder ----------
-  var turnAnim = '';
-  function faceClass(f) {
-    var t = (f.key + ' ' + f.label).toLowerCase();
-    if (/\b(top|boven\w*|deksel|lid|dop|cap)\b/.test(t)) return 'top';
-    if (/\b(bottom|onder\w*|bodem|base)\b/.test(t)) return 'bottom';
-    if (/\b(front|voor\w*)\b/.test(t)) return 'front';
-    if (/\b(right|rechts\w*|rechter\w*)\b/.test(t)) return 'right';
-    if (/\b(back|achter\w*)\b/.test(t)) return 'back';
-    if (/\b(left|links\w*|linker\w*)\b/.test(t)) return 'left';
-    return 'other';
-  }
-  var RANK = { front: 0, right: 1, back: 2, left: 3, other: 4 };
-  function ring() {
-    return cfg.faces.map(function (f, i) { return { f: f, c: faceClass(f), i: i }; })
-      .filter(function (x) { return x.c !== 'top' && x.c !== 'bottom'; })
-      .sort(function (a, b) { return (RANK[a.c] - RANK[b.c]) || (a.i - b.i); }).map(function (x) { return x.f; });
-  }
-  function vface(c) { for (var i = 0; i < cfg.faces.length; i++) if (faceClass(cfg.faces[i]) === c) return cfg.faces[i]; return null; }
-  function turnTarget(dir) {
-    var cur = faceByKey(st.face), r = ring(), c = cur ? faceClass(cur) : 'front';
-    if (dir === 'up') return c === 'bottom' ? (r[0] || null) : (c === 'top' ? null : vface('top'));
-    if (dir === 'down') return c === 'top' ? (r[0] || null) : (c === 'bottom' ? null : vface('bottom'));
-    if (c === 'top' || c === 'bottom' || !r.length) return r.length ? r[dir === 'next' ? 0 : r.length - 1] : null;
-    var i = r.indexOf(cur);
-    if (r.length < 2) return null;
-    return r[(i + (dir === 'next' ? 1 : -1) + r.length) % r.length];
-  }
-  function turnDirTo(key) {
-    var cur = faceByKey(st.face), nf2 = faceByKey(key);
-    if (!cur || !nf2 || cur === nf2) return '';
-    var cc = faceClass(cur), nc = faceClass(nf2);
-    if (nc === 'top' || cc === 'bottom') return 'up';
-    if (nc === 'bottom' || cc === 'top') return 'down';
-    var r = ring(), a = r.indexOf(cur), b = r.indexOf(nf2);
-    return ((b - a + r.length) % r.length) <= r.length / 2 ? 'next' : 'prev';
-  }
-  function turnTo(dir) {
-    var t = turnTarget(dir);
-    if (!t) return;
-    turnAnim = dir; st.face = t.key; galView = 'design';
-    try { sessionStorage.setItem('mdo_turned', '1'); } catch (x) {}
-    render();
-  }
-  function photoStep(dir) {
-    var g = cfg.colors[st.color].gallery || [];
-    if (g.length < 2 || galView === 'design') return;
-    galView = (galView + (dir === 'next' ? 1 : -1) + g.length) % g.length;
-    turnAnim = dir;
-    syncGallery();
-  }
-  // Alleen draaien als alle kanten echte zijden zijn (voor/achter/links/rechts/boven/onder).
-  // Bij varianten zoals "Rechtshandig / Linkshandig / Rondom" (mokken) geen pijlen.
-  function turnable() {
-    return cfg.faces.length > 1 && cfg.faces.every(function (f) { return faceClass(f) !== 'other'; });
-  }
   // Foto's van alle kanten (en de productfoto's) alvast laden, zodat draaien direct werkt.
   var preloaded = {};
   function preloadFaces() {
@@ -179,14 +123,6 @@
       im.onload = function () { if (!imgSize[u] && im.naturalWidth) imgSize[u] = [im.naturalWidth, im.naturalHeight]; };
       im.src = u;
     });
-  }
-  function turnNavHtml() {
-    if (!turnable()) return '';
-    var r = ring(), top = vface('top'), bot = vface('bottom'), cur = faceByKey(st.face);
-    return (r.length > 1 || top || bot ? '<button type="button" class="mdo-turn mdo-turn-prev" data-turn="prev" aria-label="Draai naar links">‹</button><button type="button" class="mdo-turn mdo-turn-next" data-turn="next" aria-label="Draai naar rechts">›</button>' : '') +
-      (top && cur !== top ? '<button type="button" class="mdo-turn mdo-turn-up" data-turn="up" aria-label="Bovenkant bekijken">︿</button>' : '') +
-      (bot && cur !== bot ? '<button type="button" class="mdo-turn mdo-turn-down" data-turn="down" aria-label="Onderkant bekijken">﹀</button>' : '') +
-      '';
   }
 
   /** Mogelijke (positie, techniek)-combinaties voor een vlak, voordeligste eerst. */
@@ -924,16 +860,12 @@
     if (design) {
       var fs = face && st.faces[face.key];
       var cap = !face ? '' : (fs && fs.on ? 'Voorbeeld op: <strong>' + esc(face.label) + '</strong>' : '<strong>' + esc(face.label) + '</strong> – niet bedrukt');
-      var anim = turnAnim ? ' mdo-turn-in-' + turnAnim : '';
-      turnAnim = '';
-      return tabs + '<div class="mdo-stage-main mdo-turnable"><div class="mdo-stage-design' + anim + '" data-out="preview">' + previewHtml() + '</div>' + turnNavHtml() + '</div>' +
+      return tabs + '<div class="mdo-stage-main"><div class="mdo-stage-design" data-out="preview">' + previewHtml() + '</div></div>' +
         (cap ? '<p class="mdo-stage-cap">' + cap + '<span class="mdo-muted"> · indicatie, je krijgt eerst een drukproef</span></p>' : '');
     }
-    var cur = g[galView], nav = g.length > 1;
-    var anim2 = turnAnim ? ' mdo-turn-in-' + turnAnim : '';
-    turnAnim = '';
-    return tabs + '<div class="mdo-stage-main mdo-turnable"><a class="mdo-gallery-main' + anim2 + '" href="' + esc(cur.full) + '" data-act="zoom"><img src="' + esc(cur.large) + '" alt="' + esc(cur.alt || c.name) + '"></a>' +
-      (nav ? '<button type="button" class="mdo-turn mdo-turn-prev" data-gnav="prev" aria-label="Vorige foto">‹</button><button type="button" class="mdo-turn mdo-turn-next" data-gnav="next" aria-label="Volgende foto">›</button>' : '') + '</div>' +
+    var cur = g[galView];
+    return tabs + '<div class="mdo-stage-main"><a class="mdo-gallery-main" href="' + esc(cur.full) + '" data-act="zoom"><img src="' + esc(cur.large) + '" alt="' + esc(cur.alt || c.name) + '"></a>' +
+      '</div>' +
       '<div class="mdo-gallery-thumbs mdo-stage-strip mdo-thumbs-all">' + g.map(function (x, i) {
         return '<button type="button" data-gi="' + i + '" class="' + (galView === i ? 'is-on' : '') + '" aria-label="Foto ' + (i + 1) + '"><img src="' + esc(x.thumb) + '" alt=""></button>';
       }).join('') + '</div>';
@@ -1014,12 +946,6 @@
   if (gal) {
     gal.classList.add('mdo-stage');
     gal.addEventListener('click', function (e) {
-      var gn = e.target.closest('[data-gnav]');
-      if (gn) { photoStep(gn.getAttribute('data-gnav')); return; }
-      var tb = e.target.closest('[data-turn]');
-      if (tb) { turnTo(tb.getAttribute('data-turn')); return; }
-      var tf = e.target.closest('[data-tf]');
-      if (tf) { var k = tf.getAttribute('data-tf'); if (k !== st.face) { turnAnim = turnDirTo(k); st.face = k; try { sessionStorage.setItem('mdo_turned', '1'); } catch (x) {} render(); } return; }
       var v = e.target.closest('[data-gview]');
       if (v) { galView = v.getAttribute('data-gview') === 'design' ? 'design' : 0; syncGallery(); return; }
       var b = e.target.closest('[data-gi]');
@@ -1033,44 +959,6 @@
         ov.addEventListener('click', function () { ov.remove(); });
         document.body.appendChild(ov);
       }
-    });
-  }
-  // Slepen/vegen over het voorbeeld draait het product naar de volgende kant.
-  if (gal) {
-    var drag = null, suppressClick = 0;
-    gal.addEventListener('click', function (e) { if (Date.now() - suppressClick < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
-    gal.addEventListener('pointerdown', function (e) {
-      var d = e.target.closest('.mdo-turnable .mdo-stage-design, .mdo-turnable .mdo-gallery-main');
-      if (!d || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      if (d.classList.contains('mdo-stage-design') && !turnable()) return;
-      drag = { x: e.clientX, y: e.clientY, el: d, moved: false };
-    });
-    gal.addEventListener('pointermove', function (e) {
-      if (!drag) return;
-      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!drag.moved && Math.abs(dx) < 8) return;
-      if (!drag.moved && Math.abs(dy) > Math.abs(dx)) { drag = null; return; } // verticaal = gewoon scrollen
-      drag.moved = true;
-      drag.el.style.transition = 'none';
-      drag.el.style.transform = 'rotateY(' + Math.max(-40, Math.min(40, dx / 4)) + 'deg)';
-    });
-    var endDrag = function (e) {
-      if (!drag) return;
-      var dx = e.clientX - drag.x, el = drag.el, moved = drag.moved;
-      drag = null;
-      el.style.transition = ''; el.style.transform = '';
-      if (moved && Math.abs(dx) > 50) {
-        if (el.classList.contains('mdo-gallery-main')) photoStep(dx < 0 ? 'next' : 'prev');
-        else turnTo(dx < 0 ? 'next' : 'prev');
-        suppressClick = Date.now();
-      }
-    };
-    gal.addEventListener('pointerup', endDrag);
-    gal.addEventListener('pointercancel', function () { if (drag) { drag.el.style.transform = ''; drag = null; } });
-    gal.addEventListener('keydown', function (e) {
-      if (!e.target.closest('.mdo-turnable')) return;
-      var m = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
-      if (m) { e.preventDefault(); turnTo(m); }
     });
   }
   if (mobile.addEventListener) mobile.addEventListener('change', render);
@@ -1118,7 +1006,7 @@
       st.qty = tq; st.qtyOwn = false; if (st.qtyBig) focusQty = 'select';
     }
     else if (a === 'qtyown') { st.qtyOwn = true; st.qtyBig = false; if (st.qty >= cfg.tiers[cfg.tiers.length - 1]) st.qty = cfg.tiers[cfg.tiers.length - 2] || st.qty; focusQty = 'select'; }
-    else if (a === 'face') { turnAnim = turnDirTo(v); st.face = v; }
+    else if (a === 'face') st.face = v;
     else if (a === 'mode') { fs.mode = v; fs.pick = null; }
     else if (a === 'colours') { fs.colours = v; fs.pick = null; }
     else if (a === 'font') { fs.font = v; st.fontOpen = false; loadFont(v); }
