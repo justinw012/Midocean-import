@@ -199,3 +199,11 @@
   .mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-actions{white-space:normal}
 }
 .mdo-ol-num{display:flex!important;align-items:center;white-space:nowrap}.mdo-ol-num>*{flex:none!important}.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-number{min-width:140px}
+/* Uitgelogd: inloggen + uitleg */
+.mdo-acc-login .woocommerce{display:grid!important;grid-template-columns:minmax(0,460px) minmax(0,1fr)!important;gap:8px 24px!important;align-items:start}
+.mdo-acc-login .woocommerce>h2{grid-column:1 / -1;font-size:24px;margin:0 0 6px}
+.mdo-acc-login .woocommerce>.woocommerce-form-login{grid-column:1;max-width:none!important;margin:0!important;background:#fff}
+.mdo-login-side{grid-column:2;padding:24px;border-radius:22px;background:linear-gradient(140deg,#EEF4FF,#F3EDFD 55%,#FCEFF8)}
+.mdo-login-side h3{margin:0 0 8px;font-size:19px}
+.mdo-login-side p{margin:0 0 14px;color:#40434A}
+@media (max-width:760px){.mdo-acc-login .woocommerce{grid-template-columns:minmax(0,1fr)!important}.mdo-login-side{grid-column:1}}

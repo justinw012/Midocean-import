@@ -99,7 +99,9 @@ A: Bedrukte artikelen worden speciaal voor jou gemaakt en kunnen daarom niet ger
 
 	public static function all() {
 		$saved = get_option( self::OPTION, array() );
-		return wp_parse_args( is_array( $saved ) ? $saved : array(), self::defaults() );
+		$all   = wp_parse_args( is_array( $saved ) ? $saved : array(), self::defaults() );
+		$all['footer_email'] = strtolower( trim( (string) $all['footer_email'] ) ); // e-mailadressen altijd in kleine letters tonen
+		return $all;
 	}
 
 	public static function get( $key ) {

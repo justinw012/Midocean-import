@@ -455,7 +455,66 @@ class MDO_Filter {
 			$args['s']       = $s;
 			$args['orderby'] = 'relevance';
 		}
-		return array_map( 'intval', get_posts( $args ) );
+		$ids = array_map( 'intval', get_posts( $args ) );
+		return '' !== $s ? self::rank( $ids, $s ) : $ids;
+	}
+
+	/**
+	 * Zoekresultaten slimmer ordenen op de productnaam: eerst een los woord ("pen"),
+	 * dan woorden die ermee beginnen ("pennen"), dan samenstellingen die ermee eindigen ("balpen"),
+	 * dan de rest ("flesopener"). Binnen een groep blijft de volgorde van WordPress.
+	 */
+	private static function rank( array $ids, $s ) {
+		global $wpdb;
+		if ( count( $ids ) < 2 ) {
+			return $ids;
+		}
+		$norm  = function ( $t ) {
+			return strtolower( remove_accents( (string) $t ) );
+		};
+		$terms = array_values( array_filter( preg_split( '/[^a-z0-9]+/', $norm( $s ) ), function ( $w ) {
+			return strlen( $w ) >= 2;
+		} ) );
+		if ( ! $terms ) {
+			return $ids;
+		}
+		$titles = array();
+		foreach ( array_chunk( $ids, 1000 ) as $chunk ) {
+			$in = implode( ',', array_map( 'intval', $chunk ) );
+			foreach ( $wpdb->get_results( "SELECT ID, post_title FROM {$wpdb->posts} WHERE ID IN ($in)" ) as $r ) { // phpcs:ignore
+				$titles[ (int) $r->ID ] = $r->post_title;
+			}
+		}
+		$score = array();
+		foreach ( $ids as $pos => $id ) {
+			$words = preg_split( '/[^a-z0-9]+/', $norm( $titles[ $id ] ?? '' ) );
+			$sum   = 0;
+			foreach ( $terms as $t ) {
+				$best = 0;
+				foreach ( $words as $w ) {
+					if ( '' === $w ) {
+						continue;
+					}
+					if ( $w === $t ) {
+						$best = 4;
+						break;
+					}
+					if ( 0 === strpos( $w, $t ) ) {
+						$best = max( $best, 3 );
+					} elseif ( strlen( $w ) > strlen( $t ) && substr( $w, -strlen( $t ) ) === $t ) {
+						$best = max( $best, 2 );
+					} elseif ( false !== strpos( $w, $t ) ) {
+						$best = max( $best, 1 );
+					}
+				}
+				$sum += $best;
+			}
+			$score[ $id ] = array( $sum, $pos );
+		}
+		usort( $ids, function ( $a, $b ) use ( $score ) {
+			return $score[ $b ][0] <=> $score[ $a ][0] ?: $score[ $a ][1] <=> $score[ $b ][1];
+		} );
+		return $ids;
 	}
 
 	/** Voorraad en verwachte leveringen per variant, in één keer uit de database. */

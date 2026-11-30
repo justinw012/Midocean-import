@@ -18,6 +18,10 @@ class MDO_Theme {
 		'search entire store here'  => 'Zoek een product…',
 		'There are %1$s products'   => '%1$s producten',
 		'There is %1$s product'     => '%1$s product',
+		'OOPS! Page Not Found.'     => 'Oeps, deze pagina bestaat niet (meer).',
+		'The page you are looking for does not exist.' => 'Misschien is de link verouderd of zit er een typfout in. Zoek hieronder een product of ga naar de shop.',
+		'Please return to '         => 'Terug naar de ',
+		'Homepage'                  => 'homepage',
 	);
 
 	public static function init() {

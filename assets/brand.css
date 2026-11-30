@@ -247,3 +247,15 @@ input[type="text"]:not(#s),input[type="email"],input[type="tel"],input[type="pas
 .mdo-mob-acc:hover{color:#6123E0!important}
 .mdo-mob-acc-link{display:flex;align-items:center;gap:10px;margin:16px 20px;padding:14px 16px;border-radius:14px;background:#F6F3FC;color:#16181D!important;font-weight:600;text-decoration:none!important}
 .mdo-mob-acc-link .lnr{color:#6123E0;font-size:18px}
+/* 404 */
+.error-404 .search-sorry{font-size:26px!important;font-weight:800!important;color:#16181D!important;text-transform:none!important}
+.error-404 .search-not-exists{text-transform:none!important;font-weight:400!important;color:#40434A!important;letter-spacing:normal!important;max-width:520px;margin:6px auto 10px!important;font-size:16px!important}
+.error-404 .sml-404{background:linear-gradient(90deg,#2EC5EE,#6123E0 55%,#E048C8);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.error-404 .home-404-link a{color:#6123E0!important;font-weight:600}
+.mdo-404-search{display:flex;max-width:520px;margin:18px auto 0;border:1.5px solid #E3DDF3;border-radius:999px;background:#fff;padding:4px}
+.mdo-404-search:focus-within{border-color:#6123E0}
+.mdo-404-search input[type=search]{flex:1;min-width:0;border:0!important;outline:none;background:transparent!important;padding:0 16px!important;font-size:16px;height:46px;box-shadow:none!important}
+.mdo-404-search button{border:0;border-radius:999px;background:#6123E0;color:#fff;font-weight:700;padding:0 22px;cursor:pointer}
+.mdo-404-shop{margin:14px 0 0!important;text-align:center}
+.mdo-404-shop a{color:#6123E0!important;font-weight:700}
+.error-404 .no-results.not-found::after,.error-404 form.search-form::after{display:none!important}

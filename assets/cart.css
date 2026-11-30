@@ -31,7 +31,6 @@
 .woocommerce-cart-form dl.variation dd.variation-Ontwerp{margin-left:0!important;float:none!important;clear:left}
 .mdo-stock-info{margin:0 0 18px;padding:10px 14px;border-radius:10px;background:#FFF6E5;color:#7A4B00;font-size:14px;line-height:1.45}
 .mdo-stock-info::before{content:"ⓘ ";font-weight:700}
-.browse-category-wrap{visibility:hidden}
 
 /* Winkelwagen op één scherm: producten links, totaal en "Afrekenen" rechts en meescrollend */
 .woocommerce-cart .woocommerce-cart-form th.product-price,.woocommerce-cart .woocommerce-cart-form td.product-price{display:none}
@@ -97,3 +96,12 @@
 .mdo-cq-or::before,.mdo-cq-or::after{content:"";flex:1;height:1px;background:#E7E4EE}
 .woocommerce .mdo-cq .mdo-cq-btn{height:54px!important;line-height:50px!important;font-size:16px!important;font-weight:600!important}
 .mdo-cq-note{margin:8px 0 0!important}
+/* Lege winkelwagen */
+.woocommerce-cart .cart-empty.woocommerce-info,.woocommerce-cart .wc-empty-cart-message .cart-empty{display:flex!important;flex-direction:column;align-items:center;text-align:center;gap:6px;max-width:520px;margin:10px auto 0!important;padding:34px 26px 18px!important;border:0!important;border-radius:24px 24px 0 0!important;background:linear-gradient(140deg,#EEF4FF,#F3EDFD 55%,#FCEFF8)!important;color:#40434A!important;font-size:15px;line-height:1.5;box-shadow:none!important}
+.woocommerce-cart .cart-empty.woocommerce-info::before{display:none!important}
+.woocommerce-cart .cart-empty strong{display:block;font-size:20px;color:#16181D;margin-bottom:2px}
+.mdo-empty-ic{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:#fff;color:#6123E0;margin-bottom:8px;box-shadow:0 6px 18px rgba(97,35,224,.12)}
+.woocommerce-cart .return-to-shop{max-width:520px;margin:0 auto 30px!important;padding:6px 26px 30px;text-align:center;border-radius:0 0 24px 24px;background:linear-gradient(140deg,#EEF4FF,#F3EDFD 55%,#FCEFF8)}
+.woocommerce-cart .return-to-shop .button{display:inline-flex!important;align-items:center;height:50px;padding:0 28px!important;border-radius:999px!important;background:#6123E0!important;color:#fff!important;font-weight:700!important;font-size:15px!important;border:0!important}
+.woocommerce-cart .return-to-shop .button:hover{background:#4E14C4!important}
+.woocommerce-cart .woocommerce:has(.cart-empty){display:block!important}
