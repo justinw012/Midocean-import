@@ -16,6 +16,10 @@ class MDO_Checkout {
 		add_filter( 'woocommerce_get_country_locale', array( __CLASS__, 'locale' ), 20 );
 		add_filter( 'woocommerce_order_button_text', array( __CLASS__, 'button_text' ) );
 		add_filter( 'woocommerce_ship_to_different_address_checked', '__return_false' );
+		// Altijd een apart afleveradres kunnen invullen (WooCommerce-instelling "alleen naar factuuradres" uitschakelen).
+		add_filter( 'pre_option_woocommerce_ship_to_destination', function () {
+			return 'billing';
+		} );
 		add_filter( 'pre_option_woocommerce_enable_guest_checkout', array( __CLASS__, 'yes' ) );
 		add_filter( 'pre_option_woocommerce_enable_checkout_login_reminder', array( __CLASS__, 'yes' ) );
 		add_action( 'woocommerce_before_checkout_form', array( __CLASS__, 'steps' ), 1 );
