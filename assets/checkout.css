@@ -116,3 +116,4 @@
 .mdo-checkout .woocommerce-terms-and-conditions-wrapper abbr.required{display:none}
 .mdo-checkout #customer_details .col-2{display:grid;gap:18px}
 @media (max-width:520px){.mdo-co-steps{flex-wrap:nowrap;gap:4px;font-size:12.5px}.mdo-co-steps span{width:22px;height:22px;font-size:12px;margin-right:4px}.mdo-co-steps li+li::before{width:10px}}
+.mdo-co-steps.is-all-done .is-final{color:#14804A}

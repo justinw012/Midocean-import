@@ -19,6 +19,9 @@ class MDO_Checkout {
 		add_filter( 'pre_option_woocommerce_enable_guest_checkout', array( __CLASS__, 'yes' ) );
 		add_filter( 'pre_option_woocommerce_enable_checkout_login_reminder', array( __CLASS__, 'yes' ) );
 		add_action( 'woocommerce_before_checkout_form', array( __CLASS__, 'steps' ), 1 );
+		add_action( 'woocommerce_before_cart', array( __CLASS__, 'steps_cart' ), 1 );
+		add_action( 'before_woocommerce_pay', array( __CLASS__, 'steps_pay' ), 1 );
+		add_action( 'woocommerce_before_thankyou', array( __CLASS__, 'steps_done' ), 1 );
 		add_action( 'woocommerce_checkout_before_order_review_heading', array( __CLASS__, 'side_open' ), 1 );
 		add_action( 'woocommerce_checkout_after_order_review', array( __CLASS__, 'side_close' ), 99 );
 		add_action( 'woocommerce_review_order_after_submit', array( __CLASS__, 'trust' ) );
@@ -52,6 +55,11 @@ class MDO_Checkout {
 		return function_exists( 'is_checkout' ) && is_checkout() && ! is_wc_endpoint_url( 'order-received' ) && ! is_wc_endpoint_url( 'order-pay' );
 	}
 
+	/** Pagina's met de stappenbalk (winkelwagen, afrekenen, betalen, bedankt). */
+	private static function has_steps() {
+		return ( function_exists( 'is_cart' ) && is_cart() ) || ( function_exists( 'is_checkout' ) && is_checkout() );
+	}
+
 	/** Afrekenblok → klassieke afrekenpagina. */
 	public static function block_to_classic( $html, $block ) {
 		if ( is_admin() || empty( $block['blockName'] ) || 'woocommerce/checkout' !== $block['blockName'] ) {
@@ -63,12 +71,15 @@ class MDO_Checkout {
 	public static function body_class( $c ) {
 		if ( self::on_checkout() ) {
 			$c[] = 'mdo-checkout';
+		} elseif ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url( 'order-pay' ) ) {
+			$c[] = 'mdo-checkout';
+			$c[] = 'mdo-orderpay';
 		}
 		return $c;
 	}
 
 	public static function assets() {
-		if ( ! self::on_checkout() ) {
+		if ( ! self::has_steps() ) {
 			return;
 		}
 		wp_enqueue_style( 'mdo-checkout', MDO_URL . 'assets/checkout.css', array(), MDO_VERSION );
@@ -151,12 +162,44 @@ class MDO_Checkout {
 		return 'Bestellen en betalen';
 	}
 
+	/** Stappenbalk: 1 Winkelwagen, 2 Gegevens, 3 Betalen ($cur = huidige stap, 4 = klaar). */
+	public static function render_steps( $cur ) {
+		$cart  = function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : '';
+		$names = array( 1 => 'Winkelwagen', 2 => 'Gegevens', 3 => 'Betalen' );
+		$out   = '<ol class="mdo-co-steps' . ( $cur > 3 ? ' is-all-done' : '' ) . '" aria-label="Stappen">';
+		foreach ( $names as $n => $label ) {
+			if ( $n < $cur ) {
+				$inner = '<span>✓</span>' . $label;
+				$out  .= '<li class="is-done">' . ( 1 === $n && $cur <= 3 ? '<a href="' . esc_url( $cart ) . '">' . $inner . '</a>' : $inner ) . '</li>';
+			} else {
+				$out .= '<li class="' . ( $n === $cur ? 'is-on' : '' ) . '"' . ( $n === $cur ? ' aria-current="step"' : '' ) . '><span>' . $n . '</span>' . $label . '</li>';
+			}
+		}
+		if ( $cur > 3 ) {
+			$out .= '<li class="is-done is-final"><span>🎉</span>Besteld</li>';
+		}
+		echo $out . '</ol>'; // phpcs:ignore
+	}
+
 	public static function steps() {
-		$cart = function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : '';
-		echo '<ol class="mdo-co-steps" aria-label="Stappen">' .
-			'<li class="is-done"><a href="' . esc_url( $cart ) . '"><span>✓</span>Winkelwagen</a></li>' .
-			'<li class="is-on"><span>2</span>Gegevens</li>' .
-			'<li><span>3</span>Betalen</li></ol>';
+		self::render_steps( 2 );
+	}
+
+	public static function steps_cart() {
+		if ( function_exists( 'WC' ) && WC()->cart && ! WC()->cart->is_empty() ) {
+			self::render_steps( 1 );
+		}
+	}
+
+	public static function steps_pay() {
+		self::render_steps( 3 );
+	}
+
+	public static function steps_done( $order_id = 0 ) {
+		$o = $order_id ? wc_get_order( $order_id ) : null;
+		if ( $o && ! $o->has_status( array( 'failed', 'cancelled' ) ) ) {
+			self::render_steps( 4 );
+		}
 	}
 
 	public static function side_open() {
