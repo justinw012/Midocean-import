@@ -29,8 +29,21 @@ class MDO_Footer {
 		}, 999 );
 	}
 
+	/** Gepubliceerde pagina met een PromoFun-shortcode (werkt ook als de link bijv. "contact-2" heet). */
+	private static function page_with( $code ) {
+		$ids = get_posts( array( 'post_type' => 'page', 'post_status' => 'publish', 's' => '[' . $code . ']', 'fields' => 'ids', 'numberposts' => 1 ) );
+		return $ids ? array( get_the_title( $ids[0] ), get_permalink( $ids[0] ) ) : null;
+	}
+
 	private static function page_link( $paths ) {
 		foreach ( (array) $paths as $path ) {
+			if ( 0 === strpos( $path, '[' ) ) {
+				$l = self::page_with( trim( $path, '[]' ) );
+				if ( $l ) {
+					return $l;
+				}
+				continue;
+			}
 			$p = get_page_by_path( $path );
 			if ( $p && 'publish' === $p->post_status ) {
 				return array( get_the_title( $p ), get_permalink( $p ) );
@@ -55,9 +68,10 @@ class MDO_Footer {
 		$service = array();
 		foreach ( array(
 			array( 'verzending', 'verzenden', 'verzending-en-levering', 'levering' ),
-			array( 'over', 'over-ons' ),
-			array( 'contact' ),
-			array( 'faq', 'veelgestelde-vragen' ),
+			array( '[promofun_over]', 'over', 'over-ons' ),
+			array( '[promofun_contact]', 'contact', 'contact-2' ),
+			array( '[promofun_faq]', 'faq', 'veelgestelde-vragen' ),
+			array( 'retourneren', 'retour', 'retourbeleid', 'refund_returns' ),
 		) as $paths ) {
 			$l = self::page_link( $paths );
 			if ( $l ) {
