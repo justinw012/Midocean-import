@@ -216,4 +216,4 @@ body.mdo-has-bar .mdo-qmode{bottom:96px}
 .header-three .sml-product-search-wrap .nice-select .list{border-radius:14px;margin-top:8px;box-shadow:0 12px 30px rgba(22,24,29,.14)}
 .header-three .sml-product-search-wrap .sm_search_form button#searchsubmit{border-radius:999px!important;top:50%!important;right:4px!important;height:calc(100% - 8px)!important;min-height:0!important;padding:0 22px!important;transform:translateY(-50%)}
 .header-three .sml-product-search-wrap .sm_search_form input[type="text"]{padding-right:90px!important}
-.header-three .sml-product-search-wrap select.sm_search_product{padding-left:14px!important;padding-right:26px!important;font-size:14px!important;text-overflow:ellipsis;background-color:transparent!important;cursor:pointer}
+.header-three .sml-product-search-wrap select.sm_search_product{padding-left:8px!important;padding-right:24px!important;font-size:13.5px!important;text-overflow:ellipsis;background-color:transparent!important;cursor:pointer}
