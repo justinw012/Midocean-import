@@ -207,3 +207,4 @@
 .mdo-login-side h3{margin:0 0 8px;font-size:19px}
 .mdo-login-side p{margin:0 0 14px;color:#40434A}
 @media (max-width:760px){.mdo-acc-login .woocommerce{grid-template-columns:minmax(0,1fr)!important}.mdo-login-side{grid-column:1}}
+.mdo-paybar.is-expired{background:#FDECEC;border-color:#F5C2C0}.mdo-paybar.is-expired strong{color:#B42318}

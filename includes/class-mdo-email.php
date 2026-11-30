@@ -103,6 +103,7 @@ table.td tfoot tr:last-child th,table.td tfoot tr:last-child td{font-size:17px !
 		$hi    = $first ? 'Hoi ' . $first . ',' : 'Hoi,';
 		$lines = array();
 		$btn   = '';
+		$label = 'Nu betalen';
 		switch ( $id ) {
 			case 'customer_processing_order':
 				$lines = array( 'Gaaf, je bestelling is binnen en betaald! 🎉', 'Bij bedrukte artikelen sturen we je eerst een drukproef ter goedkeuring. Pas als jij akkoord bent, gaan we drukken.', 'Je factuur zit als pdf bij deze mail en staat ook in Mijn account.' );
@@ -114,8 +115,17 @@ table.td tfoot tr:last-child th,table.td tfoot tr:last-child td{font-size:17px !
 				$lines = array( 'Je bestelling is afgerond. 📦 We hopen dat je er blij mee bent!', 'Je factuur zit als pdf bij deze mail.' );
 				break;
 			case 'customer_invoice':
-				if ( $order->needs_payment() ) {
-					$lines = array( 'Hier is je offerte (de pdf zit in de bijlage). Klopt alles? Met één klik op de knop hieronder betaal je direct, dan gaan we meteen aan de slag.' );
+				if ( $order->needs_payment() && class_exists( 'MDO_Quote' ) && MDO_Quote::is_open_quote( $order ) ) {
+					$v     = MDO_Quote::valid_until( $order );
+					$lines = array(
+						'Hier is je offerte. De pdf zit ook in de bijlage.',
+						'Akkoord? Klik op Offerte accepteren. Je ziet dan alles nog een keer op een rij, gaat akkoord met de voorwaarden en betaalt. Daarna gaan we direct voor je aan de slag.' . ( $v ? ' De offerte is geldig tot ' . date_i18n( 'j F Y', strtotime( $v ) ) . '.' : '' ),
+						'Wil je iets aanpassen? Beantwoord gewoon deze mail.',
+					);
+					$btn   = $order->get_checkout_payment_url();
+					$label = 'Offerte accepteren';
+				} elseif ( $order->needs_payment() ) {
+					$lines = array( 'Hier zijn de gegevens van je bestelling. Met de knop hieronder betaal je direct.' );
 					$btn   = $order->get_checkout_payment_url();
 				}
 				break;
@@ -132,7 +142,7 @@ table.td tfoot tr:last-child th,table.td tfoot tr:last-child td{font-size:17px !
 			echo '<p>' . esc_html( $l ) . '</p>';
 		}
 		if ( $btn ) {
-			echo '<p><a class="mdo-mail-btn" href="' . esc_url( $btn ) . '">Nu betalen</a></p>';
+			echo '<p><a class="mdo-mail-btn" href="' . esc_url( $btn ) . '">' . esc_html( $label ) . '</a></p>';
 		}
 		echo '</div>';
 	}

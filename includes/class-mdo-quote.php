@@ -37,6 +37,54 @@ class MDO_Quote {
 		add_action( 'woocommerce_process_shop_order_meta', array( __CLASS__, 'order_box_save' ), 60 );
 		add_filter( 'woocommerce_order_actions', array( __CLASS__, 'order_actions' ), 10, 2 );
 		add_action( 'woocommerce_order_action_mdo_send_quote', array( __CLASS__, 'order_action_send' ) );
+		add_filter( 'woocommerce_order_needs_payment', array( __CLASS__, 'not_expired' ), 20, 2 );
+		add_filter( 'woocommerce_pay_order_button_text', array( __CLASS__, 'pay_button_text' ) );
+		add_action( 'before_woocommerce_pay', array( __CLASS__, 'pay_intro' ), 5 );
+	}
+
+	// ---------- geldigheid ----------
+
+	/** Geldig-tot-datum (Y-m-d) van een verstuurde offerte, of ''. */
+	public static function valid_until( $order ) {
+		return $order ? (string) $order->get_meta( '_mdo_quote_valid' ) : '';
+	}
+
+	public static function expired( $order ) {
+		$v = self::valid_until( $order );
+		return $order && $order->has_status( self::SENT ) && $v && current_time( 'Y-m-d' ) > $v;
+	}
+
+	public static function is_open_quote( $order ) {
+		return $order && is_a( $order, 'WC_Order' ) && $order->has_status( self::SENT ) && ! self::expired( $order );
+	}
+
+	public static function not_expired( $needs, $order ) {
+		return ( $needs && self::expired( $order ) ) ? false : $needs;
+	}
+
+	public static function pay_button_text( $t ) {
+		$o = self::pay_order();
+		return self::is_open_quote( $o ) ? 'Offerte accepteren en betalen' : $t;
+	}
+
+	private static function pay_order() {
+		global $wp;
+		$id = isset( $wp->query_vars['order-pay'] ) ? absint( $wp->query_vars['order-pay'] ) : 0;
+		return $id ? wc_get_order( $id ) : null;
+	}
+
+	/** Bovenaan de betaalpagina van een offerte: wat de klant hier doet. */
+	public static function pay_intro() {
+		$o = self::pay_order();
+		if ( ! $o || ! $o->has_status( self::SENT ) ) {
+			return;
+		}
+		if ( self::expired( $o ) ) {
+			echo '<div class="mdo-pay-intro is-expired"><strong>Deze offerte is verlopen</strong><span>Hij was geldig tot ' . esc_html( date_i18n( 'j F Y', strtotime( self::valid_until( $o ) ) ) ) . '. Neem contact met ons op, dan sturen we je een nieuwe.</span></div>';
+			return;
+		}
+		$v = self::valid_until( $o );
+		echo '<div class="mdo-pay-intro"><strong>Offerte #' . esc_html( $o->get_order_number() ) . ' accepteren</strong><span>Controleer de offerte, ga akkoord met de voorwaarden en betaal. Daarna gaan we direct voor je aan de slag.' . ( $v ? ' Geldig tot ' . esc_html( date_i18n( 'j F Y', strtotime( $v ) ) ) . '.' : '' ) . '</span></div>';
 	}
 
 	public static function order_box() {
@@ -147,6 +195,9 @@ class MDO_Quote {
 		if ( ! $order || ! $order->get_billing_email() || ! function_exists( 'WC' ) ) {
 			return;
 		}
+		$days = max( 1, (int) MDO_Settings::get( 'quote_days' ) );
+		$order->update_meta_data( '_mdo_quote_valid', gmdate( 'Y-m-d', strtotime( current_time( 'Y-m-d' ) . ' +' . $days . ' days' ) ) );
+		$order->save();
 		$mails = WC()->mailer()->get_emails();
 		if ( ! empty( $mails['WC_Email_Customer_Invoice'] ) ) {
 			$mails['WC_Email_Customer_Invoice']->trigger( $order->get_id(), $order );
@@ -167,6 +218,9 @@ class MDO_Quote {
 	}
 
 	public static function mail_intro( $order, $sent_to_admin, $plain, $email ) {
+		if ( class_exists( 'MDO_Email' ) ) {
+			return; // de mail-intro staat in MDO_Email
+		}
 		if ( $sent_to_admin || ! self::is_quote( $order ) || ! $email || 'customer_invoice' !== $email->id ) {
 			return;
 		}
@@ -238,6 +292,20 @@ class MDO_Quote {
 			$pcs  += (int) $values['quantity'];
 		}
 		$lines = count( $cart->get_cart() );
+		// Verzendkosten meenemen, net als bij een gewone bestelling.
+		$ship = (float) $cart->get_shipping_total();
+		if ( $ship <= 0 && $cart->needs_shipping() && class_exists( 'MDO_Shipping' ) ) {
+			$cfg  = MDO_Shipping::get();
+			$free = '' !== (string) $cfg['free_from'] && (float) $cart->get_subtotal() >= (float) $cfg['free_from'];
+			$ship = $free ? 0 : (float) $cfg['cost'];
+		}
+		if ( $cart->needs_shipping() ) {
+			$si = new WC_Order_Item_Shipping();
+			$si->set_method_title( 'Verzendkosten' );
+			$si->set_method_id( 'flat_rate' );
+			$si->set_total( wc_format_decimal( $ship ) );
+			$order->add_item( $si );
+		}
 
 		$parts = preg_split( '/\s+/', $name, 2 );
 		$order->set_billing_first_name( $parts[0] );

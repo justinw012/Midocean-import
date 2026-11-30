@@ -118,3 +118,9 @@
 @media (max-width:520px){.mdo-co-steps{flex-wrap:nowrap;gap:4px;font-size:12.5px}.mdo-co-steps span{width:22px;height:22px;font-size:12px;margin-right:4px}.mdo-co-steps li+li::before{width:10px}}
 .mdo-co-steps.is-all-done .is-final{color:#14804A}
 .mdo-checkout #ship-to-different-address input,.mdo-checkout .woocommerce-form__input-checkbox{display:inline-block!important;-webkit-appearance:checkbox!important;appearance:auto!important;opacity:1!important;position:static!important;visibility:visible!important;flex:none}
+/* Betaalpagina offerte */
+.mdo-pay-intro{display:grid;gap:4px;margin:0 0 18px;padding:18px 20px;border-radius:18px;background:linear-gradient(120deg,#EEF4FF,#F3EDFD 55%,#FCEFF8);border:1px solid #CDBDF7}
+.mdo-pay-intro strong{font-size:18px;color:#16181D}
+.mdo-pay-intro span{font-size:14.5px;color:#40434A}
+.mdo-pay-intro.is-expired{background:#FDECEC;border-color:#F5C2C0}
+.mdo-pay-intro.is-expired strong{color:#B42318}

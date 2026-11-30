@@ -153,11 +153,11 @@ class MDO_Account {
 		return $out;
 	}
 
-	/** "Nu betalen" vooraan in de lijst. */
+	/** "Offerte accepteren" / "Nu betalen" vooraan in de lijst. */
 	public static function pay_first( $actions, $order ) {
 		if ( isset( $actions['pay'] ) ) {
 			$pay = $actions['pay'];
-			$pay['name'] = 'Nu betalen';
+			$pay['name'] = class_exists( 'MDO_Quote' ) && MDO_Quote::is_open_quote( $order ) ? 'Offerte accepteren' : 'Nu betalen';
 			unset( $actions['pay'] );
 			$actions = array( 'pay' => $pay ) + $actions;
 		}
@@ -166,12 +166,20 @@ class MDO_Account {
 
 	/** Bovenaan een bestelling/offerte die betaald kan worden: één grote knop. */
 	public static function pay_banner( $order ) {
-		if ( ! $order || ! $order->needs_payment() || ! self::on_account() || ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) ) {
+		if ( ! $order || ! self::on_account() || ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) ) {
 			return;
 		}
-		$quote = class_exists( 'MDO_Quote' ) && MDO_Quote::SENT === $order->get_status();
-		echo '<div class="mdo-paybar"><div><strong>' . ( $quote ? 'Je offerte staat klaar' : 'Deze bestelling is nog niet betaald' ) . '</strong><span>Totaal ' . wp_kses_post( wc_price( $order->get_total() ) ) . ( $quote ? ' · na betaling gaan we direct voor je aan de slag' : '' ) . '</span></div>' .
-			'<a class="mdo-acc-btn mdo-acc-btn-main mdo-paybar-btn" href="' . esc_url( $order->get_checkout_payment_url() ) . '">Nu betalen</a></div>';
+		$isq = class_exists( 'MDO_Quote' ) && MDO_Quote::SENT === $order->get_status();
+		if ( $isq && MDO_Quote::expired( $order ) ) {
+			echo '<div class="mdo-paybar is-expired"><div><strong>Deze offerte is verlopen</strong><span>Hij was geldig tot ' . esc_html( date_i18n( 'j F Y', strtotime( MDO_Quote::valid_until( $order ) ) ) ) . '. Neem contact met ons op voor een nieuwe offerte.</span></div></div>';
+			return;
+		}
+		if ( ! $order->needs_payment() ) {
+			return;
+		}
+		$v = $isq ? MDO_Quote::valid_until( $order ) : '';
+		echo '<div class="mdo-paybar"><div><strong>' . ( $isq ? 'Je offerte staat klaar' : 'Deze bestelling is nog niet betaald' ) . '</strong><span>Totaal ' . wp_kses_post( wc_price( $order->get_total() ) ) . ( $v ? ' · geldig tot ' . esc_html( date_i18n( 'j F Y', strtotime( $v ) ) ) : '' ) . '</span></div>' .
+			'<a class="mdo-acc-btn mdo-acc-btn-main mdo-paybar-btn" href="' . esc_url( $order->get_checkout_payment_url() ) . '">' . ( $isq ? 'Offerte accepteren' : 'Nu betalen' ) . '</a></div>';
 	}
 
 	public static function col_date( $order ) {
@@ -256,7 +264,7 @@ class MDO_Account {
 			return;
 		}
 		$orders  = wc_get_orders( array( 'customer_id' => $cid, 'limit' => 6, 'orderby' => 'date', 'order' => 'DESC', 'status' => array_keys( wc_get_order_statuses() ) ) );
-		$quotes  = class_exists( 'MDO_Quote' ) ? wc_get_orders( array( 'customer_id' => $cid, 'limit' => 10, 'status' => array( MDO_Quote::SENT ) ) ) : array();
+		$quotes  = class_exists( 'MDO_Quote' ) ? array_values( array_filter( wc_get_orders( array( 'customer_id' => $cid, 'limit' => 10, 'status' => array( MDO_Quote::SENT ) ) ), array( 'MDO_Quote', 'is_open_quote' ) ) ) : array();
 		$first   = $user->first_name ? $user->first_name : $user->display_name;
 		$ourl    = wc_get_account_endpoint_url( 'orders' );
 		$shop    = wc_get_page_permalink( 'shop' );
@@ -270,14 +278,14 @@ class MDO_Account {
 
 			<?php if ( $quotes ) : ?>
 			<section class="mdo-acc-card mdo-acc-quotes">
-				<h3>Offerte klaar om te betalen</h3>
+				<h3>Offerte klaar om te accepteren</h3>
 				<?php foreach ( $quotes as $q ) : ?>
 				<div class="mdo-od">
 					<?php echo self::thumbs( $q, 3 ); // phpcs:ignore ?>
-					<div class="mdo-od-main"><strong>Offerte #<?php echo esc_html( $q->get_order_number() ); ?></strong><span><?php echo wp_kses_post( wc_price( $q->get_total() ) ); ?></span></div>
+					<div class="mdo-od-main"><strong>Offerte #<?php echo esc_html( $q->get_order_number() ); ?></strong><span><?php echo wp_kses_post( wc_price( $q->get_total() ) ); ?><?php echo MDO_Quote::valid_until( $q ) ? ' · geldig tot ' . esc_html( date_i18n( 'j F Y', strtotime( MDO_Quote::valid_until( $q ) ) ) ) : ''; ?></span></div>
 					<div class="mdo-od-btns">
 						<a class="mdo-acc-btn" href="<?php echo esc_url( MDO_Invoice::quote_url( $q ) ); ?>">Offerte (pdf)</a>
-						<a class="mdo-acc-btn mdo-acc-btn-main" href="<?php echo esc_url( $q->get_checkout_payment_url() ); ?>">Nu betalen</a>
+						<a class="mdo-acc-btn mdo-acc-btn-main" href="<?php echo esc_url( $q->get_checkout_payment_url() ); ?>">Offerte accepteren</a>
 					</div>
 				</div>
 				<?php endforeach; ?>
@@ -298,7 +306,7 @@ class MDO_Account {
 						</div>
 						<?php echo self::status_badge( $o ); // phpcs:ignore ?>
 						<div class="mdo-od-btns">
-							<?php if ( $o->needs_payment() ) : ?><a class="mdo-acc-btn mdo-acc-btn-main" href="<?php echo esc_url( $o->get_checkout_payment_url() ); ?>">Betalen</a><?php endif; ?>
+							<?php if ( $o->needs_payment() ) : ?><a class="mdo-acc-btn mdo-acc-btn-main" href="<?php echo esc_url( $o->get_checkout_payment_url() ); ?>"><?php echo MDO_Quote::is_open_quote( $o ) ? 'Offerte accepteren' : 'Betalen'; ?></a><?php endif; ?>
 							<a class="mdo-acc-btn" href="<?php echo esc_url( $o->get_view_order_url() ); ?>">Bekijken</a>
 							<?php if ( class_exists( 'MDO_Invoice' ) && MDO_Invoice::available( $o ) ) : ?><a class="mdo-acc-btn" href="<?php echo esc_url( MDO_Invoice::url( $o ) ); ?>">Factuur</a><?php elseif ( class_exists( 'MDO_Invoice' ) && MDO_Invoice::quote_available( $o ) ) : ?><a class="mdo-acc-btn" href="<?php echo esc_url( MDO_Invoice::quote_url( $o ) ); ?>">Offerte (pdf)</a><?php endif; ?>
 						</div>
