@@ -86,3 +86,14 @@
 .mdo-cq-msg{margin:0;min-height:1em;font-size:14px;color:#5E636D}
 .mdo-cq-msg.is-err{color:#B42318}
 .mdo-cq-ok{margin:8px 0;padding:14px;border-radius:12px;background:#EAF8EF;color:#14532D;font-weight:600}
+/* Afrekenen (hoofdknop) en offerte (tweede knop) onder elkaar, even groot */
+.woocommerce-cart .wc-proceed-to-checkout{display:block!important;padding:14px 0 0!important}
+.woocommerce-cart .wc-proceed-to-checkout a.checkout-button{display:flex!important;float:none!important;position:relative!important;align-items:center;justify-content:center;gap:8px;width:100%!important;height:54px;margin:0!important;padding:0 22px!important;border-radius:999px!important;background:#6123E0!important;color:#fff!important;font-size:16px!important;font-weight:700!important;line-height:1!important;text-transform:none!important;letter-spacing:normal!important;border:0!important;box-shadow:0 8px 20px rgba(97,35,224,.25)!important;transition:background-color .2s,transform .1s}
+.woocommerce-cart .wc-proceed-to-checkout a.checkout-button::after{content:"→";font-size:18px}
+.woocommerce-cart .wc-proceed-to-checkout a.checkout-button:hover{background:#4E14C4!important}
+.woocommerce-cart .wc-proceed-to-checkout a.checkout-button:active{transform:translateY(1px)}
+.mdo-cq{margin-top:4px!important;text-align:center;clear:both}
+.mdo-cq-or{display:flex!important;align-items:center;gap:12px;margin:14px 0 12px!important;font-size:13px;color:#8E939C}
+.mdo-cq-or::before,.mdo-cq-or::after{content:"";flex:1;height:1px;background:#E7E4EE}
+.woocommerce .mdo-cq .mdo-cq-btn{height:54px!important;line-height:50px!important;font-size:16px!important;font-weight:600!important}
+.mdo-cq-note{margin:8px 0 0!important}

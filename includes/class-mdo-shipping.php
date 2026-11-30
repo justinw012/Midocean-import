@@ -13,6 +13,14 @@ class MDO_Shipping {
 
 	public static function init() {
 		add_action( 'admin_post_mdo_shipping', array( __CLASS__, 'handle' ) );
+		// Verzendkosten direct in de winkelwagen tonen (geen verrassing bij afrekenen):
+		// NL en BE kosten hetzelfde, dus een adres is niet nodig om ze te berekenen.
+		add_filter( 'pre_option_woocommerce_shipping_cost_requires_address', function () {
+			return 'no';
+		} );
+		add_filter( 'woocommerce_customer_default_location', function ( $loc ) {
+			return $loc ? $loc : 'NL';
+		} );
 	}
 
 	public static function get() {
