@@ -64,6 +64,9 @@ class MDO_Invoice {
 	public static function order_button( $order ) {
 		$quote = ! self::available( $order ) && self::quote_available( $order );
 		if ( ! self::available( $order ) && ! $quote ) {
+			if ( $order && in_array( $order->get_status(), array( 'pending', 'on-hold' ), true ) ) {
+				echo '<p class="mdo-inv-wait">Je factuur kun je hier downloaden zodra we je betaling hebben ontvangen.</p>';
+			}
 			return;
 		}
 		$label = $quote ? 'Offerte downloaden (pdf)' : 'Factuur downloaden (pdf)';
