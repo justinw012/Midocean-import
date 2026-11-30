@@ -198,6 +198,20 @@ class MDO_Invoice {
 		return ( $path && is_file( $path ) ) ? (string) file_get_contents( $path ) : ''; // phpcs:ignore
 	}
 
+	/** Zachte bollen zoals op de homepage (achter de inhoud). */
+	private static function decorate( $p, $first = true ) {
+		$c = function ( $cx, $cy, $r, $col ) use ( $p ) {
+			$p->rrect( $cx - $r, $cy - $r, 2 * $r, 2 * $r, $r, $col );
+		};
+		$c( MDO_Pdf::W + 30, 40, 120, 'FBE9F6' );
+		$c( MDO_Pdf::W - 70, 118, 34, 'E6F6FD' );
+		$c( -40, MDO_Pdf::H - 90, 110, 'E6F6FD' );
+		$c( 70, MDO_Pdf::H - 30, 26, 'F3EDFD' );
+		if ( $first ) {
+			$c( MDO_Pdf::W - 20, MDO_Pdf::H - 170, 60, 'F3EDFD' );
+		}
+	}
+
 	/** Factuur of offerte als pdf. */
 	public static function pdf( $order, $quote = false ) {
 		$p   = new MDO_Pdf();
@@ -211,10 +225,10 @@ class MDO_Invoice {
 		$tint = 'F4F1FB';
 		$line = 'ECEAE5';
 		$p->add_page();
+		self::decorate( $p );
 
 		// Kopband: logo links, titel rechts
-		$p->rect( 0, 0, MDO_Pdf::W, 5, $acc );
-		$p->rrect( $L, 24, $W, 84, 16, $tint );
+		$p->rrect( $L, 24, $W, 84, 20, $tint );
 		$logo = self::logo_bytes();
 		if ( ! $logo || ! $p->image( $logo, $L + 18, 36, 190, 60, 0, 'L', $tint ) ) {
 			$p->text( $L + 20, 74, strtoupper( $me['web'] ? $me['web'] : $me['name'] ), 20, true, $acc );
@@ -248,7 +262,7 @@ class MDO_Invoice {
 		$cy  = 124;
 		$cards = array( $L, $L + $cw + 10, $L + 2 * ( $cw + 10 ) );
 		foreach ( $cards as $cx ) {
-			$p->rrect( $cx, $cy, $cw, $ch, 14, null, $line );
+			$p->rrect( $cx, $cy, $cw, $ch, 16, 'FFFFFF', $line );
 		}
 		// klant
 		$p->text( $cards[0] + 14, $cy + 22, $quote ? 'Offerte voor' : 'Factuur aan', 8.5, true, $acc );
@@ -288,7 +302,7 @@ class MDO_Invoice {
 		// Tabel
 		$cX = array( 'img' => $L + 10, 'desc' => $L + 62, 'qty' => $L + 305, 'unit' => $L + 385, 'vat' => $L + 428, 'tot' => $R - 14 );
 		$head = function ( $y ) use ( $p, $L, $W, $cX, $tint, $ink ) {
-			$p->rrect( $L, $y, $W, 26, 10, $tint );
+			$p->rrect( $L, $y, $W, 26, 13, $tint );
 			$p->text( $cX['desc'], $y + 17, 'Product', 8.5, true, $ink );
 			$p->text( $cX['qty'], $y + 17, 'Aantal', 8.5, true, $ink, 'R' );
 			$p->text( $cX['unit'], $y + 17, 'Prijs per stuk', 8.5, true, $ink, 'R' );
@@ -330,7 +344,7 @@ class MDO_Invoice {
 			$h = max( $r[6] ? 56 : 30, 12 + count( $name ) * 12 + count( $sub ) * 10.5 + 8 );
 			if ( $y + $h > MDO_Pdf::H - 120 ) {
 				$p->add_page();
-				$p->rect( 0, 0, MDO_Pdf::W, 5, $acc );
+				self::decorate( $p, false );
 				$y = $head( 36 );
 			}
 			if ( $r[6] ) {
@@ -357,7 +371,7 @@ class MDO_Invoice {
 		// Totalen (rechts) + uitleg (links)
 		if ( $y > MDO_Pdf::H - 240 ) {
 			$p->add_page();
-			$p->rect( 0, 0, MDO_Pdf::W, 5, $acc );
+			self::decorate( $p, false );
 			$y = 36;
 		}
 		$y  += 16;
@@ -392,19 +406,19 @@ class MDO_Invoice {
 			}
 			$th = max( $th, $need + 6 );
 		}
-		$p->rrect( $tx, $y, $tw, $th, 14, null, $line );
+		$p->rrect( $tx, $y, $tw, $th, 16, 'FFFFFF', $line );
 		$yy = $y + 22;
 		foreach ( $lines as $l ) {
 			$p->text( $tx + 16, $yy, $l[0], 9.5, false, $mut );
 			$p->text( $R - 16, $yy, $l[1], 9.5, false, $ink, 'R' );
 			$yy += 18;
 		}
-		$p->rrect( $tx + 6, $y + $th - 42, $tw - 12, 36, 11, $acc );
+		$p->rrect( $tx + 6, $y + $th - 42, $tw - 12, 36, 18, $acc );
 		$p->text( $tx + 20, $y + $th - 19, 'Totaal', 12, true, 'FFFFFF' );
 		$p->text( $R - 20, $y + $th - 19, self::eur( $order->get_total() ), 13, true, 'FFFFFF', 'R' );
 
 		if ( $quote ) {
-			$p->rrect( $L, $y, $bw, $th, 14, $tint );
+			$p->rrect( $L, $y, $bw, $th, 16, $tint );
 			$p->text( $L + 16, $y + 22, $sent ? 'Zo ga je akkoord' : 'Hoe nu verder?', 10.5, true, $acc );
 			$yy = $y + 40;
 			foreach ( $steps as $i => $st ) {
@@ -419,7 +433,7 @@ class MDO_Invoice {
 		} else {
 			$pm = wp_strip_all_tags( $order->get_payment_method_title() );
 			$pd = $order->get_date_paid();
-			$p->rrect( $L, $y, $bw, $th, 14, 'EAF8EF' );
+			$p->rrect( $L, $y, $bw, $th, 16, 'EAF8EF' );
 			$p->text( $L + 16, $y + 24, 'Betaald', 11, true, '14804A' );
 			$msg = ( $pd ? 'Op ' . date_i18n( 'j F Y', $pd->getTimestamp() ) : 'Ontvangen' ) . ( $pm ? ' via ' . $pm : '' ) . '. Je hoeft niets meer te doen.';
 			$yy  = $y + 40;
