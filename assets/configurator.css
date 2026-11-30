@@ -330,3 +330,11 @@ html:has(body.mdo-configured),body.mdo-configured{overflow-x:clip!important;over
 .mdo-turn-strip button.is-on{background:#6123E0;border-color:#6123E0;color:#fff}
 .mdo-turn-strip button.is-on.is-printed::after{color:#fff}
 @media (max-width:700px){.mdo-turn{width:36px;height:36px;font-size:22px;margin-top:-18px}.mdo-turn-up,.mdo-turn-down{margin-left:-18px}.mdo-turn-down{bottom:48px}.mdo-turn-strip button{height:30px;padding:0 10px;font-size:12.5px}}
+/* Alleen pijlen (geen kantenstrook); fotoweergave met teller */
+.mdo-turnable{position:relative}
+.mdo-configured .mdo-stage.is-compact .mdo-stage-main.mdo-turnable{position:relative}
+.mdo-turnable .mdo-gallery-main{display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.mdo-turnable .mdo-gallery-main img{-webkit-user-drag:none}
+.mdo-gal-count{position:absolute;z-index:3;right:12px;bottom:10px;padding:3px 10px;border-radius:999px;background:rgba(22,24,29,.6);color:#fff;font-size:12px;font-weight:600}
+.mdo-turn-down{bottom:10px}
+.mdo-turn-strip,.mdo-turn-hint{display:none!important}
