@@ -240,3 +240,10 @@ body.mdo-has-bar .mdo-qmode{bottom:96px}
 .woocommerce div.product .woocommerce-tabs .panel{border-radius:0 16px 16px 16px}
 input[type="text"]:not(#s),input[type="email"],input[type="tel"],input[type="password"],input[type="number"],input[type="search"]:not(#s),select:not(.sm_search_product),textarea{border-radius:12px!important}
 .widget,.wp-block-search__inside-wrapper{border-radius:16px}
+/* Mobiele kop: account + winkelwagen rechts */
+.mob-nav-wrapper .mdo-mob-right{flex:none;display:flex;align-items:center;gap:14px}
+.mob-nav-wrapper .mdo-mob-right .site-header-cart{flex:none;margin:0!important;padding:0!important}
+.mdo-mob-acc{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;color:#16181D!important;font-size:22px;text-decoration:none!important}
+.mdo-mob-acc:hover{color:#6123E0!important}
+.mdo-mob-acc-link{display:flex;align-items:center;gap:10px;margin:16px 20px;padding:14px 16px;border-radius:14px;background:#F6F3FC;color:#16181D!important;font-weight:600;text-decoration:none!important}
+.mdo-mob-acc-link .lnr{color:#6123E0;font-size:18px}

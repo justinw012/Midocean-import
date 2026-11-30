@@ -1,0 +1,169 @@
+/* Mijn account */
+.mdo-account .woocommerce{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
+.mdo-account .woocommerce>.woocommerce-notices-wrapper,.mdo-account .woocommerce>#customer_login,.mdo-account .woocommerce>.woocommerce-form-login,.mdo-account .woocommerce>.woocommerce-ResetPassword,.mdo-account .woocommerce>.woocommerce-message,.mdo-account .woocommerce>.woocommerce-info,.mdo-account .woocommerce>.woocommerce-error{grid-column:1 / -1}
+.mdo-account .woocommerce::before,.mdo-account .woocommerce::after{display:none}
+.mdo-account .woocommerce-MyAccount-navigation,.mdo-account .woocommerce-MyAccount-content{float:none!important;width:auto!important;margin:0!important}
+
+/* Menu */
+.mdo-account .woocommerce-MyAccount-navigation{background:#fff;border:1px solid #ECEAE5!important;border-radius:20px;padding:10px;position:sticky;top:20px}
+.mdo-account .woocommerce-MyAccount-navigation ul{list-style:none;margin:0;padding:0;border:0!important}
+.mdo-account .woocommerce-MyAccount-navigation ul li{margin:0 0 2px;padding:0;border:0!important;list-style:none}
+.mdo-account .woocommerce-MyAccount-navigation ul li a{display:flex!important;align-items:center;gap:10px;padding:11px 14px!important;border-radius:12px!important;color:#16181D!important;font-size:15px;font-weight:600;text-decoration:none!important;border:0!important;transition:background-color .15s}
+.mdo-account .woocommerce-MyAccount-navigation ul li a::before{content:"";flex:none;width:20px;height:20px;background:currentColor;opacity:.75;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.mdo-account .woocommerce-MyAccount-navigation ul li a:hover{background:#F6F3FC}
+.mdo-account .woocommerce-MyAccount-navigation ul li.is-active a{background:#6123E0!important;color:#fff!important}
+.mdo-account .woocommerce-MyAccount-navigation ul li.is-active a::before{opacity:1}
+.mdo-account .woocommerce-MyAccount-navigation-link--customer-logout{margin-top:8px!important;padding-top:8px!important;border-top:1px solid #F1EFEA!important}
+.mdo-account .woocommerce-MyAccount-navigation-link--customer-logout a{color:#6b6880!important;font-weight:500!important}
+.woocommerce-MyAccount-navigation-link--dashboard a{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='9' rx='2'/%3E%3Crect x='14' y='3' width='7' height='5' rx='2'/%3E%3Crect x='14' y='12' width='7' height='9' rx='2'/%3E%3Crect x='3' y='16' width='7' height='5' rx='2'/%3E%3C/svg%3E")}
+.woocommerce-MyAccount-navigation-link--orders a{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z'/%3E%3Cpath d='M3 6h18M16 10a4 4 0 0 1-8 0'/%3E%3C/svg%3E")}
+.woocommerce-MyAccount-navigation-link--edit-address a{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E")}
+.woocommerce-MyAccount-navigation-link--edit-account a{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E")}
+.woocommerce-MyAccount-navigation-link--customer-logout a{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/%3E%3C/svg%3E")}
+
+/* Inhoud */
+.mdo-account .woocommerce-MyAccount-content{min-width:0;font-size:15px}
+.mdo-acc-dash .woocommerce-MyAccount-content>p{display:none}
+.mdo-acc-hello{padding:26px 26px 20px;border-radius:22px;background:linear-gradient(120deg,#EEF4FF 0%,#F3EDFD 55%,#FCEFF8 100%);margin-bottom:18px;position:relative;overflow:hidden}
+.mdo-acc-hello::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(224,72,200,.18),transparent 70%)}
+.mdo-acc-hello h2{margin:0 0 4px;font-size:26px;font-weight:800;color:#16181D}
+.mdo-acc-hello p{margin:0;color:#40434A}
+.mdo-acc-card{background:#fff;border:1px solid #ECEAE5;border-radius:20px;padding:20px 22px;margin-bottom:18px}
+.mdo-acc-card h3{margin:0 0 10px;font-size:18px}
+.mdo-acc-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.mdo-acc-head a{color:#6123E0!important;font-weight:600;font-size:14px;text-decoration:none!important}
+.mdo-acc-quotes{border-color:#CDBDF7;background:#FAF8FF}
+.mdo-acc-empty{margin:4px 0 0;color:#6b6880}
+.mdo-acc-empty a{color:#6123E0;font-weight:600}
+.mdo-od{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #F1EFEA}
+.mdo-acc-card h3+.mdo-od,.mdo-acc-head+.mdo-od{border-top:0}
+.mdo-od-thumbs{display:flex;flex:none}
+.mdo-od-thumbs img,.mdo-od-more{width:48px;height:48px;border-radius:12px;object-fit:cover;background:#F3F1EC;border:2px solid #fff;box-sizing:border-box}
+.mdo-od-thumbs img+img,.mdo-od-thumbs img+.mdo-od-more{margin-left:-14px}
+.mdo-od-more{display:inline-flex;align-items:center;justify-content:center;margin-left:-14px;font-size:12px;font-weight:700;color:#6123E0;background:#F1EEF8}
+.mdo-od-main{flex:1;min-width:0;display:grid}
+.mdo-od-main strong{font-size:15px}
+.mdo-od-main span{font-size:13.5px;color:#6b6880}
+.mdo-od-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mdo-acc-btn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:999px;border:1.5px solid #222;color:#222!important;background:#fff;font-size:13.5px;font-weight:600;text-decoration:none!important;white-space:nowrap;transition:background-color .2s,color .2s}
+.mdo-acc-btn:hover{background:#222;color:#fff!important}
+.mdo-acc-btn-main{background:#6123E0;border-color:#6123E0;color:#fff!important}
+.mdo-acc-btn-main:hover{background:#4E14C4;border-color:#4E14C4}
+.mdo-acc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.mdo-acc-tile{display:grid;gap:4px;padding:18px;border-radius:18px;border:1px solid #ECEAE5;background:#fff;color:#16181D!important;text-decoration:none!important;transition:border-color .2s,box-shadow .2s}
+.mdo-acc-tile:hover{border-color:#CDBDF7;box-shadow:0 8px 20px rgba(97,35,224,.08)}
+.mdo-acc-tile strong{font-size:15px}
+.mdo-acc-tile span{font-size:13px;color:#6b6880;overflow-wrap:anywhere}
+
+/* Status */
+.mdo-st{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700;background:#F1EEF8;color:#40434A;white-space:nowrap}
+.mdo-st-processing{background:#E6F0FF;color:#1D4ED8}
+.mdo-st-completed{background:#E8F7EE;color:#14804A}
+.mdo-st-on-hold,.mdo-st-pending{background:#FFF6E5;color:#8A5300}
+.mdo-st-mdo-aanvraag,.mdo-st-mdo-offerte{background:#F3EDFD;color:#6123E0}
+.mdo-st-cancelled,.mdo-st-failed,.mdo-st-refunded{background:#FDECEC;color:#B42318}
+
+/* Bestellingenlijst als kaarten-tabel */
+.mdo-account table.woocommerce-orders-table{border:1px solid #ECEAE5!important;border-radius:20px!important;overflow:hidden;border-collapse:separate!important;border-spacing:0;background:#fff}
+.mdo-account table.woocommerce-orders-table th{background:#FAF9F7!important;font-size:13px;font-weight:700;color:#6b6880;padding:12px 16px!important;border:0!important;text-transform:none}
+.mdo-account table.woocommerce-orders-table td{padding:14px 16px!important;border:0!important;border-top:1px solid #F1EFEA!important;vertical-align:middle;font-size:14.5px}
+.mdo-account table.woocommerce-orders-table td a:not(.button){color:#6123E0;font-weight:700}
+.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-actions{text-align:right;white-space:nowrap}
+.mdo-account table.woocommerce-orders-table .woocommerce-orders-table__cell-order-status{text-align:left}
+.mdo-account .woocommerce-orders-table__cell-order-actions .button{display:inline-flex!important;align-items:center;height:34px;padding:0 14px!important;margin:2px 0 2px 6px!important;border-radius:999px!important;border:1.5px solid #222!important;background:#fff!important;color:#222!important;font-size:13px!important;font-weight:600!important;line-height:1!important}
+.mdo-account .woocommerce-orders-table__cell-order-actions .button:hover{background:#222!important;color:#fff!important}
+.mdo-account .woocommerce-orders-table__cell-order-actions .button.pay{background:#6123E0!important;border-color:#6123E0!important;color:#fff!important}
+
+/* Bestelling bekijken */
+.mdo-account .woocommerce-MyAccount-content>p:first-child{padding:16px 18px;border-radius:16px;background:#F6F3FC;margin:0 0 18px}
+.mdo-account .woocommerce-MyAccount-content mark{background:none;color:#16181D;font-weight:700;padding:0}
+.mdo-account .woocommerce-MyAccount-content mark.order-status{background:#F3EDFD;color:#6123E0;padding:3px 10px}
+.woocommerce-order-details__title,.woocommerce-column__title,.woocommerce-customer-details h2{font-size:20px!important;margin:22px 0 10px!important}
+.woocommerce-table--order-details{border:1px solid #ECEAE5!important;border-radius:20px!important;border-collapse:separate!important;border-spacing:0;overflow:hidden;background:#fff}
+.woocommerce-table--order-details th,.woocommerce-table--order-details td{border:0!important;border-top:1px solid #F1EFEA!important;padding:14px 16px!important;vertical-align:top;background:none!important}
+.woocommerce-table--order-details thead th{border-top:0!important;background:#FAF9F7!important;font-size:13px;color:#6b6880}
+.woocommerce-table--order-details td.product-total{text-align:right;white-space:nowrap;font-weight:600}
+.woocommerce-table--order-details thead th.product-total{text-align:right}
+.woocommerce-table--order-details tfoot th{font-weight:500;color:#40434A}
+.woocommerce-table--order-details tfoot td{text-align:right}
+.woocommerce-table--order-details tfoot tr:nth-last-child(1) th,.woocommerce-table--order-details tfoot tr:nth-last-child(1) td{font-size:16px}
+.mdo-oi{display:inline-flex;align-items:center;gap:12px;vertical-align:middle;max-width:calc(100% - 50px)}
+.mdo-oi-img{flex:none;width:56px;height:56px;border-radius:12px;object-fit:cover;background:#F3F1EC}
+.mdo-oi-name{font-weight:700;color:#16181D}
+.mdo-oi-name a{color:#16181D!important;text-decoration:none!important}
+.mdo-oi-name a:hover{color:#6123E0!important}
+.woocommerce-table--order-details .product-quantity{font-weight:600;color:#6b6880}
+.woocommerce-table--order-details .wc-item-meta{list-style:none;margin:6px 0 0 68px!important;padding:0!important;font-size:13px;color:#6b6880}
+.woocommerce-table--order-details .wc-item-meta li{margin:0 0 2px!important;padding:0}
+.woocommerce-table--order-details .wc-item-meta li strong{font-weight:600;color:#40434A}
+.woocommerce-table--order-details .wc-item-meta p{display:inline;margin:0}
+.mdo-inv-btn{margin:14px 0 0}
+.mdo-inv-link{display:inline-flex!important;align-items:center;gap:8px;height:44px;padding:0 20px!important;border-radius:999px!important;background:#6123E0!important;color:#fff!important;font-weight:600!important;font-size:14.5px!important;border:0!important}
+.mdo-inv-link:hover{background:#4E14C4!important}
+.woocommerce-customer-details address{border:1px solid #ECEAE5!important;border-radius:20px!important;padding:16px 18px!important;line-height:1.6}
+.woocommerce-customer-details .woocommerce-columns--addresses{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.woocommerce-customer-details .woocommerce-columns--addresses .woocommerce-column{float:none!important;width:auto!important}
+.woocommerce-customer-details .woocommerce-columns--addresses::before,.woocommerce-customer-details .woocommerce-columns--addresses::after{display:none}
+
+/* Inloggen / registreren */
+.mdo-account #customer_login{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.mdo-account #customer_login::before,.mdo-account #customer_login::after{display:none}
+.mdo-account #customer_login .u-column1,.mdo-account #customer_login .u-column2{float:none!important;width:auto!important;padding:24px!important;border:1px solid #ECEAE5;border-radius:22px;background:#fff}
+.mdo-account #customer_login .u-column2{background:linear-gradient(140deg,#F6F3FC,#FCEFF8)}
+.mdo-account #customer_login h2{font-size:22px;margin:0 0 12px}
+.mdo-account #customer_login form{border:0!important;padding:0!important;margin:0!important}
+.mdo-account .woocommerce>.woocommerce-form-login{max-width:480px;border:1px solid #ECEAE5!important;border-radius:22px!important;padding:24px!important}
+.mdo-account form .form-row{margin:0 0 14px!important;padding:0!important}
+.mdo-account form .form-row label{display:block;font-weight:600;font-size:14px;margin:0 0 5px}
+.mdo-account form .form-row input.input-text,.mdo-account form .form-row select,.mdo-account form .form-row textarea{width:100%;box-sizing:border-box;min-height:48px;padding:11px 14px!important;border:1.5px solid #D9D6E3!important;border-radius:12px!important;font-size:16px;background:#fff}
+.mdo-account form .form-row input.input-text:focus{border-color:#6123E0!important;outline:none;box-shadow:0 0 0 3px rgba(97,35,224,.12)}
+.mdo-account form .woocommerce-form-login__rememberme{display:inline-flex!important;align-items:center;gap:8px;font-weight:500!important;margin:0 12px 0 0}
+.mdo-account form button.button,.mdo-account form .woocommerce-Button{display:inline-flex!important;align-items:center;justify-content:center;height:48px;padding:0 26px!important;border-radius:999px!important;background:#6123E0!important;color:#fff!important;border:0!important;font-size:15px!important;font-weight:700!important}
+.mdo-account form button.button:hover{background:#4E14C4!important}
+.mdo-account .lost_password a{color:#6123E0;font-weight:600}
+.mdo-account .woocommerce-Addresses{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.mdo-account .woocommerce-Addresses::before,.mdo-account .woocommerce-Addresses::after{display:none}
+.mdo-account .woocommerce-Addresses .woocommerce-Address{float:none!important;width:auto!important;border:1px solid #ECEAE5;border-radius:20px;padding:18px}
+.mdo-account .woocommerce-Address-title{display:flex;justify-content:space-between;align-items:baseline}
+.mdo-account .woocommerce-Address-title h2,.mdo-account .woocommerce-Address-title h3{font-size:17px;margin:0 0 8px}
+.mdo-account .woocommerce-Address-title a{color:#6123E0;font-weight:600;font-size:14px}
+
+@media (max-width:860px){
+  .mdo-account .woocommerce{grid-template-columns:minmax(0,1fr);gap:16px}
+  .mdo-account .woocommerce-MyAccount-navigation{position:static;padding:6px}
+  .mdo-account .woocommerce-MyAccount-navigation ul{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .mdo-account .woocommerce-MyAccount-navigation ul li{margin:0;flex:none}
+  .mdo-account .woocommerce-MyAccount-navigation ul li a{padding:9px 12px!important;font-size:14px;white-space:nowrap}
+  .mdo-account .woocommerce-MyAccount-navigation-link--customer-logout{margin:0!important;padding:0!important;border:0!important}
+  .mdo-account #customer_login,.mdo-acc-grid,.woocommerce-customer-details .woocommerce-columns--addresses,.mdo-account .woocommerce-Addresses{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){
+  .mdo-od{flex-wrap:wrap}
+  .mdo-od-btns{width:100%;justify-content:flex-start}
+  .mdo-account table.woocommerce-orders-table thead{display:none}
+  .mdo-account table.woocommerce-orders-table,.mdo-account table.woocommerce-orders-table tbody,.mdo-account table.woocommerce-orders-table tr,.mdo-account table.woocommerce-orders-table td{display:block;width:auto}
+  .mdo-account table.woocommerce-orders-table tr{border-top:1px solid #F1EFEA;padding:10px 0}
+  .mdo-account table.woocommerce-orders-table td{border:0!important;padding:4px 16px!important;text-align:left!important}
+  .mdo-account table.woocommerce-orders-table td::before{content:attr(data-title) ": ";font-weight:600;color:#6b6880}
+  .mdo-account table.woocommerce-orders-table td.woocommerce-orders-table__cell-order-actions::before{content:none}
+  .mdo-account .woocommerce-orders-table__cell-order-actions .button{margin:4px 6px 0 0!important}
+  .mdo-oi-img{width:46px;height:46px}
+  .woocommerce-table--order-details .wc-item-meta{margin-left:0!important}
+}
+.mdo-ol-num{display:inline-flex;align-items:center;gap:10px;text-decoration:none!important}
+.mdo-ol-num .mdo-od-thumbs img,.mdo-ol-num .mdo-od-more{width:40px;height:40px;border-radius:10px}
+.woocommerce-table--order-details thead th.product-name,.woocommerce-table--order-details tfoot th{text-align:left!important}
+.woocommerce-table--order-details tfoot th,.woocommerce-table--order-details tfoot td{border-top:1px solid #F1EFEA!important}
+.woocommerce-table--order-details tfoot small{font-size:12px;color:#6b6880}
+.mdo-account .woocommerce-MyAccount-content,.mdo-account .woocommerce-MyAccount-navigation{padding-left:0;padding-right:0}
+.mdo-account .woocommerce-MyAccount-navigation{padding:10px!important}
+@media (max-width:600px){
+  .mdo-account .woocommerce-MyAccount-navigation{padding:6px!important}
+  .mdo-od{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}
+  .mdo-od .mdo-st{grid-column:2;justify-self:start}
+  .mdo-od-btns{grid-column:1 / -1;width:auto}
+  .mdo-od-thumbs img+img,.mdo-od-thumbs img+.mdo-od-more,.mdo-od-more{margin-left:-20px}
+  .mdo-acc-head{flex-wrap:wrap}
+  .mdo-acc-card{padding:16px}
+  .mdo-acc-hello{padding:20px}
+}
