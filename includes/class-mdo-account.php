@@ -30,6 +30,8 @@ class MDO_Account {
 		add_filter( 'woocommerce_my_account_my_orders_columns', array( __CLASS__, 'columns' ) );
 		add_action( 'woocommerce_my_account_my_orders_column_order-status', array( __CLASS__, 'col_status' ) );
 		add_action( 'woocommerce_my_account_my_orders_column_order-number', array( __CLASS__, 'col_number' ) );
+		add_filter( 'woocommerce_my_account_my_orders_actions', array( __CLASS__, 'pay_first' ), 20, 2 );
+		add_action( 'woocommerce_order_details_before_order_table', array( __CLASS__, 'pay_banner' ), 5 );
 	}
 
 	private static function on_account() {
@@ -143,6 +145,27 @@ class MDO_Account {
 		return $out;
 	}
 
+	/** "Nu betalen" vooraan in de lijst. */
+	public static function pay_first( $actions, $order ) {
+		if ( isset( $actions['pay'] ) ) {
+			$pay = $actions['pay'];
+			$pay['name'] = 'Nu betalen';
+			unset( $actions['pay'] );
+			$actions = array( 'pay' => $pay ) + $actions;
+		}
+		return $actions;
+	}
+
+	/** Bovenaan een bestelling/offerte die betaald kan worden: één grote knop. */
+	public static function pay_banner( $order ) {
+		if ( ! $order || ! $order->needs_payment() || ! self::on_account() || ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) ) {
+			return;
+		}
+		$quote = class_exists( 'MDO_Quote' ) && MDO_Quote::SENT === $order->get_status();
+		echo '<div class="mdo-paybar"><div><strong>' . ( $quote ? 'Je offerte staat klaar' : 'Deze bestelling is nog niet betaald' ) . '</strong><span>Totaal ' . wp_kses_post( wc_price( $order->get_total() ) ) . ( $quote ? ' · na betaling gaan we direct voor je aan de slag' : '' ) . '</span></div>' .
+			'<a class="mdo-acc-btn mdo-acc-btn-main mdo-paybar-btn" href="' . esc_url( $order->get_checkout_payment_url() ) . '">Nu betalen</a></div>';
+	}
+
 	public static function col_status( $order ) {
 		echo self::status_badge( $order ); // phpcs:ignore
 	}
@@ -236,7 +259,7 @@ class MDO_Account {
 					<div class="mdo-od-main"><strong>Offerte #<?php echo esc_html( $q->get_order_number() ); ?></strong><span><?php echo wp_kses_post( wc_price( $q->get_total() ) ); ?></span></div>
 					<div class="mdo-od-btns">
 						<a class="mdo-acc-btn" href="<?php echo esc_url( MDO_Invoice::quote_url( $q ) ); ?>">Offerte (pdf)</a>
-						<a class="mdo-acc-btn mdo-acc-btn-main" href="<?php echo esc_url( $q->get_checkout_payment_url() ); ?>">Bekijken en betalen</a>
+						<a class="mdo-acc-btn mdo-acc-btn-main" href="<?php echo esc_url( $q->get_checkout_payment_url() ); ?>">Nu betalen</a>
 					</div>
 				</div>
 				<?php endforeach; ?>

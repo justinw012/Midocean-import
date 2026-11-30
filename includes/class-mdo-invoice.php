@@ -393,14 +393,14 @@ class MDO_Invoice {
 			$sent  = class_exists( 'MDO_Quote' ) && MDO_Quote::SENT === $order->get_status();
 			$steps = $sent ? array(
 				'Controleer de offerte: producten, aantallen en bedrukking.',
-				'Akkoord? Betaal via de knop in de e-mail of in Mijn account op ' . $me['web'] . '.',
+				'Akkoord? Klik op Nu betalen hieronder (of in de e-mail of Mijn account op ' . $me['web'] . ').',
 				'Wij gaan aan de slag. Bij bedrukking krijg je eerst een drukproef.',
 			) : array(
 				'We bekijken je aanvraag en rekenen alles na.',
 				'Je krijgt de offerte met een betaallink per e-mail.',
 				'Je betaalt pas als je akkoord bent.',
 			);
-			$need = 40;
+			$need = $sent && $order->needs_payment() ? 76 : 40;
 			foreach ( $steps as $st ) {
 				$need += count( MDO_Pdf::wrap( $st, $bw - 56, 8.5 ) ) * 11 + 5;
 			}
@@ -429,6 +429,11 @@ class MDO_Invoice {
 					$yy += 11;
 				}
 				$yy += 5;
+			}
+			if ( $sent && $order->needs_payment() ) {
+				$p->rrect( $L + 16, $yy + 2, 130, 30, 15, $acc );
+				$p->text( $L + 81, $yy + 21, 'Nu betalen  ›', 11, true, 'FFFFFF', 'C' );
+				$p->link( $L + 16, $yy + 2, 130, 30, $order->get_checkout_payment_url() );
 			}
 		} else {
 			$pm = wp_strip_all_tags( $order->get_payment_method_title() );

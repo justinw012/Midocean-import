@@ -168,3 +168,8 @@
   .mdo-acc-hello{padding:20px}
 }
 .mdo-inv-wait{margin:14px 0 0;padding:12px 16px;border-radius:14px;background:#FFF6E5;color:#7A4B00;font-size:14px}
+.mdo-paybar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 18px;padding:16px 18px;border-radius:18px;background:linear-gradient(120deg,#EEF4FF,#F3EDFD 55%,#FCEFF8);border:1px solid #CDBDF7}
+.mdo-paybar strong{display:block;font-size:16px;color:#16181D}
+.mdo-paybar span{font-size:13.5px;color:#40434A}
+.mdo-paybar-btn{height:46px!important;padding:0 26px!important;font-size:15px!important}
+@media (max-width:600px){.mdo-paybar-btn{width:100%}}

@@ -87,7 +87,7 @@ table.td tfoot tr:last-child th,table.td tfoot tr:last-child td{font-size:17px !
 .mdo-mail-hi{background-color:#F6F3FC;border-radius:16px;padding:16px 18px;margin:0 0 20px;}
 .mdo-mail-hi p{margin:0 0 6px !important;}
 .mdo-mail-hi p:last-child{margin:0 !important;}
-.mdo-mail-btn{display:inline-block;background-color:#6123E0;color:#ffffff !important;border-radius:999px;padding:12px 22px;text-decoration:none;font-weight:700;margin-top:6px;}
+.mdo-mail-btn{display:inline-block;background-color:#6123E0;color:#ffffff !important;border-radius:999px;padding:15px 34px;text-decoration:none;font-weight:800;font-size:17px;margin-top:8px;}
 #template_footer #credit{color:#8E939C !important;font-size:12px !important;}
 #template_footer #credit p{margin:0 0 4px !important;}
 ';
@@ -115,7 +115,7 @@ table.td tfoot tr:last-child th,table.td tfoot tr:last-child td{font-size:17px !
 				break;
 			case 'customer_invoice':
 				if ( $order->needs_payment() ) {
-					$lines = array( 'Hier is je offerte (de pdf zit in de bijlage). Klopt alles? Met de knop hieronder bekijk je hem en betaal je direct.' );
+					$lines = array( 'Hier is je offerte (de pdf zit in de bijlage). Klopt alles? Met één klik op de knop hieronder betaal je direct, dan gaan we meteen aan de slag.' );
 					$btn   = $order->get_checkout_payment_url();
 				}
 				break;
@@ -132,7 +132,7 @@ table.td tfoot tr:last-child th,table.td tfoot tr:last-child td{font-size:17px !
 			echo '<p>' . esc_html( $l ) . '</p>';
 		}
 		if ( $btn ) {
-			echo '<p><a class="mdo-mail-btn" href="' . esc_url( $btn ) . '">Offerte bekijken en betalen</a></p>';
+			echo '<p><a class="mdo-mail-btn" href="' . esc_url( $btn ) . '">Nu betalen</a></p>';
 		}
 		echo '</div>';
 	}

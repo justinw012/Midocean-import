@@ -13,6 +13,7 @@ class MDO_Pdf {
 	private $pages = array();
 	private $cur   = -1;
 	private $imgs  = array(); // [data, w, h]
+	private $links = array(); // per pagina: [x, y, w, h, url]
 
 	/** Breedtes van Helvetica (normaal en vet) per teken 32..126, in 1/1000 em. */
 	private static $wr = array( 278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584 );
@@ -21,6 +22,12 @@ class MDO_Pdf {
 	public function add_page() {
 		$this->pages[] = '';
 		$this->cur     = count( $this->pages ) - 1;
+		$this->links[ $this->cur ] = array();
+	}
+
+	/** Klikbaar gebied (bijv. een knop) naar een webadres. */
+	public function link( $x, $y, $w, $h, $url ) {
+		$this->links[ $this->cur ][] = array( $x, $y, $w, $h, $url );
 	}
 
 	private function out( $s ) {
@@ -171,12 +178,19 @@ class MDO_Pdf {
 		}
 		$xobj   = $imgref ? ' /XObject << ' . implode( ' ', $imgref ) . ' >>' : '';
 		$kids   = array();
-		foreach ( $this->pages as $content ) {
+		foreach ( $this->pages as $pi => $content ) {
+			$annots = array();
+			foreach ( $this->links[ $pi ] ?? array() as $ln ) {
+				$u        = strtr( (string) $ln[4], array( '\\' => '\\\\', '(' => '\\(', ')' => '\\)' ) );
+				$objs[]   = sprintf( '<< /Type /Annot /Subtype /Link /Rect [%.2F %.2F %.2F %.2F] /Border [0 0 0] /A << /S /URI /URI (%s) >> >>', $ln[0], self::H - $ln[1] - $ln[3], $ln[0] + $ln[2], self::H - $ln[1], $u );
+				$annots[] = count( $objs ) . ' 0 R';
+			}
+			$annot = $annots ? ' /Annots [' . implode( ' ', $annots ) . ']' : '';
 			$stream = function_exists( 'gzcompress' ) ? gzcompress( $content ) : $content;
 			$filter = function_exists( 'gzcompress' ) ? ' /Filter /FlateDecode' : '';
 			$objs[] = '<< /Length ' . strlen( $stream ) . $filter . " >>\nstream\n" . $stream . "\nendstream";
 			$cid    = count( $objs );
-			$objs[] = sprintf( '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2F %.2F] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>%s >> /Contents %d 0 R >>', self::W, self::H, $xobj, $cid );
+			$objs[] = sprintf( '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2F %.2F] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>%s >> /Contents %d 0 R%s >>', self::W, self::H, $xobj, $cid, $annot );
 			$kids[] = count( $objs ) . ' 0 R';
 		}
 		$objs[1] = '<< /Type /Pages /Kids [' . implode( ' ', $kids ) . '] /Count ' . count( $kids ) . ' >>';
