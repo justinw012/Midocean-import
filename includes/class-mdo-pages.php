@@ -19,14 +19,14 @@ class MDO_Pages {
 
 	public static function assets() {
 		$post = get_post();
-		if ( ! is_singular() || ! $post || ( ! has_shortcode( $post->post_content, 'promofun_over' ) && ! has_shortcode( $post->post_content, 'promofun_contact' ) && ! has_shortcode( $post->post_content, 'promofun_faq' ) && ! has_shortcode( $post->post_content, 'promofun_retour' ) ) ) {
+		if ( ! is_singular() || ! $post || ( ! has_shortcode( $post->post_content, 'promofun_over' ) && ! has_shortcode( $post->post_content, 'promofun_contact' ) && ! has_shortcode( $post->post_content, 'promofun_faq' ) && ! has_shortcode( $post->post_content, 'promofun_retour' ) && ! has_shortcode( $post->post_content, 'promofun_privacy' ) ) ) {
 			return;
 		}
 		wp_enqueue_style( 'mdo-pages', MDO_URL . 'assets/pages.css', array(), MDO_VERSION );
 		if ( has_shortcode( $post->post_content, 'promofun_faq' ) ) {
 			wp_enqueue_script( 'mdo-faq', MDO_URL . 'assets/faq.js', array(), MDO_VERSION, true );
 		}
-		if ( has_shortcode( $post->post_content, 'promofun_contact' ) ) {
+		if ( has_shortcode( $post->post_content, 'promofun_contact' ) || has_shortcode( $post->post_content, 'promofun_faq' ) ) {
 			wp_enqueue_script( 'mdo-pages', MDO_URL . 'assets/pages.js', array(), MDO_VERSION, true );
 			wp_localize_script( 'mdo-pages', 'MDO_CONTACT', array(
 				'ajax'  => admin_url( 'admin-ajax.php' ),
@@ -231,15 +231,19 @@ class MDO_Pages {
 				<?php endforeach; ?>
 			</section>
 			<?php endforeach; ?>
-			<p class="mdo-faq-none" hidden>Geen vragen gevonden. Probeer een ander woord, of stel je vraag hieronder.</p>
-			<section class="mdo-pg-cta">
-				<h2>Staat je vraag er niet bij?</h2>
-				<p>We helpen je graag verder.</p>
-				<div class="mdo-pg-btns">
-					<?php if ( $cpage ) : ?><a class="mdo-pg-btn mdo-pg-btn-main" href="<?php echo esc_url( get_permalink( $cpage ) ); ?>">Neem contact op</a><?php endif; ?>
-					<?php if ( MDO_Settings::get( 'footer_phone' ) ) : ?><a class="mdo-pg-btn" href="tel:<?php echo esc_attr( preg_replace( '/[^0-9+]/', '', MDO_Settings::get( 'footer_phone' ) ) ); ?>">Bel <?php echo esc_html( MDO_Settings::get( 'footer_phone' ) ); ?></a><?php endif; ?>
-				</div>
-			</section>
+			<p class="mdo-faq-none" hidden>Geen vragen gevonden. Probeer een ander woord, of stel je vraag via het formulier hieronder.</p>
+			<div class="mdo-faq-ask" id="vraag">
+				<section class="mdo-pg-cta">
+					<h2>Staat je vraag er niet bij?</h2>
+					<p>Stel hem via het formulier, of neem direct contact op. We helpen je graag verder.</p>
+					<div class="mdo-pg-btns">
+						<?php if ( MDO_Settings::get( 'footer_phone' ) ) : ?><a class="mdo-pg-btn mdo-pg-btn-main" href="tel:<?php echo esc_attr( preg_replace( '/[^0-9+]/', '', MDO_Settings::get( 'footer_phone' ) ) ); ?>">Bel <?php echo esc_html( MDO_Settings::get( 'footer_phone' ) ); ?></a><?php endif; ?>
+						<?php if ( sanitize_email( (string) MDO_Settings::get( 'footer_email' ) ) ) : ?><a class="mdo-pg-btn" href="mailto:<?php echo esc_attr( sanitize_email( (string) MDO_Settings::get( 'footer_email' ) ) ); ?>">Mail ons</a><?php endif; ?>
+						<?php if ( $cpage ) : ?><a class="mdo-pg-btn" href="<?php echo esc_url( get_permalink( $cpage ) ); ?>">Contactpagina</a><?php endif; ?>
+					</div>
+				</section>
+				<?php echo self::form( 'Stel je vraag' ); // phpcs:ignore ?>
+			</div>
 			<?php if ( $ld ) : ?>
 			<script type="application/ld+json"><?php echo wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => $ld ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); ?></script>
 			<?php endif; ?>
@@ -313,23 +317,32 @@ class MDO_Pages {
 					<?php endif; ?>
 				</aside>
 
-				<form class="mdo-pg-card mdo-pg-form" novalidate data-mdo-contact>
-					<h3>Stuur ons een bericht</h3>
-					<div class="mdo-pg-two">
-						<label>Naam *<input name="name" autocomplete="name" required></label>
-						<label>Bedrijf<input name="company" autocomplete="organization"></label>
-					</div>
-					<div class="mdo-pg-two">
-						<label>E-mail *<input name="email" type="email" autocomplete="email" required></label>
-						<label>Telefoon<input name="phone" type="tel" autocomplete="tel"></label>
-					</div>
-					<label>Bericht *<textarea name="message" rows="6" required></textarea></label>
-					<input name="website" tabindex="-1" autocomplete="off" class="mdo-pg-hp" aria-hidden="true">
-					<p class="mdo-pg-msg" role="status"></p>
-					<button type="submit" class="mdo-pg-btn mdo-pg-btn-main">Versturen</button>
-				</form>
+				<?php echo self::form( 'Stuur ons een bericht' ); // phpcs:ignore ?>
 			</div>
 		</div>
+		<?php
+		return ob_get_clean();
+	}
+
+	/** Contactformulier (Contact- en FAQ-pagina). */
+	private static function form( $title ) {
+		ob_start();
+		?>
+		<form class="mdo-pg-card mdo-pg-form" novalidate data-mdo-contact>
+			<h3><?php echo esc_html( $title ); ?></h3>
+			<div class="mdo-pg-two">
+				<label>Naam *<input name="name" autocomplete="name" required></label>
+				<label>Bedrijf<input name="company" autocomplete="organization"></label>
+			</div>
+			<div class="mdo-pg-two">
+				<label>E-mail *<input name="email" type="email" autocomplete="email" required></label>
+				<label>Telefoon<input name="phone" type="tel" autocomplete="tel"></label>
+			</div>
+			<label>Bericht *<textarea name="message" rows="5" required></textarea></label>
+			<input name="website" tabindex="-1" autocomplete="off" class="mdo-pg-hp" aria-hidden="true">
+			<p class="mdo-pg-msg" role="status"></p>
+			<button type="submit" class="mdo-pg-btn mdo-pg-btn-main">Versturen</button>
+		</form>
 		<?php
 		return ob_get_clean();
 	}

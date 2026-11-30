@@ -82,7 +82,7 @@ class MDO_Footer {
 			$service[] = array( 'Algemene voorwaarden', get_permalink( wc_terms_and_conditions_page_id() ) );
 		}
 		if ( get_privacy_policy_url() ) {
-			$service[] = array( 'Privacybeleid', get_privacy_policy_url() );
+			$service[] = array( 'Privacyverklaring', get_privacy_policy_url() );
 		}
 		if ( function_exists( 'wc_get_page_permalink' ) ) {
 			$service[] = array( 'Mijn account', wc_get_page_permalink( 'myaccount' ) );

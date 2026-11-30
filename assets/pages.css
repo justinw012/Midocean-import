@@ -87,3 +87,15 @@ a.mdo-pg-item:hover{border-color:#CDBDF7;box-shadow:0 6px 18px rgba(97,35,224,.0
 .mdo-pg-text{max-width:860px}
 .mdo-pg-text a{color:#6123E0;font-weight:600}
 .mdo-pg p.mdo-pg-left{justify-content:flex-start;margin-top:18px}
+/* FAQ: vraag stellen */
+.mdo-faq-ask{max-width:1060px;margin:10px auto 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:stretch}
+.mdo-faq .mdo-faq-ask .mdo-pg-cta{max-width:none;margin:0;text-align:left;display:flex;flex-direction:column;justify-content:center}
+.mdo-faq-ask .mdo-pg-cta p{margin-left:0}
+.mdo-faq-ask .mdo-pg-btns{justify-content:flex-start}
+@media (max-width:860px){.mdo-faq-ask{grid-template-columns:1fr}.mdo-faq .mdo-faq-ask .mdo-pg-cta{text-align:center}.mdo-faq-ask .mdo-pg-btns{justify-content:center}}
+/* Privacyverklaring */
+.mdo-pv .mdo-pg-text h3{margin:22px 0 8px;font-size:19px}
+.mdo-pv .mdo-pg-text h3:first-child{margin-top:0}
+.mdo-pv .mdo-pg-text ul{margin:0 0 14px 1.2em;padding:0}
+.mdo-pv .mdo-pg-text li{margin:0 0 5px;font-size:15.5px;line-height:1.55}
+.mdo-pv-date{color:#6b6880;font-size:14px;margin:6px 0 0}
