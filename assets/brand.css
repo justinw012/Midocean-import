@@ -221,3 +221,22 @@ body.mdo-has-bar .mdo-qmode{bottom:96px}
 .mdo-search-nocat .sm_search_form{flex:1 1 auto;margin-left:0!important;width:100%}
 .mdo-search-nocat .sm_search_form input[type="text"]{width:100%!important;padding-left:20px!important;box-sizing:border-box}
 .mdo-crumbs-title.screen-reader-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap;margin:0!important;padding:0!important}
+/* Afgeronde hoeken overal (meldingen, knoppen, tabellen, account, paginering, invoervelden) */
+.woocommerce-message,.woocommerce-info,.woocommerce-error,.woocommerce-noreviews,p.no-comments{border-radius:14px!important}
+.woocommerce-error,.woocommerce-info,.woocommerce-message{border-top-width:0!important;box-shadow:inset 4px 0 0 currentColor}
+.woocommerce a.button:not([class*="mdo"]),.woocommerce button.button:not([class*="mdo"]),.woocommerce input.button,.woocommerce #respond input#submit,.woocommerce-page a.button:not([class*="mdo"]),.woocommerce-page button.button:not([class*="mdo"]),.woocommerce .woocommerce-message a.button,.woocommerce .woocommerce-info a.button{border-radius:999px!important}
+.woocommerce table.shop_table,.woocommerce-page table.shop_table{border-radius:16px!important;border-collapse:separate!important;border-spacing:0;overflow:hidden}
+.woocommerce form.login,.woocommerce form.register,.woocommerce form.checkout_coupon,.woocommerce form.lost_reset_password,.woocommerce form.edit-account,.woocommerce form .woocommerce-address-fields{border-radius:18px!important}
+.woocommerce-MyAccount-navigation ul li a{display:block;border-radius:12px;padding:10px 14px}
+.woocommerce-MyAccount-navigation ul li.is-active a{background:#F6F3FC;color:#6123E0!important}
+.woocommerce ul.order_details,.woocommerce .woocommerce-order-overview,.woocommerce-customer-details address,.woocommerce .woocommerce-customer-details address{border-radius:16px!important}
+.woocommerce nav.woocommerce-pagination ul{border:0!important;display:inline-flex;gap:6px}
+.woocommerce nav.woocommerce-pagination ul li{border:0!important}
+.woocommerce nav.woocommerce-pagination ul li a,.woocommerce nav.woocommerce-pagination ul li span{border-radius:10px!important;min-width:38px;border:1.5px solid #E3DDF3!important}
+.woocommerce nav.woocommerce-pagination ul li span.current{background:#6123E0!important;border-color:#6123E0!important;color:#fff!important}
+.select2-dropdown{border-radius:12px!important;overflow:hidden}
+.select2-container .select2-selection--single{border-radius:12px!important}
+.woocommerce div.product .woocommerce-tabs ul.tabs li{border-radius:12px 12px 0 0!important}
+.woocommerce div.product .woocommerce-tabs .panel{border-radius:0 16px 16px 16px}
+input[type="text"]:not(#s),input[type="email"],input[type="tel"],input[type="password"],input[type="number"],input[type="search"]:not(#s),select:not(.sm_search_product),textarea{border-radius:12px!important}
+.widget,.wp-block-search__inside-wrapper{border-radius:16px}
