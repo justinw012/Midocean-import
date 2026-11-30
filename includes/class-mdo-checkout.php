@@ -1,0 +1,173 @@
+<?php
+/**
+ * Compacte afrekenpagina: alleen de nodige velden in een logische volgorde,
+ * links je gegevens, rechts (meeschuivend) het overzicht met totaal, betaalmethoden en één duidelijke knop.
+ * Werkt met de klassieke WooCommerce-afrekenpagina; staat het afrekenblok op de pagina,
+ * dan tonen we daar de klassieke afrekenpagina (die we hier kunnen vormgeven).
+ */
+defined( 'ABSPATH' ) || exit;
+
+class MDO_Checkout {
+
+	public static function init() {
+		add_filter( 'render_block', array( __CLASS__, 'block_to_classic' ), 10, 2 );
+		add_filter( 'woocommerce_checkout_fields', array( __CLASS__, 'fields' ), 20 );
+		add_filter( 'woocommerce_default_address_fields', array( __CLASS__, 'address_priorities' ), 20 );
+		add_filter( 'woocommerce_get_country_locale', array( __CLASS__, 'locale' ), 20 );
+		add_filter( 'woocommerce_order_button_text', array( __CLASS__, 'button_text' ) );
+		add_filter( 'woocommerce_ship_to_different_address_checked', '__return_false' );
+		add_filter( 'pre_option_woocommerce_enable_guest_checkout', array( __CLASS__, 'yes' ) );
+		add_filter( 'pre_option_woocommerce_enable_checkout_login_reminder', array( __CLASS__, 'yes' ) );
+		add_action( 'woocommerce_before_checkout_form', array( __CLASS__, 'steps' ), 1 );
+		add_action( 'woocommerce_checkout_before_order_review_heading', array( __CLASS__, 'side_open' ), 1 );
+		add_action( 'woocommerce_checkout_after_order_review', array( __CLASS__, 'side_close' ), 99 );
+		add_action( 'woocommerce_review_order_after_submit', array( __CLASS__, 'trust' ) );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ), 30 );
+		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
+		add_filter( 'gettext', array( __CLASS__, 'texts' ), 20, 3 );
+	}
+
+	/** Kopjes op de afrekenpagina in gewone taal. */
+	public static function texts( $t, $orig, $domain ) {
+		if ( 'woocommerce' !== $domain ) {
+			return $t;
+		}
+		switch ( $orig ) {
+			case 'Billing details':
+			case 'Billing &amp; Shipping':
+				return 'Je gegevens';
+			case 'Your order':
+				return 'Je bestelling';
+			case 'Ship to a different address?':
+				return 'Op een ander adres bezorgen?';
+		}
+		return $t;
+	}
+
+	public static function yes() {
+		return 'yes';
+	}
+
+	private static function on_checkout() {
+		return function_exists( 'is_checkout' ) && is_checkout() && ! is_wc_endpoint_url( 'order-received' ) && ! is_wc_endpoint_url( 'order-pay' );
+	}
+
+	/** Afrekenblok → klassieke afrekenpagina. */
+	public static function block_to_classic( $html, $block ) {
+		if ( is_admin() || empty( $block['blockName'] ) || 'woocommerce/checkout' !== $block['blockName'] ) {
+			return $html;
+		}
+		return do_shortcode( '[woocommerce_checkout]' );
+	}
+
+	public static function body_class( $c ) {
+		if ( self::on_checkout() ) {
+			$c[] = 'mdo-checkout';
+		}
+		return $c;
+	}
+
+	public static function assets() {
+		if ( ! self::on_checkout() ) {
+			return;
+		}
+		wp_enqueue_style( 'mdo-checkout', MDO_URL . 'assets/checkout.css', array(), MDO_VERSION );
+	}
+
+	/** Velden: e-mail en telefoon eerst, naam naast elkaar, bedrijf optioneel, NL-adresvolgorde, geen overbodige velden. */
+	public static function fields( $f ) {
+		$order = array(
+			'email'      => array( 10, 'E-mailadres', 'form-row-wide', 'Hier sturen we de bevestiging en de drukproef naartoe' ),
+			'phone'      => array( 20, 'Telefoonnummer', 'form-row-wide', 'Alleen voor vragen over je bestelling of de bezorging' ),
+			'first_name' => array( 30, 'Voornaam', 'form-row-first', '' ),
+			'last_name'  => array( 40, 'Achternaam', 'form-row-last', '' ),
+			'company'    => array( 50, 'Bedrijfsnaam (optioneel)', 'form-row-wide', '' ),
+			'country'    => array( 60, 'Land', 'form-row-wide', '' ),
+			'address_1'  => array( 65, 'Straat en huisnummer', 'form-row-wide', '' ),
+			'postcode'   => array( 70, 'Postcode', 'form-row-first', '' ),
+			'city'       => array( 80, 'Plaats', 'form-row-last', '' ),
+		);
+		foreach ( array( 'billing', 'shipping' ) as $type ) {
+			if ( empty( $f[ $type ] ) ) {
+				continue;
+			}
+			unset( $f[ $type ][ $type . '_address_2' ], $f[ $type ][ $type . '_state' ] );
+			foreach ( $order as $key => $o ) {
+				$k = $type . '_' . $key;
+				if ( ! isset( $f[ $type ][ $k ] ) ) {
+					continue;
+				}
+				$f[ $type ][ $k ]['priority'] = $o[0];
+				$f[ $type ][ $k ]['label']    = $o[1];
+				$f[ $type ][ $k ]['class']    = array_values( array_diff( (array) ( $f[ $type ][ $k ]['class'] ?? array() ), array( 'form-row-first', 'form-row-last', 'form-row-wide' ) ) );
+				$f[ $type ][ $k ]['class'][]  = $o[2];
+				if ( $o[3] ) {
+					$f[ $type ][ $k ]['description'] = $o[3];
+				}
+				unset( $f[ $type ][ $k ]['placeholder'] );
+			}
+			if ( isset( $f[ $type ][ $type . '_company' ] ) ) {
+				$f[ $type ][ $type . '_company' ]['required'] = false;
+			}
+			if ( isset( $f[ $type ][ $type . '_postcode' ] ) ) {
+				$f[ $type ][ $type . '_postcode' ]['placeholder'] = '1234 AB';
+			}
+			if ( isset( $f[ $type ][ $type . '_address_1' ] ) ) {
+				$f[ $type ][ $type . '_address_1' ]['placeholder'] = 'Bijv. Dorpsstraat 12';
+			}
+		}
+		if ( isset( $f['order']['order_comments'] ) ) {
+			$f['order']['order_comments']['label']             = 'Opmerking bij je bestelling (optioneel)';
+			$f['order']['order_comments']['placeholder']       = 'Bijv. een gewenste leverdatum of iets over je logo';
+			$f['order']['order_comments']['custom_attributes'] = array( 'rows' => 2 );
+		}
+		return $f;
+	}
+
+	/** Zelfde volgorde in de JavaScript-herordening van WooCommerce (die gebruikt deze prioriteiten). */
+	private static $prio = array( 'first_name' => 30, 'last_name' => 40, 'company' => 50, 'country' => 60, 'address_1' => 65, 'postcode' => 70, 'city' => 80 );
+
+	public static function address_priorities( $fields ) {
+		foreach ( self::$prio as $k => $p ) {
+			if ( isset( $fields[ $k ] ) ) {
+				$fields[ $k ]['priority'] = $p;
+			}
+		}
+		return $fields;
+	}
+
+	public static function locale( $locale ) {
+		foreach ( array( 'NL', 'BE' ) as $cc ) {
+			foreach ( array( 'postcode', 'city', 'address_1' ) as $k ) {
+				if ( isset( $locale[ $cc ][ $k ] ) ) {
+					$locale[ $cc ][ $k ]['priority'] = self::$prio[ $k ];
+				}
+			}
+		}
+		return $locale;
+	}
+
+	public static function button_text() {
+		return 'Bestellen en betalen';
+	}
+
+	public static function steps() {
+		$cart = function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : '';
+		echo '<ol class="mdo-co-steps" aria-label="Stappen">' .
+			'<li class="is-done"><a href="' . esc_url( $cart ) . '"><span>✓</span>Winkelwagen</a></li>' .
+			'<li class="is-on"><span>2</span>Gegevens</li>' .
+			'<li><span>3</span>Betalen</li></ol>';
+	}
+
+	public static function side_open() {
+		echo '<div class="mdo-co-side">';
+	}
+
+	public static function side_close() {
+		echo '</div>';
+	}
+
+	public static function trust() {
+		echo '<p class="mdo-co-trust"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Veilig betalen via een beveiligde verbinding. Bij bedrukte artikelen krijg je eerst een drukproef ter goedkeuring.</p>';
+	}
+}

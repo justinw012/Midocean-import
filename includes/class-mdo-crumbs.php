@@ -112,7 +112,9 @@ class MDO_Crumbs {
 			echo '</ol></nav>';
 		}
 		if ( '' !== (string) $title ) {
-			echo '<h1 class="mdo-crumbs-title page-title">' . esc_html( wp_strip_all_tags( $title ) ) . '</h1>';
+			// Pagina's van de plugin (Over ons, FAQ, voorwaarden…) hebben al een grote kop: titel alleen voor schermlezers.
+			$own = is_page() && preg_match( '/\[promofun_(over|contact|faq|retour|privacy|voorwaarden)\b/', (string) get_post_field( 'post_content', get_queried_object_id() ) );
+			echo '<h1 class="mdo-crumbs-title page-title' . ( $own ? ' screen-reader-text' : '' ) . '">' . esc_html( wp_strip_all_tags( $title ) ) . '</h1>';
 		}
 		echo '</div>';
 	}

@@ -1,0 +1,118 @@
+/* Afrekenen: links gegevens, rechts overzicht + betalen (meeschuivend). */
+.mdo-checkout .woocommerce{--co-acc:#6123E0;--co-line:#ECEAE5;--co-mut:#6b6880}
+.mdo-co-steps{display:flex;gap:6px;list-style:none;margin:0 0 22px;padding:0;font-size:14px;font-weight:600;color:#8E939C;flex-wrap:wrap}
+.mdo-co-steps li{display:flex;align-items:center;gap:8px;margin:0}
+.mdo-co-steps li+li::before{content:"";width:28px;height:2px;background:#E3DDF3;border-radius:2px;margin-right:2px}
+.mdo-co-steps span{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#F1EEF8;color:#8E939C;font-size:13px;margin-right:6px}
+.mdo-co-steps a{color:inherit!important;text-decoration:none!important;display:flex;align-items:center}
+.mdo-co-steps .is-done span{background:#E8F7EE;color:#14804A}
+.mdo-co-steps .is-on{color:#16181D}
+.mdo-co-steps .is-on span{background:var(--co-acc,#6123E0);color:#fff}
+
+/* Raster */
+.mdo-checkout form.checkout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+.mdo-checkout form.checkout>*{grid-column:1}
+.mdo-checkout form.checkout>.mdo-co-side{grid-column:2;grid-row:1 / span 20;position:sticky;top:20px}
+.mdo-checkout form.checkout>.woocommerce-NoticeGroup{grid-column:1 / -1}
+.mdo-checkout #customer_details{display:grid;gap:18px;margin:0}
+.mdo-checkout #customer_details::before,.mdo-checkout #customer_details::after{display:none}
+.mdo-checkout #customer_details .col-1,.mdo-checkout #customer_details .col-2{float:none!important;width:auto!important;max-width:none!important;padding:0!important;margin:0!important}
+
+/* Kaarten */
+.mdo-checkout .woocommerce-billing-fields,.mdo-checkout .woocommerce-shipping-fields,.mdo-checkout .woocommerce-additional-fields,.mdo-checkout .mdo-co-side{background:#fff;border:1px solid var(--co-line,#ECEAE5);border-radius:20px;padding:22px 24px;box-sizing:border-box}
+.mdo-checkout .woocommerce-shipping-fields{padding-top:16px;padding-bottom:16px}
+.mdo-checkout .woocommerce-shipping-fields:empty,.mdo-checkout .woocommerce-additional-fields:empty{display:none}
+.mdo-checkout .woocommerce-additional-fields>h3{display:none}
+.mdo-checkout #customer_details h3,.mdo-checkout #order_review_heading{font-size:19px!important;font-weight:700!important;margin:0 0 14px!important;padding:0!important;border:0!important;text-transform:none!important;letter-spacing:normal!important;color:#16181D}
+.mdo-checkout #ship-to-different-address{font-size:15px!important;margin:0!important}
+.mdo-checkout #ship-to-different-address label{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600}
+.mdo-checkout #ship-to-different-address input{width:18px;height:18px;accent-color:#6123E0;margin:0}
+.mdo-checkout .shipping_address{margin-top:14px}
+
+/* Velden */
+.mdo-checkout .woocommerce-billing-fields__field-wrapper,.mdo-checkout .shipping_address .woocommerce-shipping-fields__field-wrapper{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.mdo-checkout .woocommerce-billing-fields__field-wrapper::after,.mdo-checkout .woocommerce-shipping-fields__field-wrapper::after{display:none}
+.mdo-checkout form .form-row{float:none!important;width:auto!important;margin:0 0 14px!important;padding:0!important;grid-column:1 / -1}
+.mdo-checkout form .form-row-first{grid-column:1}
+.mdo-checkout form .form-row-last{grid-column:2}
+.mdo-checkout form .form-row label{display:block;font-size:14px;font-weight:600;color:#16181D;margin:0 0 5px;line-height:1.3}
+.mdo-checkout form .form-row .required{color:#B42318;text-decoration:none;border:0}
+.mdo-checkout form .form-row .optional{display:none}
+.mdo-checkout form .form-row input.input-text,.mdo-checkout form .form-row textarea,.mdo-checkout form .form-row select,.mdo-checkout .select2-container .select2-selection--single{width:100%;box-sizing:border-box;min-height:48px;padding:11px 14px;border:1.5px solid #D9D6E3!important;border-radius:12px!important;background:#fff;font-size:16px;line-height:1.4;color:#16181D;box-shadow:none}
+.mdo-checkout form .form-row textarea{min-height:72px;height:auto}
+.mdo-checkout .select2-container .select2-selection--single{display:flex;align-items:center;padding:0 10px}
+.mdo-checkout .select2-container .select2-selection--single .select2-selection__arrow{height:46px;right:8px}
+.mdo-checkout form .form-row input.input-text:focus,.mdo-checkout form .form-row textarea:focus,.mdo-checkout form .form-row select:focus{border-color:#6123E0!important;outline:none;box-shadow:0 0 0 3px rgba(97,35,224,.12)}
+.mdo-checkout form .form-row.woocommerce-invalid input.input-text,.mdo-checkout form .form-row.woocommerce-invalid select{border-color:#D92D20!important}
+.mdo-checkout form .form-row.woocommerce-validated input.input-text{border-color:#9ED3B4!important}
+.mdo-checkout form .form-row .description{display:block!important;position:static!important;background:none!important;color:var(--co-mut,#6b6880)!important;padding:4px 0 0!important;margin:0!important;font-size:12.5px;line-height:1.4;border:0!important;box-shadow:none!important}
+.mdo-checkout form .form-row .description::before{display:none!important}
+.mdo-checkout .woocommerce-account-fields{margin-top:4px}
+.mdo-checkout .woocommerce-account-fields label{font-weight:500}
+
+/* Overzicht */
+.mdo-checkout #order_review{margin:0}
+.mdo-checkout .woocommerce-checkout-review-order-table{border:0!important;margin:0 0 6px!important;border-collapse:collapse;width:100%}
+.mdo-checkout .woocommerce-checkout-review-order-table thead{display:none}
+.mdo-checkout .woocommerce-checkout-review-order-table th,.mdo-checkout .woocommerce-checkout-review-order-table td{border:0!important;border-top:1px solid #F1EFEA!important;padding:11px 0!important;background:none!important;font-size:14.5px;vertical-align:top;line-height:1.45}
+.mdo-checkout .woocommerce-checkout-review-order-table tbody tr:first-child td{border-top:0!important}
+.mdo-checkout .woocommerce-checkout-review-order-table td.product-total,.mdo-checkout .woocommerce-checkout-review-order-table tfoot td{text-align:right;white-space:nowrap;padding-left:12px!important}
+.mdo-checkout .woocommerce-checkout-review-order-table td.product-name{font-weight:600;color:#16181D}
+.mdo-checkout .woocommerce-checkout-review-order-table .product-quantity{font-weight:600;color:var(--co-mut,#6b6880)}
+.mdo-checkout .woocommerce-checkout-review-order-table .wc-item-meta,.mdo-checkout .woocommerce-checkout-review-order-table dl.variation{margin:4px 0 0!important;padding:0!important;list-style:none;font-size:12.5px;font-weight:400;color:var(--co-mut,#6b6880)}
+.mdo-checkout .woocommerce-checkout-review-order-table .wc-item-meta li,.mdo-checkout .woocommerce-checkout-review-order-table dl.variation dt,.mdo-checkout .woocommerce-checkout-review-order-table dl.variation dd{margin:0!important;padding:0!important;display:inline}
+.mdo-checkout .woocommerce-checkout-review-order-table .wc-item-meta li{display:block}
+.mdo-checkout .woocommerce-checkout-review-order-table .wc-item-meta p,.mdo-checkout .woocommerce-checkout-review-order-table dl.variation p{display:inline;margin:0}
+.mdo-checkout .woocommerce-checkout-review-order-table tfoot th{font-weight:500;color:#40434A;text-align:left}
+.mdo-checkout .woocommerce-checkout-review-order-table #shipping_method{list-style:none;margin:0;padding:0}
+.mdo-checkout .woocommerce-checkout-review-order-table #shipping_method li{margin:0;text-align:right}
+.mdo-checkout .woocommerce-checkout-review-order-table tr.order-total th,.mdo-checkout .woocommerce-checkout-review-order-table tr.order-total td{border-top:1.5px solid #E3DDF3!important;padding-top:14px!important;font-size:17px;font-weight:700;color:#16181D}
+.mdo-checkout .woocommerce-checkout-review-order-table tr.order-total td strong{font-size:20px}
+.mdo-checkout .woocommerce-checkout-review-order-table tr.order-total small,.mdo-checkout .woocommerce-checkout-review-order-table .includes_tax{display:block;font-size:12px;font-weight:400;color:var(--co-mut,#6b6880)}
+
+/* Betaalmethoden */
+.mdo-checkout #payment{background:none!important;border-radius:0!important;margin:10px 0 0}
+.mdo-checkout #payment ul.payment_methods{border:0!important;padding:0!important;margin:0 0 14px!important;display:grid;gap:8px;list-style:none}
+.mdo-checkout #payment ul.payment_methods::before,.mdo-checkout #payment ul.payment_methods::after{display:none}
+.mdo-checkout #payment ul.payment_methods li{margin:0!important;padding:12px 14px!important;border:1.5px solid #E3DDF3;border-radius:14px;background:#fff;line-height:1.4;list-style:none!important}
+.mdo-checkout #payment ul.payment_methods li:has(input:checked){border-color:#6123E0;background:#FAF8FF}
+.mdo-checkout #payment ul.payment_methods li>input{accent-color:#6123E0;width:18px;height:18px;margin:0 10px 0 0!important;vertical-align:middle}
+.mdo-checkout #payment ul.payment_methods li>label{display:inline-flex!important;align-items:center;gap:8px;font-weight:600;font-size:15px;cursor:pointer;margin:0!important}
+.mdo-checkout #payment ul.payment_methods li img{max-height:24px;width:auto;margin:0 0 0 auto!important;float:none!important}
+.mdo-checkout #payment div.payment_box{background:#F6F3FC!important;color:#40434A!important;border-radius:10px!important;margin:10px 0 0!important;padding:10px 12px!important;font-size:13.5px}
+.mdo-checkout #payment div.payment_box::before{display:none!important}
+.mdo-checkout #payment div.payment_box p:last-child{margin-bottom:0}
+.mdo-checkout #payment .place-order{padding:0!important;margin:0!important}
+.mdo-checkout .woocommerce-terms-and-conditions-wrapper{font-size:13.5px;color:#40434A;margin:0 0 12px}
+.mdo-checkout .woocommerce-privacy-policy-text p{font-size:12.5px;color:var(--co-mut,#6b6880);margin:0 0 10px}
+.mdo-checkout .woocommerce-terms-and-conditions-wrapper .form-row{margin:0 0 6px!important}
+.mdo-checkout .woocommerce-form__label-for-checkbox{display:flex!important;align-items:flex-start;gap:10px;font-weight:500!important}
+.mdo-checkout .woocommerce-form__label-for-checkbox input{accent-color:#6123E0;width:18px;height:18px;margin:2px 0 0!important;flex:none}
+.mdo-checkout .woocommerce-terms-and-conditions-wrapper a,.mdo-checkout .woocommerce-privacy-policy-text a{color:#6123E0;font-weight:600}
+.mdo-checkout #place_order{display:flex!important;align-items:center;justify-content:center;width:100%!important;float:none!important;height:56px;padding:0 22px!important;margin:0!important;border:0!important;border-radius:999px!important;background:#6123E0!important;color:#fff!important;font-size:17px!important;font-weight:700!important;line-height:1!important;text-transform:none!important;letter-spacing:normal!important;box-shadow:0 8px 20px rgba(97,35,224,.25)!important;cursor:pointer;transition:background-color .2s}
+.mdo-checkout #place_order:hover{background:#4E14C4!important}
+.mdo-co-trust{display:flex;gap:8px;align-items:flex-start;margin:12px 0 0;font-size:12.5px;line-height:1.45;color:var(--co-mut,#6b6880)}
+.mdo-co-trust svg{flex:none;margin-top:1px;color:#14804A}
+
+/* Kortingscode / inloggen bovenaan: rustig */
+.mdo-checkout .woocommerce-form-coupon-toggle .woocommerce-info,.mdo-checkout .woocommerce-form-login-toggle .woocommerce-info{background:#F6F3FC!important;border:0!important;border-radius:14px!important;color:#40434A!important;padding:12px 16px 12px 44px!important;font-size:14px;margin:0 0 12px!important}
+.mdo-checkout .woocommerce-form-coupon-toggle .woocommerce-info::before,.mdo-checkout .woocommerce-form-login-toggle .woocommerce-info::before{color:#6123E0!important;top:12px!important;left:16px!important}
+.mdo-checkout .woocommerce-info a{color:#6123E0!important;font-weight:600}
+.mdo-checkout form.checkout_coupon,.mdo-checkout form.woocommerce-form-login{border:1px solid var(--co-line,#ECEAE5)!important;border-radius:16px!important;padding:16px!important;margin:0 0 14px!important}
+
+/* Tablet en mobiel: onder elkaar, overzicht onderaan */
+@media (max-width:900px){
+  .mdo-checkout form.checkout{grid-template-columns:minmax(0,1fr);gap:18px}
+  .mdo-checkout form.checkout>.mdo-co-side{grid-column:1;grid-row:auto;position:static}
+}
+@media (max-width:520px){
+  .mdo-checkout .woocommerce-billing-fields,.mdo-checkout .woocommerce-shipping-fields,.mdo-checkout .woocommerce-additional-fields,.mdo-checkout .mdo-co-side{padding:18px 16px;border-radius:16px}
+  .mdo-co-steps{font-size:13px}
+  .mdo-co-steps li+li::before{width:14px}
+}
+.mdo-checkout #order_review table.woocommerce-checkout-review-order-table tfoot th{border-top:1px solid #F1EFEA!important}
+.mdo-checkout #order_review table.woocommerce-checkout-review-order-table tfoot tr.order-total th{border-top:1.5px solid #E3DDF3!important}
+.mdo-checkout #ship-to-different-address label span{font-size:15px;font-weight:600}
+.mdo-checkout .woocommerce-terms-and-conditions-wrapper abbr.required{display:none}
+.mdo-checkout #customer_details .col-2{display:grid;gap:18px}
+@media (max-width:520px){.mdo-co-steps{flex-wrap:nowrap;gap:4px;font-size:12.5px}.mdo-co-steps span{width:22px;height:22px;font-size:12px;margin-right:4px}.mdo-co-steps li+li::before{width:10px}}
