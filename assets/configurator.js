@@ -161,8 +161,27 @@
     turnAnim = dir;
     syncGallery();
   }
+  // Alleen draaien als alle kanten echte zijden zijn (voor/achter/links/rechts/boven/onder).
+  // Bij varianten zoals "Rechtshandig / Linkshandig / Rondom" (mokken) geen pijlen.
+  function turnable() {
+    return cfg.faces.length > 1 && cfg.faces.every(function (f) { return faceClass(f) !== 'other'; });
+  }
+  // Foto's van alle kanten (en de productfoto's) alvast laden, zodat draaien direct werkt.
+  var preloaded = {};
+  function preloadFaces() {
+    var color = cfg.colors[st.color];
+    if (!color || preloaded[st.color]) return;
+    preloaded[st.color] = true;
+    var urls = [].concat.apply([], cfg.faces.map(function (f) { return f.positions.map(function (ps) { return posImg(ps, color); }); })).concat((color.gallery || []).map(function (g) { return g.large; }));
+    urls.forEach(function (u) {
+      if (!u || imgSize[u]) return;
+      var im = new Image();
+      im.onload = function () { if (!imgSize[u] && im.naturalWidth) imgSize[u] = [im.naturalWidth, im.naturalHeight]; };
+      im.src = u;
+    });
+  }
   function turnNavHtml() {
-    if (cfg.faces.length < 2) return '';
+    if (!turnable()) return '';
     var r = ring(), top = vface('top'), bot = vface('bottom'), cur = faceByKey(st.face);
     return (r.length > 1 || top || bot ? '<button type="button" class="mdo-turn mdo-turn-prev" data-turn="prev" aria-label="Draai naar links">‹</button><button type="button" class="mdo-turn mdo-turn-next" data-turn="next" aria-label="Draai naar rechts">›</button>' : '') +
       (top && cur !== top ? '<button type="button" class="mdo-turn mdo-turn-up" data-turn="up" aria-label="Bovenkant bekijken">︿</button>' : '') +
@@ -990,6 +1009,7 @@
     gal.classList.toggle('is-step0', st.step === 0);
     gal.innerHTML = stageHtml();
     drawWrap();
+    preloadFaces();
   }
   if (gal) {
     gal.classList.add('mdo-stage');
@@ -1022,7 +1042,7 @@
     gal.addEventListener('pointerdown', function (e) {
       var d = e.target.closest('.mdo-turnable .mdo-stage-design, .mdo-turnable .mdo-gallery-main');
       if (!d || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      if (d.classList.contains('mdo-stage-design') && cfg.faces.length < 2) return;
+      if (d.classList.contains('mdo-stage-design') && !turnable()) return;
       drag = { x: e.clientX, y: e.clientY, el: d, moved: false };
     });
     gal.addEventListener('pointermove', function (e) {
