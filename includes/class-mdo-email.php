@@ -18,6 +18,21 @@ class MDO_Email {
 		add_action( 'woocommerce_email_before_order_table', array( __CLASS__, 'intro' ), 5, 4 );
 		add_filter( 'woocommerce_email_attachments', array( __CLASS__, 'attach_invoice' ), 10, 4 );
 		add_filter( 'woocommerce_email_footer_text', array( __CLASS__, 'footer_text' ), 20 );
+		add_filter( 'woocommerce_order_item_get_formatted_meta_data', array( __CLASS__, 'setup_note' ), 20 );
+	}
+
+	/** Voor de klant: instelkosten zitten al in de prijs (geen los bedrag erbij). */
+	public static function setup_note( $meta ) {
+		if ( is_admin() && ! wp_doing_ajax() && ! did_action( 'woocommerce_email_header' ) ) {
+			return $meta;
+		}
+		foreach ( $meta as $m ) {
+			if ( 0 === stripos( wp_strip_all_tags( (string) $m->display_key ), 'instelkosten' ) ) {
+				$v = preg_replace( '/\s*\(excl\. btw, zit in de stukprijs\)/i', '', wp_strip_all_tags( (string) $m->display_value ) );
+				$m->display_value = esc_html( trim( $v ) ) . ' (eenmalig, zit al in de prijs)';
+			}
+		}
+		return $meta;
 	}
 
 	/** Logo van de site als er bij WooCommerce → E-mails geen kopafbeelding is ingesteld. */
@@ -49,9 +64,11 @@ class MDO_Email {
 		return $css . '
 #wrapper{padding:28px 0 !important;}
 #template_container{border-radius:22px !important;overflow:hidden !important;border:0 !important;box-shadow:0 12px 32px rgba(97,35,224,.12) !important;background-color:#ffffff !important;}
-#template_header_image{padding:10px 0 18px !important;}
-#template_header_image img{max-width:230px !important;height:auto !important;}
-#template_header{background-color:#6123E0 !important;background-image:linear-gradient(120deg,#2EC5EE 0%,#6123E0 52%,#E048C8 100%) !important;border-radius:22px 22px 0 0 !important;border:0 !important;}
+:root{color-scheme:light only;supported-color-schemes:light;}
+#template_header_image{background-color:#ffffff !important;text-align:center !important;padding:26px 20px 22px !important;border-radius:22px 22px 0 0 !important;}
+#template_header_image p{margin:0 !important;text-align:center !important;}
+#template_header_image img{max-width:260px !important;width:260px;height:auto !important;margin:0 auto !important;display:inline-block !important;}
+#template_header{background-color:#6123E0 !important;background-image:linear-gradient(120deg,#2EC5EE 0%,#6123E0 52%,#E048C8 100%) !important;border-radius:0 !important;border:0 !important;}
 #template_header h1,#template_header h1 a{color:#ffffff !important;font-weight:800 !important;font-size:28px !important;line-height:1.2 !important;text-shadow:none !important;}
 #header_wrapper{padding:30px 40px !important;}
 #body_content{background-color:#ffffff !important;}
