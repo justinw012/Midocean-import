@@ -235,6 +235,7 @@ class MDO_Account {
 					<?php echo self::thumbs( $q, 3 ); // phpcs:ignore ?>
 					<div class="mdo-od-main"><strong>Offerte #<?php echo esc_html( $q->get_order_number() ); ?></strong><span><?php echo wp_kses_post( wc_price( $q->get_total() ) ); ?></span></div>
 					<div class="mdo-od-btns">
+						<a class="mdo-acc-btn" href="<?php echo esc_url( MDO_Invoice::quote_url( $q ) ); ?>">Offerte (pdf)</a>
 						<a class="mdo-acc-btn mdo-acc-btn-main" href="<?php echo esc_url( $q->get_checkout_payment_url() ); ?>">Bekijken en betalen</a>
 					</div>
 				</div>
@@ -258,7 +259,7 @@ class MDO_Account {
 						<div class="mdo-od-btns">
 							<?php if ( $o->needs_payment() ) : ?><a class="mdo-acc-btn mdo-acc-btn-main" href="<?php echo esc_url( $o->get_checkout_payment_url() ); ?>">Betalen</a><?php endif; ?>
 							<a class="mdo-acc-btn" href="<?php echo esc_url( $o->get_view_order_url() ); ?>">Bekijken</a>
-							<?php if ( class_exists( 'MDO_Invoice' ) && MDO_Invoice::available( $o ) ) : ?><a class="mdo-acc-btn" href="<?php echo esc_url( MDO_Invoice::url( $o ) ); ?>">Factuur</a><?php endif; ?>
+							<?php if ( class_exists( 'MDO_Invoice' ) && MDO_Invoice::available( $o ) ) : ?><a class="mdo-acc-btn" href="<?php echo esc_url( MDO_Invoice::url( $o ) ); ?>">Factuur</a><?php elseif ( class_exists( 'MDO_Invoice' ) && MDO_Invoice::quote_available( $o ) ) : ?><a class="mdo-acc-btn" href="<?php echo esc_url( MDO_Invoice::quote_url( $o ) ); ?>">Offerte (pdf)</a><?php endif; ?>
 						</div>
 					</div>
 					<?php endforeach; ?>

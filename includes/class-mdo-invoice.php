@@ -22,6 +22,15 @@ class MDO_Invoice {
 		return $order && is_a( $order, 'WC_Order' ) && $order->is_paid() && $order->get_total() > 0;
 	}
 
+	/** Offerte als pdf: bij een offerteaanvraag of verstuurde offerte. */
+	public static function quote_available( $order ) {
+		return $order && is_a( $order, 'WC_Order' ) && class_exists( 'MDO_Quote' ) && in_array( $order->get_status(), array( MDO_Quote::REQ, MDO_Quote::SENT ), true );
+	}
+
+	public static function quote_url( $order ) {
+		return add_query_arg( 'type', 'offerte', self::url( $order ) );
+	}
+
 	/** Factuurnummer toekennen (één keer). */
 	public static function assign( $order ) {
 		$order = is_numeric( $order ) ? wc_get_order( $order ) : $order;
@@ -46,18 +55,26 @@ class MDO_Invoice {
 	public static function list_action( $actions, $order ) {
 		if ( self::available( $order ) ) {
 			$actions['mdo_invoice'] = array( 'url' => self::url( $order ), 'name' => 'Factuur' );
+		} elseif ( self::quote_available( $order ) ) {
+			$actions['mdo_quote_pdf'] = array( 'url' => self::quote_url( $order ), 'name' => 'Offerte (pdf)' );
 		}
 		return $actions;
 	}
 
 	public static function order_button( $order ) {
-		if ( ! self::available( $order ) ) {
+		$quote = ! self::available( $order ) && self::quote_available( $order );
+		if ( ! self::available( $order ) && ! $quote ) {
 			return;
 		}
-		echo '<p class="mdo-inv-btn"><a class="button mdo-inv-link" href="' . esc_url( self::url( $order ) ) . '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg> Factuur downloaden (pdf)</a></p>';
+		$label = $quote ? 'Offerte downloaden (pdf)' : 'Factuur downloaden (pdf)';
+		echo '<p class="mdo-inv-btn"><a class="button mdo-inv-link" href="' . esc_url( $quote ? self::quote_url( $order ) : self::url( $order ) ) . '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg> ' . esc_html( $label ) . '</a></p>';
 	}
 
 	public static function admin_button( $order ) {
+		if ( self::quote_available( $order ) ) {
+			echo '<p class="form-field form-field-wide"><a class="button" target="_blank" href="' . esc_url( self::quote_url( $order ) ) . '">Offerte (pdf)</a></p>';
+			return;
+		}
 		if ( ! self::available( $order ) ) {
 			return;
 		}
@@ -78,14 +95,23 @@ class MDO_Invoice {
 		if ( ! $ok ) {
 			wp_die( 'Je hebt geen toegang tot deze factuur.', '', array( 'response' => 403 ) );
 		}
-		if ( ! self::available( $order ) ) {
-			wp_die( 'Er is nog geen factuur: de bestelling is nog niet betaald.', '', array( 'response' => 404 ) );
+		$quote = isset( $_GET['type'] ) && 'offerte' === $_GET['type']; // phpcs:ignore
+		if ( $quote ) {
+			if ( ! self::quote_available( $order ) ) {
+				wp_die( 'Deze offerte is er niet (meer): hij is al betaald of geannuleerd.', '', array( 'response' => 404 ) );
+			}
+			$no  = 'Offerte-' . $order->get_order_number();
+			$pdf = self::pdf( $order, true );
+		} else {
+			if ( ! self::available( $order ) ) {
+				wp_die( 'Er is nog geen factuur: de bestelling is nog niet betaald.', '', array( 'response' => 404 ) );
+			}
+			$no  = 'Factuur-' . self::assign( $order );
+			$pdf = self::pdf( $order );
 		}
-		$no  = self::assign( $order );
-		$pdf = self::pdf( $order );
 		nocache_headers();
 		header( 'Content-Type: application/pdf' );
-		header( 'Content-Disposition: inline; filename="Factuur-' . $no . '.pdf"' );
+		header( 'Content-Disposition: inline; filename="' . $no . '.pdf"' );
 		header( 'Content-Length: ' . strlen( $pdf ) );
 		echo $pdf; // phpcs:ignore
 		exit;
@@ -152,7 +178,7 @@ class MDO_Invoice {
 	}
 
 	/** De factuur als pdf. */
-	public static function pdf( $order ) {
+	public static function pdf( $order, $quote = false ) {
 		$p   = new MDO_Pdf();
 		$me  = self::seller();
 		$L   = 48;
@@ -173,14 +199,18 @@ class MDO_Invoice {
 			$p->text( $L, $y, $l, 9, false, $mut );
 			$y += 12;
 		}
-		$p->text( $R, 60, 'Factuur', 24, true, '16181D', 'R' );
+		$p->text( $R, 60, $quote ? 'Offerte' : 'Factuur', 24, true, '16181D', 'R' );
 		$paid  = $order->get_date_paid() ? $order->get_date_paid() : $order->get_date_created();
 		$idate = $order->get_meta( '_mdo_invoice_date' ) ? strtotime( $order->get_meta( '_mdo_invoice_date' ) ) : ( $paid ? $paid->getTimestamp() : time() );
-		$meta  = array(
+		$created = $order->get_date_created() ? date_i18n( 'j F Y', $order->get_date_created()->getTimestamp() ) : '';
+		$meta    = $quote ? array(
+			'Offertenummer' => '#' . $order->get_order_number(),
+			'Datum'         => $created,
+		) : array(
 			'Factuurnummer' => (string) $order->get_meta( '_mdo_invoice_no' ),
 			'Factuurdatum'  => date_i18n( 'j F Y', $idate ),
 			'Bestelnummer'  => '#' . $order->get_order_number(),
-			'Besteldatum'   => $order->get_date_created() ? date_i18n( 'j F Y', $order->get_date_created()->getTimestamp() ) : '',
+			'Besteldatum'   => $created,
 		);
 		$yy = 84;
 		foreach ( $meta as $k => $v ) {
@@ -308,6 +338,33 @@ class MDO_Invoice {
 		$p->text( $tl, $y + 20, 'Totaal', 12, true, 'FFFFFF' );
 		$p->text( $R - 10, $y + 20, self::eur( $order->get_total() ), 12, true, 'FFFFFF', 'R' );
 		$y += 48;
+		if ( $quote ) {
+			$p->text( $L, $y, 'Akkoord?', 11, true, $acc );
+			$y += 15;
+			$txt = class_exists( 'MDO_Quote' ) && MDO_Quote::SENT === $order->get_status()
+				? 'Betaal de offerte via de link in de e-mail of in Mijn account op ' . $me['web'] . '. Daarna gaan we voor je aan de slag.'
+				: 'We bekijken je aanvraag en sturen je de offerte met een betaallink. Je betaalt pas als je akkoord bent.';
+			foreach ( MDO_Pdf::wrap( $txt, $R - $L, 9.5 ) as $l ) {
+				$p->text( $L, $y, $l, 9.5, false, '40434A' );
+				$y += 13;
+			}
+			$note = trim( (string) $order->get_customer_note() );
+			if ( $note ) {
+				$y += 6;
+				$p->text( $L, $y, 'Opmerking', 9, true, $mut );
+				$y += 13;
+				foreach ( MDO_Pdf::wrap( $note, $R - $L, 9 ) as $l ) {
+					$p->text( $L, $y, $l, 9, false, $mut );
+					$y += 12;
+				}
+			}
+			$fy = MDO_Pdf::H - 52;
+			$p->line( $L, $fy - 16, $R, $fy - 16 );
+			$p->text( MDO_Pdf::W / 2, $fy, 'Bedankt voor je aanvraag!', 10, true, $acc, 'C' );
+			$foot = implode( '  ·  ', array_filter( array( $me['name'], $me['email'], $me['phone'], $me['kvk'] ? 'KvK ' . $me['kvk'] : '', $me['btw'] ? 'Btw ' . $me['btw'] : '' ) ) );
+			$p->text( MDO_Pdf::W / 2, $fy + 14, $foot, 8, false, $mut, 'C' );
+			return $p->output();
+		}
 		$pm   = wp_strip_all_tags( $order->get_payment_method_title() );
 		$paid = $order->get_date_paid();
 		$p->text( $R - 10, $y, 'Betaald' . ( $paid ? ' op ' . date_i18n( 'j F Y', $paid->getTimestamp() ) : '' ) . ( $pm ? ' via ' . $pm : '' ) . '.', 9, false, '14804A', 'R' );

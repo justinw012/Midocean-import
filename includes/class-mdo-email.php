@@ -98,7 +98,7 @@ table.td tfoot tr:last-child th,table.td tfoot tr:last-child td{font-size:17px !
 				break;
 			case 'customer_invoice':
 				if ( $order->needs_payment() ) {
-					$lines = array( 'Hier is je offerte. Klopt alles? Met de knop hieronder bekijk je hem en betaal je direct.' );
+					$lines = array( 'Hier is je offerte (de pdf zit in de bijlage). Klopt alles? Met de knop hieronder bekijk je hem en betaal je direct.' );
 					$btn   = $order->get_checkout_payment_url();
 				}
 				break;
@@ -129,7 +129,11 @@ table.td tfoot tr:last-child th,table.td tfoot tr:last-child td{font-size:17px !
 		if ( ! in_array( $email_id, array( 'customer_processing_order', 'customer_completed_order', 'customer_invoice' ), true ) ) {
 			return $attachments;
 		}
-		if ( ! is_a( $order, 'WC_Order' ) || ! class_exists( 'MDO_Invoice' ) || ! MDO_Invoice::available( $order ) ) {
+		if ( ! is_a( $order, 'WC_Order' ) || ! class_exists( 'MDO_Invoice' ) ) {
+			return $attachments;
+		}
+		$quote = 'customer_invoice' === $email_id && MDO_Invoice::quote_available( $order );
+		if ( ! $quote && ! MDO_Invoice::available( $order ) ) {
 			return $attachments;
 		}
 		$dir = trailingslashit( MDO_Settings::upload_dir()['base'] ) . 'invoices/';
@@ -138,9 +142,9 @@ table.td tfoot tr:last-child th,table.td tfoot tr:last-child td{font-size:17px !
 			@file_put_contents( $dir . '.htaccess', "Require all denied\nDeny from all\n" ); // phpcs:ignore
 			@file_put_contents( $dir . 'index.php', '<?php // stil' ); // phpcs:ignore
 		}
-		$no   = MDO_Invoice::assign( $order );
-		$file = $dir . 'Factuur-' . sanitize_file_name( $no ) . '.pdf';
-		if ( false !== @file_put_contents( $file, MDO_Invoice::pdf( $order ) ) ) { // phpcs:ignore
+		$name = $quote ? 'Offerte-' . $order->get_order_number() : 'Factuur-' . MDO_Invoice::assign( $order );
+		$file = $dir . sanitize_file_name( $name ) . '.pdf';
+		if ( false !== @file_put_contents( $file, MDO_Invoice::pdf( $order, $quote ) ) ) { // phpcs:ignore
 			$attachments[] = $file;
 		}
 		return $attachments;
