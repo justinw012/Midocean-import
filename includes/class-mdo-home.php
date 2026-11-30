@@ -310,7 +310,12 @@ class MDO_Home {
 				</ol>
 			</section>
 
-			<?php if ( $popular ) : ?>
+			<?php
+			if ( count( $popular ) >= 4 ) {
+				$popular = array_slice( $popular, 0, (int) floor( count( $popular ) / 4 ) * 4 ); // volle rijen van 4 (2 op mobiel)
+			}
+			if ( $popular ) :
+				?>
 			<section class="mdo-h-sec">
 				<div class="mdo-h-head"><h2>Populair</h2><a href="<?php echo esc_url( $shop_url ); ?>">Alle producten</a></div>
 				<ul class="products mdo-grid mdo-h-grid">
