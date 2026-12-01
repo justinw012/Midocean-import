@@ -259,3 +259,15 @@ input[type="text"]:not(#s),input[type="email"],input[type="tel"],input[type="pas
 .mdo-404-shop{margin:14px 0 0!important;text-align:center}
 .mdo-404-shop a{color:#6123E0!important;font-weight:700}
 .error-404 .no-results.not-found::after,.error-404 form.search-form::after{display:none!important}
+/* 0.21: kleur — zwart wordt paars, één stijl voor hoofdknoppen (zoals Afrekenen) */
+html body .button.alt,html body .mdo-next,html body .single_add_to_cart_button,html body .mdo-bar .button,html body .mdo-bar-btns .button.alt,html body .mdo-buy.button.alt,html body .mdo-pg-btn-main,html body .mdo-h-btn:not(.is-ghost){background:#6123E0!important;border-color:#6123E0!important;color:#fff!important;box-shadow:0 8px 20px rgba(97,35,224,.25)!important}
+html body .button.alt:hover,html body .mdo-next:hover,html body .single_add_to_cart_button:hover,html body .mdo-buy.button.alt:hover,html body .mdo-pg-btn-main:hover,html body .mdo-h-btn:not(.is-ghost):hover{background:#4E14C4!important;border-color:#4E14C4!important}
+html body .mdo-pg-btn:not(.mdo-pg-btn-main){border-color:#6123E0!important;color:#6123E0!important}
+html body .mdo-pg-btn:not(.mdo-pg-btn-main):hover{background:#F3EDFD!important}
+html body .mdo-pg-cta .mdo-pg-btn-main{background:#fff!important;border-color:#fff!important;color:#6123E0!important}
+html body .mdo-pg-cta .mdo-pg-btn:not(.mdo-pg-btn-main){border-color:#fff!important;color:#fff!important;background:transparent!important}
+html body .mdo-stage-tabs button.is-on,html body .mdo-tabs button.is-on,html body .mdo-btw a.is-on,html body .search-form .search-submit{background:#6123E0!important;border-color:#6123E0!important;color:#fff!important}
+html body .mdo-h-btn.is-ghost{box-shadow:inset 0 0 0 2px #6123E0!important;color:#6123E0!important}
+html body.mdo-footer-on #colophon,html body.mdo-footer-on .store-mart-lite-section-footer-wrap-main{background:#2A1260!important}
+/* kenmerk-pillen: alleen status (voorraad/wachttijd) houdt eigen kleur */
+html body .mdo-fact-print,html body .mdo-fact-date,html body .mdo-fact-col{background:#F3EDFD!important;color:#3E1A8F!important}
