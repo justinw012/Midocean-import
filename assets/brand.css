@@ -271,3 +271,5 @@ html body .mdo-h-btn.is-ghost{box-shadow:inset 0 0 0 2px #6123E0!important;color
 html body.mdo-footer-on #colophon,html body.mdo-footer-on .store-mart-lite-section-footer-wrap-main{background:#2A1260!important}
 /* kenmerk-pillen: alleen status (voorraad/wachttijd) houdt eigen kleur */
 html body .mdo-fact-print,html body .mdo-fact-date,html body .mdo-fact-col{background:#F3EDFD!important;color:#3E1A8F!important}
+/* 0.21.1: producttitel zoals de andere koppen */
+html body.single-product h1.product_title{font-family:Poppins,sans-serif!important;font-weight:700!important;color:#16181D!important;letter-spacing:-.02em!important;font-size:clamp(24px,2.4vw,32px)!important;line-height:1.2!important}
