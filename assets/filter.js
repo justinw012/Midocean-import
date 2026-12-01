@@ -149,10 +149,21 @@
     // Categorieën (alle niveaus onder deze pagina), met het aantal producten bij de huidige filters
     if (C.tree && C.tree.length) {
       list = subset(null);
-      h += grp('Categorie', '<ul class="mdo-tree">' + C.tree.filter(hasProducts).map(function (t) {
-        var n = list.filter(function (r) { return (r.cats || []).indexOf(t.id) >= 0; }).length;
-        return '<li class="mdo-tree-' + Math.min(t.d, 3) + (n ? '' : ' is-off') + '"><a href="' + esc(t.url) + '">' + esc(t.name) + '</a> <span class="mdo-n">' + n + '</span></li>';
-      }).join('') + '</ul>', C.tree.length <= 25);
+      var sub = {};
+      C.tree.slice().reverse().forEach(function (t) { sub[t.id] = (sub[t.id] || []).concat([t.id]); sub[t.p] = (sub[t.p] || []).concat(sub[t.id]); });
+      var inT = function (r, t) { return (r.cats || []).some(function (c) { return sub[t.id].indexOf(c) >= 0; }); };
+      var vis = C.tree.filter(function (t) { return rows.some(function (r) { return inT(r, t); }); }), root = C.tree[0].p;
+      var node = function (parent) {
+        return vis.filter(function (t) { return t.p === parent; }).map(function (t) {
+          var n = list.filter(function (r) { return inT(r, t); }).length;
+          var kids = node(t.id), open = !!treeOpen[t.id];
+          return '<li class="mdo-tree-' + Math.min(t.d, 3) + (n ? '' : ' is-off') + (kids ? ' has-kids' : '') + (open ? ' is-open' : '') + '"><div class="mdo-tree-row">' +
+            (kids ? '<button type="button" class="mdo-tree-tog" data-tree="' + t.id + '" aria-expanded="' + open + '" aria-label="' + esc(t.name) + ' openklappen"></button>' : '<span class="mdo-tree-sp"></span>') +
+            '<a href="' + esc(t.url) + '">' + esc(t.name) + '</a> <span class="mdo-n">' + n + '</span></div>' +
+            (kids ? '<ul>' + kids + '</ul>' : '') + '</li>';
+        }).join('');
+      };
+      h += grp('Categorie', '<ul class="mdo-tree">' + node(root) + '</ul>', true);
     }
     // Klaar vóór
     list = subset('ready');
@@ -309,6 +320,15 @@
       '</div><span class="mdo-f-qnote">Prijzen, voorraad en levertijd gelden voor ' + (st.q === tiers[tiers.length - 1] ? st.q.toLocaleString('nl-NL') + ' stuks of meer' : st.q.toLocaleString('nl-NL') + ' stuks') + ', incl. bedrukking in 1 kleur' + (C.taxLabel ? ', ' + esc(C.taxLabel) : '') + '.</span>' + (C.btw || '') + '</div>';
   }
   // Lege categorieën (zonder enig product, los van de filters) niet tonen.
+  var treeOpen = {};
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.mdo-tree-tog');
+    if (!b) return;
+    e.preventDefault();
+    var li = b.closest('li'), on = !li.classList.contains('is-open'), id = b.getAttribute('data-tree');
+    document.querySelectorAll('.mdo-tree-tog[data-tree="' + id + '"]').forEach(function (x) { x.closest('li').classList.toggle('is-open', on); x.setAttribute('aria-expanded', on); });
+    if (on) treeOpen[id] = 1; else delete treeOpen[id];
+  });
   function hasProducts(t) { return rows.some(function (r) { return (r.cats || []).indexOf(t.id) >= 0; }); }
   function subsHtml() {
     var subs = (C.subs || []).filter(hasProducts);

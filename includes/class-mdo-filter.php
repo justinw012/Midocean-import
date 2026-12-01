@@ -120,7 +120,7 @@ class MDO_Filter {
 		$out  = array();
 		$walk = function ( $parent, $depth ) use ( &$walk, &$out, $kids ) {
 			foreach ( $kids[ $parent ] ?? array() as $t ) {
-				$out[] = array( 'id' => $t->term_id, 'name' => html_entity_decode( $t->name ), 'url' => get_term_link( $t ), 'd' => $depth );
+				$out[] = array( 'id' => $t->term_id, 'name' => html_entity_decode( $t->name ), 'url' => get_term_link( $t ), 'd' => $depth, 'p' => (int) $t->parent );
 				$walk( (int) $t->term_id, $depth + 1 );
 			}
 		};
