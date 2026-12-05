@@ -326,3 +326,6 @@ html:has(body.mdo-configured),body.mdo-configured{overflow-x:clip!important;over
 .mdo-grow p{margin:0 0 10px;font-size:14px}
 .mdo-grow .mdo-row{gap:8px;flex-wrap:wrap}
 @keyframes mdoGrowIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+/* Productfoto's nooit uitrekken: altijd in verhouding, binnen het podium */
+.mdo-stage-main .mdo-gallery-main{display:flex;justify-content:center;align-items:center}
+.mdo-stage-main .mdo-gallery-main img{width:auto!important;height:auto!important;max-width:100%!important;max-height:min(560px,70vh)!important;object-fit:contain!important;aspect-ratio:auto!important;margin:0 auto;display:block}
