@@ -190,7 +190,7 @@ class MDO_Xmas {
 	}
 
 	/** Product-ID's of SKU's uit het veld "Toevoegen". */
-	private static function include_ids( $o ) {
+	public static function include_ids( $o ) {
 		$out = array();
 		foreach ( preg_split( '/[\s,;]+/', (string) $o['include'] ) as $v ) {
 			$v = trim( $v );

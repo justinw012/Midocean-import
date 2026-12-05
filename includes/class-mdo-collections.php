@@ -12,7 +12,7 @@ class MDO_Collections {
 	const SLUG = 'mdo-collections';
 
 	const PRESETS = array(
-		'baby' => array( 'name' => "Baby's", 'words' => "baby\nslabbetje\nslab\nromper\nrammelaar\nbijtring\nspeen\nkraam\nspuugdoek\nhydrofiel\nbadcape" ),
+		'baby' => array( 'name' => "Baby's", 'words' => "baby\nslabbetje\nslab\nromper\nrammelaar\nbijtring\nspeen\nknuffel\nkraam\nspuugdoek\nhydrofiel\nbadcape" ),
 	);
 
 	public static function init() {
@@ -44,7 +44,12 @@ class MDO_Collections {
 		$ids = MDO_Xmas::ids( $c );
 		// Kerstartikelen horen niet in een gewone collectie (kerstman-knuffel bij "baby"), tenzij aangevinkt.
 		if ( empty( $c['xmas_ok'] ) && 'kerst' !== $slug ) {
-			$ids = array_values( array_diff( $ids, MDO_Xmas::ids() ) );
+			// Losse artikelnummers die je zelf toevoegt, blijven er altijd in.
+			$keep = array_flip( MDO_Xmas::include_ids( $c ) );
+			$xmas = array_flip( MDO_Xmas::ids() );
+			$ids  = array_values( array_filter( $ids, function ( $id ) use ( $keep, $xmas ) {
+				return isset( $keep[ $id ] ) || ! isset( $xmas[ $id ] );
+			} ) );
 		}
 		return $ids;
 	}
@@ -181,7 +186,11 @@ class MDO_Collections {
 	private static function edit_page( $slug, $c ) {
 		$all  = MDO_Xmas::ids( array_merge( $c, array( 'exclude' => array() ) ) );
 		if ( empty( $c['xmas_ok'] ) ) {
-			$all = array_values( array_diff( $all, MDO_Xmas::ids() ) );
+			$keep = array_flip( MDO_Xmas::include_ids( $c ) );
+			$xmas = array_flip( MDO_Xmas::ids() );
+			$all  = array_values( array_filter( $all, function ( $id ) use ( $keep, $xmas ) {
+				return isset( $keep[ $id ] ) || ! isset( $xmas[ $id ] );
+			} ) );
 		}
 		$excl = array_map( 'intval', (array) $c['exclude'] );
 		$kids = MDO_Xmas::cat_kids();
@@ -206,7 +215,7 @@ class MDO_Collections {
 			<table class="form-table" role="presentation">
 				<tr><th>Naam</th><td><input type="text" name="name" value="<?php echo esc_attr( $c['name'] ); ?>" class="regular-text"></td></tr>
 				<tr><th>Kerstartikelen</th><td><label><input type="checkbox" name="xmas_ok" value="1" <?php checked( $c['xmas_ok'] ); ?>> Kerstartikelen mogen in deze collectie</label>
-					<p class="description">Standaard uit: wat in de kerstmodus valt (bijv. een kerstman-knuffel) komt niet in deze collectie.</p></td></tr>
+					<p class="description">Standaard uit: wat in de kerstmodus valt, komt niet in deze collectie. Eén kerstartikel wel? Zet het artikelnummer bij "Losse producten toevoegen", dat gaat altijd voor.</p></td></tr>
 				<?php MDO_Xmas::selection_rows( $o, $all, $excl, $kids, 'Woorden' ); ?>
 			</table>
 			<?php submit_button( 'Opslaan' ); ?>
