@@ -20,6 +20,7 @@ class MDO_Xmas {
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 62 );
 		add_action( 'admin_post_mdo_xmas', array( __CLASS__, 'save' ) );
+		add_action( 'admin_init', array( __CLASS__, 'preset_eoy' ) );
 		add_action( 'init', array( __CLASS__, 'preview_switch' ) );
 		add_action( 'save_post_product', array( __CLASS__, 'flush' ) );
 		add_action( 'pre_get_posts', array( __CLASS__, 'query' ), 20 );
@@ -34,6 +35,25 @@ class MDO_Xmas {
 		add_action( 'wp_footer', array( __CLASS__, 'banner' ), 5 );
 	}
 
+	/** Eenmalig: de kerstartikelen uit Midocean's End of Year-catalogus 2026 ("A Seasonal Touch") toevoegen. */
+	public static function preset_eoy() {
+		if ( get_option( 'mdo_xmas_eoy26' ) || ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+		update_option( 'mdo_xmas_eoy26', 1, false );
+		$codes = trim( (string) @file_get_contents( MDO_DIR . 'includes/xmas-eoy-2026.txt' ) ); // phpcs:ignore
+		if ( '' === $codes ) {
+			return;
+		}
+		$before = MDO_Sync::extra_codes();
+		$o      = self::opt();
+		$have   = preg_split( '/[\s,;]+/', trim( (string) $o['include'] ) );
+		$o['include'] = trim( implode( ' ', array_unique( array_filter( array_merge( $have, preg_split( '/\s+/', $codes ) ) ) ) ) );
+		update_option( self::OPT, $o, true );
+		self::flush();
+		MDO_Sync::extra_changed( $before, MDO_Sync::extra_codes() );
+	}
+
 	public static function opt() {
 		$o = get_option( self::OPT, array() );
 		return wp_parse_args( is_array( $o ) ? $o : array(), array(
@@ -44,6 +64,7 @@ class MDO_Xmas {
 			'include' => '',
 			'exclude' => array(),
 			'banner'  => 'Kerst bij PromoFun: je ziet nu alleen onze kerstartikelen',
+			'hide_off' => 1,
 		) );
 	}
 
@@ -219,7 +240,11 @@ class MDO_Xmas {
 
 	/** Productlijsten op de voorkant: alleen kerstartikelen. Losse productpagina's blijven bereikbaar. */
 	public static function query( $q ) {
-		if ( self::$busy || $q->is_singular() || ! self::active() ) {
+		if ( self::$busy || $q->is_singular() || ! did_action( 'init' ) ) {
+			return;
+		}
+		if ( ! self::active() ) {
+			self::hide_when_off( $q );
 			return;
 		}
 		$pt = $q->get( 'post_type' );
@@ -239,6 +264,38 @@ class MDO_Xmas {
 			$ids = array_values( array_intersect( $in, $ids ) );
 		}
 		$q->set( 'post__in', $ids ? $ids : array( 0 ) );
+	}
+
+	/** Kerstmodus uit: de losse kerstartikelen (artikelnummers) niet in de lijsten tonen. */
+	private static function hide_when_off( $q ) {
+		$o     = self::opt();
+		$front = ! is_admin() || ( wp_doing_ajax() && 'mdo_filter' === sanitize_key( wp_unslash( $_REQUEST['action'] ?? '' ) ) ); // phpcs:ignore
+		if ( empty( $o['hide_off'] ) || ! $front || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || '' === trim( (string) $o['include'] ) ) {
+			return;
+		}
+		$pt = $q->get( 'post_type' );
+		$is = 'product' === $pt || ( is_array( $pt ) && array( 'product' ) === array_values( $pt ) );
+		if ( ! $is && $q->is_main_query() && ( $q->is_post_type_archive( 'product' ) || $q->is_tax( get_object_taxonomies( 'product' ) ) ) ) {
+			$is = true;
+		}
+		if ( ! $is ) {
+			return;
+		}
+		static $hide = null;
+		if ( null === $hide ) {
+			self::$busy = true;
+			$key        = 'mdo_xmas_hide_' . md5( $o['include'] );
+			$hide       = get_transient( $key );
+			if ( ! is_array( $hide ) ) {
+				$hide = self::include_ids( $o );
+				set_transient( $key, $hide, 12 * HOUR_IN_SECONDS );
+				self::remember_key( $key );
+			}
+			self::$busy = false;
+		}
+		if ( $hide ) {
+			$q->set( 'post__not_in', array_values( array_unique( array_merge( array_map( 'intval', (array) $q->get( 'post__not_in' ) ), $hide ) ) ) );
+		}
 	}
 
 	/** Categorielijsten (menu, tegels): alleen categorieën met kerstartikelen, met dat aantal. */
@@ -343,8 +400,9 @@ class MDO_Xmas {
 			wp_die( 'Geen toegang' );
 		}
 		check_admin_referer( 'mdo_xmas' );
-		$in  = wp_unslash( $_POST ); // phpcs:ignore
-		$old = self::opt();
+		$in     = wp_unslash( $_POST ); // phpcs:ignore
+		$old    = self::opt();
+		$before = MDO_Sync::extra_codes();
 		$o   = array(
 			'on'      => empty( $in['on'] ) ? 0 : 1,
 			'words'   => sanitize_textarea_field( $in['words'] ?? '' ),
@@ -353,6 +411,7 @@ class MDO_Xmas {
 			'include' => sanitize_textarea_field( $in['include'] ?? '' ),
 			'exclude' => array_values( array_filter( array_map( 'absint', (array) ( $in['exclude'] ?? array() ) ) ) ),
 			'banner'  => sanitize_text_field( $in['banner'] ?? '' ),
+			'hide_off' => empty( $in['hide_off'] ) ? 0 : 1,
 		);
 		if ( ! empty( $in['quick'] ) ) { // alleen de aan/uit-knop
 			$o       = $old;
@@ -360,6 +419,7 @@ class MDO_Xmas {
 		}
 		update_option( self::OPT, $o, true );
 		self::flush();
+		MDO_Sync::extra_changed( $before, MDO_Sync::extra_codes() );
 		self::purge_page_cache();
 		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG . '&saved=1' ) );
 		exit;
@@ -411,6 +471,11 @@ class MDO_Xmas {
 					<tr>
 						<th>Tekst in de balk</th>
 						<td><input type="text" name="banner" value="<?php echo esc_attr( $o['banner'] ); ?>" class="large-text"><p class="description">Staat bovenaan elke pagina zolang de kerstmodus aan staat.</p></td>
+					</tr>
+					<tr>
+						<th>Buiten kerst</th>
+						<td><label><input type="checkbox" name="hide_off" value="1" <?php checked( $o['hide_off'] ); ?>> Losse kerstartikelen (artikelnummers hieronder) verbergen als de kerstmodus uit staat</label>
+						<p class="description">Dan staan kersttruien en kerstballen niet het hele jaar in de winkel. Een directe link naar het product blijft werken.</p></td>
 					</tr>
 					<?php self::selection_rows( $o, $all, $excl, $kids ); ?>
 				</table>

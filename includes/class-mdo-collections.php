@@ -81,8 +81,9 @@ class MDO_Collections {
 			wp_die( 'Geen toegang' );
 		}
 		check_admin_referer( 'mdo_collection' );
-		$in   = wp_unslash( $_POST ); // phpcs:ignore
-		$all  = self::all();
+		$in     = wp_unslash( $_POST ); // phpcs:ignore
+		$all    = self::all();
+		$before = MDO_Sync::extra_codes();
 		$slug = sanitize_title( $in['slug'] ?? '' );
 		if ( ! empty( $in['delete'] ) && $slug ) {
 			unset( $all[ $slug ] );
@@ -110,6 +111,7 @@ class MDO_Collections {
 		);
 		update_option( self::OPT, $all, false );
 		MDO_Xmas::flush();
+		MDO_Sync::extra_changed( $before, MDO_Sync::extra_codes() );
 		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG . '&edit=' . $slug . '&saved=1' ) );
 		exit;
 	}

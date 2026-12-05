@@ -102,6 +102,36 @@ class MDO_Sync {
 		return false;
 	}
 
+	/** Losse artikelnummers die altijd mee moeten (kerstmodus en collecties), ongeacht de categorie. */
+	public static function extra_codes() {
+		$txt = array();
+		if ( class_exists( 'MDO_Xmas' ) ) {
+			$txt[] = (string) MDO_Xmas::opt()['include'];
+		}
+		if ( class_exists( 'MDO_Collections' ) ) {
+			foreach ( MDO_Collections::all() as $c ) {
+				$txt[] = (string) ( $c['include'] ?? '' );
+			}
+		}
+		$out = array();
+		foreach ( preg_split( '/[\s,;]+/', implode( ' ', $txt ) ) as $t ) {
+			$t = strtoupper( trim( $t ) );
+			if ( '' !== $t && ! ctype_digit( $t ) ) {
+				$out[ $t ] = 1;
+			}
+		}
+		return $out;
+	}
+
+	/** Zijn er losse artikelnummers bijgekomen? Dan meteen een synchronisatie inplannen. */
+	public static function extra_changed( $before, $after ) {
+		$new = array_diff_key( $after, $before );
+		if ( $new && function_exists( 'as_enqueue_async_action' ) && MDO_Settings::get( 'api_key' ) ) {
+			as_enqueue_async_action( 'mdo_daily_sync', array(), self::GROUP );
+			MDO_Log::info( count( $new ) . ' losse artikelnummers toegevoegd; synchronisatie ingepland.' );
+		}
+	}
+
 	private static function selected( $path ) {
 		foreach ( (array) MDO_Settings::get( 'categories' ) as $cat ) {
 			if ( $path === $cat || 0 === strpos( $path, $cat . ' > ' ) ) {
@@ -143,8 +173,9 @@ class MDO_Sync {
 				break;
 
 			case 'scan_products':
-				$mode = $s['mode'];
-				$r    = MDO_Json_Stream::each( $dir . 'products.json', $s['offset'], $deadline, function ( $raw ) use ( &$s, $mode, $dir ) {
+				$mode  = $s['mode'];
+				$extra = self::extra_codes();
+				$r     = MDO_Json_Stream::each( $dir . 'products.json', $s['offset'], $deadline, function ( $raw ) use ( &$s, $mode, $dir, $extra ) {
 					$p = MDO_Normalize::product( $raw );
 					if ( ! $p['master_code'] || ! $p['variants'] ) {
 						return;
@@ -154,7 +185,7 @@ class MDO_Sync {
 						$s['cats'][ $path ] = isset( $s['cats'][ $path ] ) ? $s['cats'][ $path ] + 1 : 1;
 						return;
 					}
-					if ( ! self::selected( $path ) ) {
+					if ( ! self::selected( $path ) && ! isset( $extra[ strtoupper( $p['master_code'] ) ] ) ) {
 						return;
 					}
 					file_put_contents( $dir . 'products/' . sanitize_file_name( $p['master_code'] ) . '.json', wp_json_encode( $p ) );
