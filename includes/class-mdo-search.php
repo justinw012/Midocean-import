@@ -18,6 +18,15 @@ class MDO_Search {
 	const TECH_LABEL = array( 'eng' => 'gravure', 'fc' => 'full colour', 'scr' => 'zeef-/tampondruk', 'emb' => 'borduren', 'wrap' => 'rondom bedrukt' );
 
 	public static function init() {
+		// Zoeken zonder post_type (bijv. het zoekveld in het mobiele menu van het thema) gaf de
+		// blogweergave van het thema. Altijd naar de productzoekpagina.
+		add_action( 'template_redirect', function () {
+			if ( is_admin() || ! is_search() || isset( $_GET['post_type'] ) || ! function_exists( 'wc_get_page_permalink' ) ) { // phpcs:ignore
+				return;
+			}
+			wp_safe_redirect( add_query_arg( array( 's' => get_search_query( false ), 'post_type' => 'product' ), home_url( '/' ) ), 302 );
+			exit;
+		}, 1 );
 		if ( is_admin() ) {
 			return;
 		}

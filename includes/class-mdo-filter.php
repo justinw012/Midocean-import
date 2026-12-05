@@ -488,24 +488,39 @@ class MDO_Filter {
 		}
 		$score = array();
 		foreach ( $ids as $pos => $id ) {
-			$words = preg_split( '/[^a-z0-9]+/', $norm( $titles[ $id ] ?? '' ) );
+			// "Glazen drinkfles in tasje – UTAH": naam vóór het streepje, modelcode erna;
+			// het hoofdwoord staat vóór "in/met/voor/op".
+			$title = html_entity_decode( (string) ( $titles[ $id ] ?? '' ) );
+			$parts = preg_split( '/\s+[–—-]\s+/u', $title );
+			$code  = count( $parts ) > 1 ? $norm( array_pop( $parts ) ) : '';
+			$name  = $norm( implode( ' ', $parts ) );
+			$head  = preg_split( '/\s(in|met|voor|op|zonder|en)\s/', $name )[0];
 			$sum   = 0;
 			foreach ( $terms as $t ) {
 				$best = 0;
-				foreach ( $words as $w ) {
-					if ( '' === $w ) {
-						continue;
+				foreach ( array( array( $head, 1 ), array( $name, 0 ) ) as $zone ) {
+					foreach ( preg_split( '/[^a-z0-9]+/', $zone[0] ) as $w ) {
+						if ( '' === $w ) {
+							continue;
+						}
+						$rest = 0 === strpos( $w, $t ) ? substr( $w, strlen( $t ) ) : null;
+						if ( $w === $t || in_array( $rest, array( 'en', 's', 'sen', 'nen', 'ten', 'pen', 'len', 'ken', 'men', 'ren', 'gen', 'ssen' ), true ) ) {
+							$v = 6; // het woord zelf of het meervoud (tas, tassen)
+						} elseif ( preg_match( '/.' . preg_quote( $t, '/' ) . '(|en|s|sen|nen|ten|pen|len|ken|men|ren|gen|ssen)$/', $w ) ) {
+							$v = 5; // samenstelling: draagtas, boodschappentas
+						} elseif ( null !== $rest ) {
+							$v = 3; // begint ermee: tasje, tassenhaak
+						} elseif ( false !== strpos( $w, $t ) ) {
+							$v = 1;
+						} else {
+							continue;
+						}
+						$best = max( $best, $v + $zone[1] );
 					}
+				}
+				foreach ( preg_split( '/[^a-z0-9]+/', $code ) as $w ) {
 					if ( $w === $t ) {
-						$best = 4;
-						break;
-					}
-					if ( 0 === strpos( $w, $t ) ) {
-						$best = max( $best, 3 );
-					} elseif ( strlen( $w ) > strlen( $t ) && substr( $w, -strlen( $t ) ) === $t ) {
-						$best = max( $best, 2 );
-					} elseif ( false !== strpos( $w, $t ) ) {
-						$best = max( $best, 1 );
+						$best = max( $best, 4 ); // modelcode precies (bijv. zoeken op "praga")
 					}
 				}
 				$sum += $best;
