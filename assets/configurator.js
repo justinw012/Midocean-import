@@ -132,7 +132,7 @@
     urls.forEach(function (u) {
       if (!u || imgSize[u]) return;
       var im = new Image();
-      im.onload = function () { if (!imgSize[u] && im.naturalWidth) imgSize[u] = [im.naturalWidth, im.naturalHeight]; };
+      im.onload = function () { if (!imgSize[u] && im.naturalWidth) { imgSize[u] = [im.naturalWidth, im.naturalHeight]; if (document.querySelector('img[data-measure="' + (window.CSS && CSS.escape ? CSS.escape(u) : u) + '"]')) soft(); } };
       im.src = u;
     });
   }
@@ -1017,6 +1017,7 @@
     gal.innerHTML = stageHtml();
     drawWrap();
     preloadFaces();
+    measure(); // nieuwe foto (bijv. andere kleur): maat opmeten zodra hij geladen is, dan het ontwerp erop zetten
   }
   if (gal) {
     gal.classList.add('mdo-stage');
