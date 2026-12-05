@@ -315,7 +315,9 @@ class MDO_Filter {
 		}
 
 		// Goedkoopste bedrukking in 1 kleur per aantal, over alle posities en technieken.
+		MDO_Printdata::set_context( MDO_Printdata::product_context( $product ) );
 		$faces = ( is_array( $print ) && ! empty( $print['positions'] ) ) ? MDO_Printdata::faces( $print['positions'] ) : array();
+		MDO_Printdata::set_context( '' );
 		$techs = $faces ? MDO_Frontend::techniques_for( $faces ) : array();
 		$pp    = get_option( 'mdo_printprices', array() );
 		$manip = ( ! empty( $print['manipulation'] ) && isset( $pp['manipulations'][ $print['manipulation'] ] ) ) ? (float) $pp['manipulations'][ $print['manipulation'] ] * (float) $s['margin_print'] : 0.0;

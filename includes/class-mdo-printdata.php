@@ -426,7 +426,7 @@ class MDO_Printdata {
 		'PLATE' => array( 'plaatje', 'bord' ),
 		'FAN' => array( 'waaier', 'ventilator' ),
 		'STAND' => array( 'standaard', 'voet' ),
-		'CASE' => array( 'hoes', 'etui', 'koffer' ),
+		'CASE' => array( 'hoes', 'etui', 'doos', 'behuizing', 'koffer' ),
 		'HEAD' => array( 'kop', 'hoofd' ),
 		'BOARD' => array( 'plank', 'bord', 'snijplank' ),
 		'PATCH' => array( 'embleem', 'badge', 'patch' ),
@@ -468,7 +468,7 @@ class MDO_Printdata {
 		'PLATE' => 'Plaatje; kan ook: bord (servies).',
 		'FAN' => 'Waaier; kan ook: ventilator.',
 		'STAND' => 'Standaard; kan ook: voet.',
-		'CASE' => 'Hoes; kan ook: etui of koffer.',
+		'CASE' => 'Hangt af van het product: doos bij spellen (poker), etui bij pennen, hoes bij telefoon/laptop/bril, behuizing bij speakers en powerbanks; anders hoes. Jouw keuze hier geldt voor alle producten.',
 		'HEAD' => 'Kop; kan ook: hoofd.',
 		'BOARD' => 'Plank; kan ook: bord (bijv. snijplank).',
 		'PATCH' => 'Embleem; kan ook: badge of patch.',
@@ -545,6 +545,37 @@ class MDO_Printdata {
 	}
 
 	/** Vertaling van één woord: eigen woordenlijst eerst, dan de ingebouwde. Null = onbekend. */
+	/**
+	 * Woorden waarvan de vertaling afhangt van het product. Eerste regel die past op
+	 * productnaam + categorie wint; anders de gewone vertaling. Een eigen woordvertaling gaat altijd voor.
+	 */
+	private static $context_words = array(
+		'CASE' => array(
+			array( '/poker|spel|game|dobbel|domino|kaartspel|schaak|backgammon|puzzel/u', 'doos' ),
+			array( '/pen\b|pennen|potlood|schrijf|etui|make-?up|toilet|cosmetic/u', 'etui' ),
+			array( '/telefoon|phone|smartphone|laptop|tablet|ipad|bril|glasses|koptelefoon|headphone|oortjes|earbud|airpod/u', 'hoes' ),
+			array( '/speaker|luidspreker|powerbank|lader|charger|radio|klok|lamp/u', 'behuizing' ),
+		),
+		'BOX' => array(
+			array( '/blik|tin\b/u', 'blik' ),
+		),
+	);
+	private static $context = '';
+
+	/** Productcontext (naam + categorieën) voor woorden die per product anders vertaald worden. */
+	public static function set_context( $text ) {
+		self::$context = mb_strtolower( html_entity_decode( (string) $text ) );
+	}
+
+	/** Context van een WooCommerce-product: naam en categorienamen. */
+	public static function product_context( $product ) {
+		if ( ! $product ) {
+			return '';
+		}
+		$cats = get_the_terms( $product->get_id(), 'product_cat' );
+		return $product->get_name() . ' ' . ( is_array( $cats ) ? implode( ' ', wp_list_pluck( $cats, 'name' ) ) : '' );
+	}
+
 	/** Woorden met meerdere betekenissen: [ WOORD => [ opties ] ]. */
 	public static function choice_words() {
 		$out = array();
@@ -593,6 +624,13 @@ class MDO_Printdata {
 		$own = self::own_words();
 		if ( isset( $own[ $t ] ) ) {
 			return '-' === $own[ $t ] ? '' : $own[ $t ];
+		}
+		if ( '' !== self::$context && isset( self::$context_words[ $t ] ) ) {
+			foreach ( self::$context_words[ $t ] as $rule ) {
+				if ( preg_match( $rule[0], self::$context ) ) {
+					return $rule[1];
+				}
+			}
 		}
 		if ( 'L' === $t || 'R' === $t ) {
 			return 'L' === $t ? 'links' : 'rechts'; // L/R = links/rechts

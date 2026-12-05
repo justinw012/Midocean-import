@@ -132,7 +132,9 @@ class MDO_Frontend {
 	public static function config( $product ) {
 		$s      = MDO_Settings::all();
 		$print  = $product->get_meta( MDO_Printdata::META );
+		MDO_Printdata::set_context( MDO_Printdata::product_context( $product ) );
 		$faces  = MDO_Printdata::faces( $print['positions'] );
+		MDO_Printdata::set_context( '' );
 		$pp     = get_option( 'mdo_printprices', array() );
 		$manip  = ( $print['manipulation'] && isset( $pp['manipulations'][ $print['manipulation'] ] ) ) ? $pp['manipulations'][ $print['manipulation'] ] : 0;
 		$colors = array();
