@@ -1290,7 +1290,19 @@
       return finish(t);
     }
     var own = !!fs.logo, src = own ? fs.logo.preview : demoSrc;
-    if (own && !src) return done(null); // bijv. PDF zonder voorbeeld
+    if ((own && !src) || (!own && !myLogo)) {
+      // Bijv. PDF/AI/EPS, of nog geen logo (later aanleveren): geen voorbeeld in de browser. Toon dan een stippelvlak met de bestandsnaam,
+      // zodat de winkelwagen wel laat zien waar het logo komt.
+      t.width = Math.max(1, Math.round(cw)); t.height = Math.max(1, Math.round(ch));
+      tx.setLineDash([Math.max(4, cw / 30), Math.max(3, cw / 45)]);
+      tx.lineWidth = Math.max(2, cw / 120);
+      tx.strokeStyle = isDark() ? 'rgba(255,255,255,.9)' : 'rgba(97,35,224,.9)';
+      tx.strokeRect(tx.lineWidth, tx.lineWidth, t.width - 2 * tx.lineWidth, t.height - 2 * tx.lineWidth);
+      var label = 'Jouw logo', fsz = Math.max(10, Math.min(t.height * 0.32, t.width / (label.length * 0.62)));
+      tx.font = '700 ' + fsz + 'px Poppins, sans-serif'; tx.textAlign = 'center'; tx.textBaseline = 'middle';
+      tx.fillStyle = tx.strokeStyle; tx.fillText(label, t.width / 2, t.height / 2);
+      return finish(t);
+    }
     if (!src) src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(demoLogo(isDark(), effect).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="440" height="220" '));
     var im = new Image();
     im.onload = function () {
