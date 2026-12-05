@@ -62,7 +62,9 @@ class MDO_Xmas {
 		}
 		$o            = self::opt();
 		$preview      = ! empty( $_COOKIE[ self::PREVIEW ] ) && current_user_can( 'manage_woocommerce' );
-		self::$active = ( ! empty( $o['on'] ) || $preview ) && (bool) self::ids();
+		// Voorbeeld werkt altijd (ook zonder gevonden artikelen: dan alleen het uiterlijk);
+		// voor bezoekers alleen als er kerstartikelen zijn.
+		self::$active = $preview || ( ! empty( $o['on'] ) && (bool) self::ids() );
 		return self::$active;
 	}
 
@@ -171,7 +173,7 @@ class MDO_Xmas {
 
 	/** Alleen de kerstartikelen uit een lijst, in dezelfde volgorde (lijst ongewijzigd als de modus uit staat). */
 	public static function keep( array $ids ) {
-		if ( ! self::active() ) {
+		if ( ! self::active() || ! self::ids() ) {
 			return $ids;
 		}
 		$set = array_flip( self::ids() );
@@ -229,6 +231,9 @@ class MDO_Xmas {
 			return;
 		}
 		$ids = self::ids();
+		if ( ! $ids ) {
+			return; // niets gevonden: niet de hele winkel leeg maken
+		}
 		$in  = array_filter( array_map( 'intval', (array) $q->get( 'post__in' ) ) );
 		if ( $in ) {
 			$ids = array_values( array_intersect( $in, $ids ) );
@@ -239,6 +244,9 @@ class MDO_Xmas {
 	/** Categorielijsten (menu, tegels): alleen categorieën met kerstartikelen, met dat aantal. */
 	public static function terms( $terms, $taxonomies, $args ) {
 		if ( self::$busy || ! in_array( 'product_cat', (array) $taxonomies, true ) || empty( $args['hide_empty'] ) || ! is_array( $terms ) || ! self::active() ) {
+			return $terms;
+		}
+		if ( ! self::ids() ) {
 			return $terms;
 		}
 		$cnt = self::counts();
@@ -391,7 +399,7 @@ class MDO_Xmas {
 				<span class="description">Het voorbeeld zie alleen jij (als beheerder). Stoppen kan via de balk bovenaan de site.</span>
 			</form>
 			<?php if ( 0 === $shown ) : ?>
-				<div class="notice notice-warning inline"><p>Er zijn nog geen kerstartikelen gevonden. Pas hieronder de woorden of categorieën aan. Zonder kerstartikelen blijft de winkel gewoon zoals hij is.</p></div>
+				<div class="notice notice-warning inline"><p>Er zijn nog geen kerstartikelen gevonden. Probeer "Ook in de omschrijving zoeken", vink een categorie aan of voeg artikelnummers toe. Aanzetten kan pas als er kerstartikelen zijn; het voorbeeld laat zolang alleen het kerstuiterlijk zien met alle producten.</p></div>
 			<?php endif; ?>
 
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
