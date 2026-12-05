@@ -392,6 +392,7 @@ class MDO_Filter {
 			'ld'   => $ld,
 			't'    => $t,
 			'mat'  => $mat,
+			'ml'   => MDO_Frontend::capacity( $product ),
 			'rec'  => preg_match( '/recycl|gerecycl|rpet|\bgrs\b/i', $row['n'] . ' ' . $mat . ' ' . $product->get_short_description() ) ? 1 : 0,
 			'gen'  => (string) ( $spec['gender'] ?? '' ),
 			'slv'  => (string) ( $spec['sleeve'] ?? '' ),

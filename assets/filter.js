@@ -11,19 +11,21 @@
   var GROUPS = C.groups || {};
   var TECH = [['fc', 'Full colour (foto, verloop)'], ['eng', 'Gravure (laser)'], ['scr', 'Zeefdruk / tampondruk'], ['emb', 'Borduren'], ['wrap', 'Rondom bedrukken (360°)']];
   var READY = [5, 10, 15, 20];
+  var CAP = [['a', 'Tot 300 ml', 0, 299], ['b', '300 – 500 ml', 300, 500], ['c', '500 – 750 ml', 501, 750], ['d', '750 ml – 1 liter', 751, 1000], ['e', '1 – 5 liter', 1001, 5000], ['f', 'Meer dan 5 liter', 5001, 1e9]];
+  function capKey(ml) { for (var i = 0; i < CAP.length; i++) if (ml >= CAP[i][2] && ml <= CAP[i][3]) return CAP[i][0]; return ''; }
   var MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'], DAYS = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
   var PAGE = 24;
   var rows = [], loading = true, total = 0;
 
   // ---------- staat (ook in de adresbalk, zodat een gefilterde pagina te delen is) ----------
-  var st = { q: 250, g: {}, t: {}, max: null, ready: 0, date: '', stock: false, mat: {}, rec: false, sz: {}, gen: {}, nw: false, last: false, text: '', sort: 'rec', shown: PAGE };
+  var st = { q: 250, g: {}, t: {}, max: null, ready: 0, date: '', stock: false, mat: {}, ml: {}, rec: false, sz: {}, gen: {}, nw: false, last: false, text: '', sort: 'rec', shown: PAGE };
   (function readUrl() {
     var p = new URLSearchParams(location.search), q;
     try { q = parseInt(sessionStorage.getItem('mdo_qty'), 10); localStorage.removeItem('mdo_qty'); } catch (e) { q = 0; }
     if (parseInt(p.get('aantal'), 10)) q = parseInt(p.get('aantal'), 10);
     if (tiers.indexOf(q) >= 0) st.q = q;
     function set(key, obj) { (p.get(key) || '').split(',').forEach(function (v) { if (v) obj[v] = 1; }); }
-    set('kleur', st.g); set('druk', st.t); set('materiaal', st.mat); set('maat', st.sz); set('pasvorm', st.gen);
+    set('kleur', st.g); set('druk', st.t); set('materiaal', st.mat); set('maat', st.sz); set('pasvorm', st.gen); set('inhoud', st.ml);
     st.max = parseFloat(p.get('max')) || null;
     st.ready = parseInt(p.get('klaar'), 10) || 0;
     st.date = /^\d{4}-\d{2}-\d{2}$/.test(p.get('datum') || '') ? p.get('datum') : '';
@@ -36,11 +38,11 @@
   })();
   function writeUrl() {
     var p = new URLSearchParams(location.search);
-    ['aantal', 'kleur', 'druk', 'materiaal', 'maat', 'pasvorm', 'max', 'klaar', 'datum', 'voorraad', 'gerecycled', 'nieuw', 'op', 'zoek', 'sorteer', 'paged'].forEach(function (k) { p.delete(k); });
+    ['aantal', 'kleur', 'druk', 'materiaal', 'inhoud', 'maat', 'pasvorm', 'max', 'klaar', 'datum', 'voorraad', 'gerecycled', 'nieuw', 'op', 'zoek', 'sorteer', 'paged'].forEach(function (k) { p.delete(k); });
     function put(k, v) { if (v) p.set(k, v); }
     put('aantal', st.q !== 250 ? st.q : '');
     put('kleur', Object.keys(st.g).join(',')); put('druk', Object.keys(st.t).join(','));
-    put('materiaal', Object.keys(st.mat).join(',')); put('maat', Object.keys(st.sz).join(',')); put('pasvorm', Object.keys(st.gen).join(','));
+    put('materiaal', Object.keys(st.mat).join(',')); put('maat', Object.keys(st.sz).join(',')); put('pasvorm', Object.keys(st.gen).join(',')); put('inhoud', Object.keys(st.ml).join(','));
     put('max', st.max ? st.max.toFixed(2) : ''); put('klaar', st.ready || ''); put('datum', st.date);
     put('voorraad', st.stock ? '1' : ''); put('gerecycled', st.rec ? '1' : ''); put('nieuw', st.nw ? '1' : ''); put('op', st.last ? '1' : '');
     put('zoek', st.text); put('sorteer', st.sort !== 'rec' ? st.sort : '');
@@ -117,6 +119,7 @@
     },
     stock: function (r) { return !st.stock || calc(r).now; },
     mat: function (r) { return !count(st.mat) || !!st.mat[matLabel(r.mat)]; },
+    ml: function (r) { return !count(st.ml) || (r.ml > 0 && !!st.ml[capKey(r.ml)]); },
     rec: function (r) { return !st.rec || !!r.rec; },
     sz: function (r) { return !count(st.sz) || (r.sz || []).some(function (s) { return st.sz[s]; }); },
     gen: function (r) { return !count(st.gen) || !!st.gen[r.gen]; },
@@ -212,6 +215,11 @@
       var gl = { MEN: 'Heren', WOMEN: 'Dames', LADIES: 'Dames', UNISEX: 'Unisex', KIDS: 'Kinderen', CHILDREN: 'Kinderen', BABY: "Baby's" };
       h += grp('Pasvorm', Object.keys(gens).sort().map(function (g) { return check('gen', g, esc(gl[String(g).toUpperCase()] || g), !!st.gen[g], gens[g]); }).join(''));
     }
+    // Inhoud (uit naam/omschrijving)
+    list = subset('ml');
+    var caps = {};
+    list.forEach(function (r) { var k = r.ml ? capKey(r.ml) : ''; if (k) caps[k] = (caps[k] || 0) + 1; });
+    if (Object.keys(caps).length > 1 || count(st.ml)) h += grp('Inhoud', CAP.filter(function (c) { return caps[c[0]] || st.ml[c[0]]; }).map(function (c) { return check('ml', c[0], esc(c[1]), !!st.ml[c[0]], caps[c[0]] || 0); }).join(''));
     // Materiaal
     list = subset('mat');
     var mats = {};
@@ -242,6 +250,7 @@
     Object.keys(st.sz).forEach(function (k) { a.push(['sz', k, 'Maat ' + k]); });
     Object.keys(st.gen).forEach(function (k) { a.push(['gen', k, k]); });
     Object.keys(st.mat).forEach(function (k) { a.push(['mat', k, k]); });
+    CAP.forEach(function (c) { if (st.ml[c[0]]) a.push(['ml', c[0], c[1]]); });
     if (st.rec) a.push(['rec', 1, 'Gerecycled']);
     if (st.nw) a.push(['nw', 1, 'Nieuw']);
     if (st.last) a.push(['last', 1, 'Op = op']);
@@ -362,7 +371,7 @@
   function update() { st.shown = PAGE; render(); }
 
   function unset(k, v) {
-    if (k === 'g' || k === 't' || k === 'sz' || k === 'gen' || k === 'mat') delete st[k][v];
+    if (k === 'g' || k === 't' || k === 'sz' || k === 'gen' || k === 'mat' || k === 'ml') delete st[k][v];
     else if (k === 'ready') st.ready = 0;
     else if (k === 'date') st.date = '';
     else if (k === 'max') st.max = null;
@@ -380,7 +389,7 @@
     if (a === 'g' || a === 't' || a === 'sz') { toggle(st[a], v); update(); return; }
     if (a === 'ready') { st.ready = st.ready === +v ? 0 : +v; st.date = ''; update(); return; }
     if (a === 'more') { st.shown += PAGE * 2; render('main'); return; }
-    if (a === 'clear') { st.g = {}; st.t = {}; st.sz = {}; st.gen = {}; st.mat = {}; st.max = null; st.ready = 0; st.date = ''; st.stock = st.rec = st.nw = st.last = false; st.text = ''; update(); return; }
+    if (a === 'clear') { st.g = {}; st.t = {}; st.sz = {}; st.gen = {}; st.mat = {}; st.ml = {}; st.max = null; st.ready = 0; st.date = ''; st.stock = st.rec = st.nw = st.last = false; st.text = ''; update(); return; }
     if (a.indexOf('un-') === 0) { unset(a.slice(3), v); update(); return; }
     if (a === 'open') { root.classList.add('is-open'); document.documentElement.classList.add('mdo-f-lock'); var x = root.querySelector('.mdo-f-x'); if (x) x.focus(); return; }
     if (a === 'close') { root.classList.remove('is-open'); document.documentElement.classList.remove('mdo-f-lock'); var o = root.querySelector('.mdo-f-open'); if (o && window.matchMedia('(max-width: 900px)').matches) o.focus(); return; }
@@ -388,7 +397,7 @@
   root.addEventListener('change', function (e) {
     var t = e.target, a = t.getAttribute('data-act'), v = t.getAttribute('data-v');
     if (!a) return;
-    if (a === 't' || a === 'mat' || a === 'gen') { toggle(st[a], v); update(); }
+    if (a === 't' || a === 'mat' || a === 'gen' || a === 'ml') { toggle(st[a], v); update(); }
     else if (a === 'stock' || a === 'rec' || a === 'nw' || a === 'last') { st[a] = t.checked; update(); }
     else if (a === 'date') { st.date = t.value; if (st.date) st.ready = 0; update(); }
     else if (a === 'sort') { st.sort = t.value; render('main'); }

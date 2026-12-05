@@ -307,6 +307,10 @@ class MDO_Frontend {
 		if ( ! empty( $s['material'] ) ) {
 			$rows['Materiaal'] = $s['material'];
 		}
+		$ml = self::capacity( $product );
+		if ( $ml ) {
+			$rows['Inhoud'] = self::capacity_label( $ml );
+		}
 		if ( ! empty( $s['dimensions'] ) ) {
 			$rows['Afmetingen'] = $s['dimensions'];
 		}
@@ -557,6 +561,40 @@ class MDO_Frontend {
 	 * Diameter van een rond product in mm, voor de kromming van rondom-opdrukken.
 	 * Uit de afmetingen van Midocean ("Ø8X25 CM"), anders uit lengte = breedte.
 	 */
+	/**
+	 * Inhoud in ml, uit de productnaam of anders de omschrijving ("Glazen drinkfles 470 ml", "Koeltas 10 L").
+	 * Midocean levert geen apart veld voor de inhoud. 0 = onbekend.
+	 */
+	public static function capacity( $product ) {
+		static $memo = array();
+		$id = $product->get_id();
+		if ( isset( $memo[ $id ] ) ) {
+			return $memo[ $id ];
+		}
+		$ml = 0;
+		foreach ( array( $product->get_name(), $product->get_short_description(), $product->get_description() ) as $txt ) {
+			$txt = html_entity_decode( wp_strip_all_tags( (string) $txt ) );
+			if ( preg_match( '/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(ml|cl|ltr|liter|litre|l)(?![a-z])/i', $txt, $m ) ) {
+				$n    = (float) str_replace( ',', '.', $m[1] );
+				$unit = strtolower( $m[2] );
+				$v    = 'ml' === $unit ? $n : ( 'cl' === $unit ? $n * 10 : $n * 1000 );
+				if ( $v >= 20 && $v <= 100000 ) {
+					$ml = (int) round( $v );
+					break;
+				}
+			}
+		}
+		return $memo[ $id ] = $ml;
+	}
+
+	public static function capacity_label( $ml ) {
+		if ( $ml < 1000 ) {
+			return $ml . ' ml';
+		}
+		$l = $ml / 1000;
+		return str_replace( '.', ',', rtrim( rtrim( number_format( $l, 2, '.', '' ), '0' ), '.' ) ) . ' liter';
+	}
+
 	public static function diameter( $product ) {
 		$own = (float) $product->get_meta( '_mdo_diameter' );
 		if ( $own > 0 ) {
