@@ -37,9 +37,9 @@ class MDO_Home {
 	/** Welke producten tonen we als "Populair"? Eigen keuze → meest bekeken (Koko) → meest verkocht → nieuwste. */
 	private static function popular_ids( $n = 8 ) {
 		$own = array_filter( array_map( 'absint', preg_split( '/[\s,;]+/', (string) MDO_Settings::get( 'home_products' ) ) ) );
-		$ids = $own;
+		$ids = MDO_Xmas::keep( $own );
 		if ( count( $ids ) < $n && class_exists( 'MDO_Stats' ) && MDO_Stats::koko_active() ) {
-			$ids = array_merge( $ids, MDO_Stats::top_products( $n * 2 ) );
+			$ids = array_merge( $ids, MDO_Xmas::keep( MDO_Stats::top_products( $n * 2 ) ) );
 		}
 		if ( count( $ids ) < $n ) {
 			$ids = array_merge( $ids, wc_get_products( array( 'status' => 'publish', 'visibility' => 'catalog', 'limit' => $n * 2, 'orderby' => 'popularity', 'return' => 'ids' ) ) );
@@ -149,7 +149,7 @@ class MDO_Home {
 		if ( ! MDO_Shop::logo_url() ) {
 			return array();
 		}
-		$want = array_filter( array_map( 'absint', preg_split( '/[\s,;]+/', (string) MDO_Settings::get( 'home_hero' ) ) ) );
+		$want = MDO_Xmas::keep( array_filter( array_map( 'absint', preg_split( '/[\s,;]+/', (string) MDO_Settings::get( 'home_hero' ) ) ) ) );
 		$cand = $want;
 		if ( ! $want ) {
 			$bags = get_posts( array( 'post_type' => 'product', 'post_status' => 'publish', 's' => 'tas', 'fields' => 'ids', 'posts_per_page' => 30, 'no_found_rows' => true ) );
@@ -228,7 +228,7 @@ class MDO_Home {
 
 			<section class="mdo-h-hero">
 				<div class="mdo-h-copy">
-					<p class="mdo-h-kicker">Promotieartikelen met je eigen logo</p>
+					<p class="mdo-h-kicker"><?php echo MDO_Xmas::active() ? 'Kerstartikelen met je eigen logo' : 'Promotieartikelen met je eigen logo'; ?></p>
 					<h1 class="mdo-h-title"><?php foreach ( $lines as $i => $l ) : ?><span class="<?php echo count( $lines ) - 1 === $i ? 'mdo-grad' : ''; ?>"><?php echo esc_html( $l ); ?></span><?php endforeach; ?></h1>
 					<?php if ( $s['home_text'] ) : ?><p class="mdo-h-text"><?php echo esc_html( $s['home_text'] ); ?></p><?php endif; ?>
 					<p class="mdo-h-btns">
@@ -317,7 +317,7 @@ class MDO_Home {
 			if ( $popular ) :
 				?>
 			<section class="mdo-h-sec">
-				<div class="mdo-h-head"><h2>Populair</h2><a href="<?php echo esc_url( $shop_url ); ?>">Alle producten</a></div>
+				<div class="mdo-h-head"><h2><?php echo MDO_Xmas::active() ? 'Populair met kerst' : 'Populair'; ?></h2><a href="<?php echo esc_url( $shop_url ); ?>"><?php echo MDO_Xmas::active() ? 'Alle kerstartikelen' : 'Alle producten'; ?></a></div>
 				<ul class="products mdo-grid mdo-h-grid">
 					<?php foreach ( $popular as $id ) { echo self::card( $id ); } // phpcs:ignore ?>
 				</ul>

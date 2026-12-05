@@ -1,0 +1,50 @@
+/* Kerstmodus: versiering (kleuren staan in xmas-colors.css, gegenereerd) */
+body.mdo-xmas{--x-red:#C8102E;--x-green:#0E3B2A;--x-green2:#1F7A4D;--x-gold:#E8A33D}
+
+/* Balk bovenaan met lampjes */
+.mdo-xmas-bar{position:relative;z-index:50;background:var(--x-green);color:#fff;text-align:center;padding:9px 16px 17px;font:600 14px/1.35 Poppins,sans-serif}
+.mdo-xmas-bar p{margin:0!important;color:#fff!important}
+.mdo-xmas-bar p::before{content:"🎄 ";}
+.mdo-xmas-bar a{color:#FFE7A8!important;text-decoration:underline!important;margin-left:8px}
+.mdo-xmas-lights{position:absolute;left:0;right:0;bottom:-9px;height:22px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='22' viewBox='0 0 120 22'%3E%3Cpath d='M0 4 Q15 12 30 4 T60 4 T90 4 T120 4' fill='none' stroke='%23163d2c' stroke-width='1.6'/%3E%3Cg%3E%3Crect x='13' y='7' width='4' height='3' rx='1' fill='%23333'/%3E%3Cellipse cx='15' cy='14' rx='3.6' ry='5' fill='%23E8323F'/%3E%3Crect x='43' y='7' width='4' height='3' rx='1' fill='%23333'/%3E%3Cellipse cx='45' cy='14' rx='3.6' ry='5' fill='%23F2B632'/%3E%3Crect x='73' y='7' width='4' height='3' rx='1' fill='%23333'/%3E%3Cellipse cx='75' cy='14' rx='3.6' ry='5' fill='%2337B26C'/%3E%3Crect x='103' y='7' width='4' height='3' rx='1' fill='%23333'/%3E%3Cellipse cx='105' cy='14' rx='3.6' ry='5' fill='%233FA9F5'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 0/120px 22px;
+  animation:mdoTwinkle 2.4s ease-in-out infinite alternate}
+@keyframes mdoTwinkle{from{filter:brightness(.85) saturate(.9)}to{filter:brightness(1.25) saturate(1.2) drop-shadow(0 0 3px rgba(255,220,120,.7))}}
+
+/* Sneeuw in de header (eigen laag: dropdowns worden niet afgeknipt) */
+body.mdo-xmas #masthead,body.mdo-xmas header.site-header,body.mdo-xmas .mob-nav-wrapper{position:relative}
+.mdo-xmas-snow{position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.75;
+  background-image:radial-gradient(2px 2px at 20px 30px,#D9E4F0 60%,transparent 61%),radial-gradient(3px 3px at 80px 70px,#E3EAF3 60%,transparent 61%),radial-gradient(2px 2px at 140px 15px,#D2DDEB 60%,transparent 61%),radial-gradient(2.5px 2.5px at 200px 95px,#DCE5EF 60%,transparent 61%),radial-gradient(2px 2px at 260px 50px,#D6E1ED 60%,transparent 61%);
+  background-size:280px 120px;animation:mdoSnow 14s linear infinite}
+@keyframes mdoSnow{from{background-position:0 0}to{background-position:60px 120px}}
+
+/* Zuurstokrand onder de header i.p.v. het kleurverloop */
+body.mdo-xmas #masthead::after,body.mdo-xmas header.site-header::after{height:6px!important;background:repeating-linear-gradient(135deg,#C8102E 0 10px,#fff 10px 20px)!important;z-index:2}
+
+/* Kerstmuts op het logo (span om de afbeelding wordt door JS gezet) */
+.mdo-xmas-logo{position:relative;display:inline-block;line-height:0}
+.mdo-xmas-logo::before{content:"";position:absolute;left:-14px;top:-17px;width:40px;height:34px;transform:rotate(-20deg);z-index:2;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 54'%3E%3Cpath d='M8 40 C14 18 30 4 46 6 C54 7 60 14 58 22 C52 16 44 16 40 24 C36 32 38 38 40 42 Z' fill='%23C8102E'/%3E%3Cpath d='M30 14 C38 8 50 8 56 16' fill='none' stroke='%23E8323F' stroke-width='3' stroke-linecap='round' opacity='.6'/%3E%3Crect x='4' y='38' width='42' height='12' rx='6' fill='%23fff' stroke='%23E6E6E6'/%3E%3Ccircle cx='58' cy='24' r='6' fill='%23fff' stroke='%23E6E6E6'/%3E%3C/svg%3E") no-repeat center/contain;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
+@media (max-width:767px){.mdo-xmas-logo::before{left:-10px;top:-12px;width:30px;height:26px}}
+
+/* Kleurverloop-tekst: rood → goud → groen */
+body.mdo-xmas .mdo-home{--h-grad:linear-gradient(90deg,#C8102E 0%,#E0533D 35%,#E8A33D 62%,#1F7A4D 100%)}
+body.mdo-xmas{--pf-grad:linear-gradient(90deg,#C8102E 0%,#E0533D 35%,#E8A33D 62%,#1F7A4D 100%)}
+
+/* "Zo werkt het": dennengroen */
+body.mdo-xmas .mdo-h-band-purple{--band:#14532D!important}
+body.mdo-xmas .mdo-h-band-purple .mdo-h-steps span{color:#14532D!important}
+
+/* Hero: een paar sneeuwvlokken */
+body.mdo-xmas .mdo-h-hero{position:relative}
+body.mdo-xmas .mdo-h-hero::after{content:"❄  ❅  ❆";position:absolute;right:2%;top:-6px;font-size:22px;letter-spacing:14px;color:#BFD3E6;pointer-events:none;opacity:.9}
+
+/* Footer: dennengroen met stille sneeuw */
+body.mdo-xmas.mdo-footer-on #colophon,body.mdo-xmas.mdo-footer-on .store-mart-lite-section-footer-wrap-main,body.mdo-xmas footer.site-footer{background-color:#0E3B2A!important;
+  background-image:radial-gradient(2px 2px at 20px 30px,rgba(255,255,255,.35) 60%,transparent 61%),radial-gradient(1.5px 1.5px at 90px 80px,rgba(255,255,255,.25) 60%,transparent 61%),radial-gradient(2px 2px at 160px 40px,rgba(255,255,255,.3) 60%,transparent 61%)!important;background-size:200px 110px!important}
+
+/* Productkaarten: warm wit vlak, rode rand bij hover */
+body.mdo-xmas ul.products li.product .mdo-imgbg{background:#FBF6EE!important}
+
+@media (prefers-reduced-motion:reduce){.mdo-xmas-snow,.mdo-xmas-lights{animation:none}}

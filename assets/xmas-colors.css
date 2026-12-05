@@ -1,0 +1,178 @@
+/* Gegenereerd door tools/build-xmas.py — niet met de hand aanpassen */
+/* account.css */
+body.mdo-xmas .mdo-account .woocommerce-MyAccount-navigation ul li a:hover{background:#FBF1F2}
+body.mdo-xmas .mdo-account .woocommerce-MyAccount-navigation ul li.is-active a{background:#C8102E!important}
+body.mdo-xmas .mdo-acc-hello{background:linear-gradient(120deg,#FDECEE 0%,#FDECEE 55%,#EAF5EE 100%)}
+body.mdo-xmas .mdo-acc-head a{color:#C8102E!important}
+body.mdo-xmas .mdo-acc-quotes{border-color:#EBA9B3;background:#FFF8F8}
+body.mdo-xmas .mdo-acc-empty a{color:#C8102E}
+body.mdo-xmas .mdo-od-more{color:#C8102E;background:#F8EEEF}
+body.mdo-xmas .mdo-acc-btn-main{background:#C8102E;border-color:#C8102E}
+body.mdo-xmas .mdo-acc-btn-main:hover{background:#9E0B22;border-color:#9E0B22}
+body.mdo-xmas .mdo-acc-tile:hover{border-color:#EBA9B3;box-shadow:0 8px 20px rgba(200,16,46,.08)}
+body.mdo-xmas .mdo-st{background:#F8EEEF}
+body.mdo-xmas .mdo-st-mdo-aanvraag,body.mdo-xmas .mdo-st-mdo-offerte{background:#FDECEE;color:#C8102E}
+body.mdo-xmas .mdo-account table.woocommerce-orders-table td a:not(.button){color:#C8102E}
+body.mdo-xmas .mdo-account .woocommerce-orders-table__cell-order-actions .button.pay{background:#C8102E!important;border-color:#C8102E!important}
+body.mdo-xmas .mdo-account .woocommerce-MyAccount-content>p:first-child{background:#FBF1F2}
+body.mdo-xmas .mdo-account .woocommerce-MyAccount-content mark.order-status{background:#FDECEE;color:#C8102E}
+body.mdo-xmas .mdo-oi-name a:hover{color:#C8102E!important}
+body.mdo-xmas .mdo-inv-link{background:#C8102E!important}
+body.mdo-xmas .mdo-inv-link:hover{background:#9E0B22!important}
+body.mdo-xmas .mdo-account #customer_login .u-column2{background:linear-gradient(140deg,#FBF1F2,#EAF5EE)}
+body.mdo-xmas .mdo-account form .form-row input.input-text,body.mdo-xmas .mdo-account form .form-row select,body.mdo-xmas .mdo-account form .form-row textarea{border:1.5px solid #E6D8DA!important}
+body.mdo-xmas .mdo-account form .form-row input.input-text:focus{border-color:#C8102E!important;box-shadow:0 0 0 3px rgba(200,16,46,.12)}
+body.mdo-xmas .mdo-account form button.button,body.mdo-xmas .mdo-account form .woocommerce-Button{background:#C8102E!important}
+body.mdo-xmas .mdo-account form button.button:hover{background:#9E0B22!important}
+body.mdo-xmas .mdo-account .lost_password a{color:#C8102E}
+body.mdo-xmas .mdo-account .woocommerce-Address-title a{color:#C8102E}
+body.mdo-xmas .mdo-paybar{background:linear-gradient(120deg,#FDECEE,#FDECEE 55%,#EAF5EE);border:1px solid #EBA9B3}
+body.mdo-xmas .mdo-login-side{background:linear-gradient(140deg,#FDECEE,#FDECEE 55%,#EAF5EE)}
+body.mdo-xmas .mdo-oe{background:linear-gradient(140deg,#FDECEE,#FDECEE 55%,#EAF5EE)}
+/* brand.css */
+body.mdo-xmas{--pf-purple:#C8102E;--pf-grad:linear-gradient(90deg,#C8102E 0%,#E0533D 38%,#E8A33D 68%,#1F7A4D 100%);--pf-tint:#FDECEE}
+body.mdo-xmas .mdo{--mdo-accent:#C8102E}
+body.mdo-xmas .mdo-filter{--mdo-accent:#C8102E}
+body.mdo-xmas .mdo-crumbs a:hover{color:#C8102E!important}
+body.mdo-xmas .mob-nav-wrapper .lnr-menu:before{color:#C8102E!important}
+body.mdo-xmas button.menu-toggle::after{color:#C8102E!important}
+body.mdo-xmas .woocommerce-info,body.mdo-xmas .woocommerce-message{border-top-color:#C8102E!important}
+body.mdo-xmas .woocommerce-info::before,body.mdo-xmas .woocommerce-message::before{color:#C8102E!important}
+html body.mdo-xmas .mdo,html body.mdo-xmas #mdo-configurator,html body.mdo-xmas .mdo-leftcol,html body.mdo-xmas .mdo-stage,html body.mdo-xmas .mdo-sheet{--mdo-accent:#C8102E}
+html body.mdo-xmas .mdo-ti-cur{color:#C8102E}
+body.mdo-xmas .sml-scrollup span:before{box-shadow:inset 0 0 0 35px #C8102E!important}
+body.mdo-xmas .categorylist .mdo-cat-all a{color:#C8102E!important}
+body.mdo-xmas .mdo-mm-cats a:hover{background:#FDECEE}
+body.mdo-xmas .mdo-mm-all a{color:#C8102E!important}
+body.mdo-xmas .mdo-suggest a:hover,body.mdo-xmas .mdo-suggest a.is-sel{background:#FDECEE}
+body.mdo-xmas .mdo-sg-n b{color:#C8102E}
+body.mdo-xmas .mdo-sg-n em{color:#C8102E}
+body.mdo-xmas .mdo-sg-ic{background:#FDECEE;color:#C8102E}
+body.mdo-xmas .mdo-sg-all{color:#C8102E!important}
+body.mdo-xmas .mdo-mega-head:hover .mdo-mega-name{color:#C8102E}
+body.mdo-xmas .mdo-mega-col li a:hover{color:#C8102E!important}
+body.mdo-xmas .mdo-mega-all a{color:#C8102E!important}
+body.mdo-xmas .mdo-mega-open .sml-cat-text-wrap{background:#C8102E!important}
+@media (min-width:768px){body.mdo-xmas .header-three .store-mart-lite-menu-wrap{background:#FBF1F2}
+body.mdo-xmas .header-three .store-mart-lite-menu-wrap ul.nav-menu>li>a:hover{color:#C8102E!important}
+body.mdo-xmas .header-three .store-mart-lite-menu-wrap ul.nav-menu>li.current-menu-item>a,body.mdo-xmas .header-three .store-mart-lite-menu-wrap ul.nav-menu>li.current_page_item>a{color:#C8102E!important;box-shadow:inset 0 -3px 0 #C8102E}
+}body.mdo-xmas .header-three .sml-product-search-wrap .search-wrap{border:1.5px solid #F3D3D8!important}
+body.mdo-xmas .header-three .sml-product-search-wrap .search-wrap:focus-within{border-color:#C8102E!important;box-shadow:0 0 0 3px rgba(200,16,46,.12)}
+body.mdo-xmas .woocommerce-MyAccount-navigation ul li.is-active a{background:#FBF1F2;color:#C8102E!important}
+body.mdo-xmas .woocommerce nav.woocommerce-pagination ul li a,body.mdo-xmas .woocommerce nav.woocommerce-pagination ul li span{border:1.5px solid #F3D3D8!important}
+body.mdo-xmas .woocommerce nav.woocommerce-pagination ul li span.current{background:#C8102E!important;border-color:#C8102E!important}
+body.mdo-xmas .mdo-mob-acc:hover{color:#C8102E!important}
+body.mdo-xmas .mdo-mob-acc-link{background:#FBF1F2}
+body.mdo-xmas .mdo-mob-acc-link .lnr{color:#C8102E}
+body.mdo-xmas .error-404 .sml-404{background:linear-gradient(90deg,#C8102E,#C8102E 55%,#1F7A4D)}
+body.mdo-xmas .error-404 .home-404-link a{color:#C8102E!important}
+body.mdo-xmas .mdo-404-search{border:1.5px solid #F3D3D8}
+body.mdo-xmas .mdo-404-search:focus-within{border-color:#C8102E}
+body.mdo-xmas .mdo-404-search button{background:#C8102E}
+body.mdo-xmas .mdo-404-shop a{color:#C8102E!important}
+html body.mdo-xmas .button.alt,html body.mdo-xmas .mdo-next,html body.mdo-xmas .single_add_to_cart_button,html body.mdo-xmas .mdo-bar .button,html body.mdo-xmas .mdo-bar-btns .button.alt,html body.mdo-xmas .mdo-buy.button.alt,html body.mdo-xmas .mdo-pg-btn-main,html body.mdo-xmas .mdo-h-btn:not(.is-ghost){background:#C8102E!important;border-color:#C8102E!important;box-shadow:0 8px 20px rgba(200,16,46,.25)!important}
+html body.mdo-xmas .button.alt:hover,html body.mdo-xmas .mdo-next:hover,html body.mdo-xmas .single_add_to_cart_button:hover,html body.mdo-xmas .mdo-buy.button.alt:hover,html body.mdo-xmas .mdo-pg-btn-main:hover,html body.mdo-xmas .mdo-h-btn:not(.is-ghost):hover{background:#9E0B22!important;border-color:#9E0B22!important}
+html body.mdo-xmas .mdo-pg-btn:not(.mdo-pg-btn-main){border-color:#C8102E!important;color:#C8102E!important}
+html body.mdo-xmas .mdo-pg-btn:not(.mdo-pg-btn-main):hover{background:#FDECEE!important}
+html body.mdo-xmas .mdo-pg-cta .mdo-pg-btn-main{color:#C8102E!important}
+html body.mdo-xmas .mdo-stage-tabs button.is-on,html body.mdo-xmas .mdo-tabs button.is-on,html body.mdo-xmas .mdo-btw a.is-on,html body.mdo-xmas .search-form .search-submit{background:#C8102E!important;border-color:#C8102E!important}
+html body.mdo-xmas .mdo-h-btn.is-ghost{box-shadow:inset 0 0 0 2px #C8102E!important;color:#C8102E!important}
+html body.mdo-xmas.mdo-footer-on #colophon,html body.mdo-xmas.mdo-footer-on .store-mart-lite-section-footer-wrap-main{background:#0E3B2A!important}
+html body.mdo-xmas .mdo-fact-print,html body.mdo-xmas .mdo-fact-date,html body.mdo-xmas .mdo-fact-col{background:#FDECEE!important;color:#8E0C21!important}
+/* cart.css */
+body.mdo-xmas .mdo-ci-tip{background:#FDECEE;color:#C8102E !important}
+body.mdo-xmas .mdo-ci-det summary{color:#C8102E}
+body.mdo-xmas .mdo-ci-edit{color:#C8102E !important}
+body.mdo-xmas .mdo-cq-in input,body.mdo-xmas .mdo-cq-in textarea{border:1.5px solid #E6D8DA}
+body.mdo-xmas .mdo-cq-in input:focus,body.mdo-xmas .mdo-cq-in textarea:focus{border-color:#C8102E}
+body.mdo-xmas .woocommerce-cart .wc-proceed-to-checkout a.checkout-button{background:#C8102E!important;box-shadow:0 8px 20px rgba(200,16,46,.25)!important}
+body.mdo-xmas .woocommerce-cart .wc-proceed-to-checkout a.checkout-button:hover{background:#9E0B22!important}
+body.mdo-xmas .woocommerce-cart .cart-empty.woocommerce-info,body.mdo-xmas .woocommerce-cart .wc-empty-cart-message .cart-empty{background:linear-gradient(140deg,#FDECEE,#FDECEE 55%,#EAF5EE)!important}
+body.mdo-xmas .mdo-empty-ic{color:#C8102E;box-shadow:0 6px 18px rgba(200,16,46,.12)}
+body.mdo-xmas .woocommerce-cart .return-to-shop{background:linear-gradient(140deg,#FDECEE,#FDECEE 55%,#EAF5EE)}
+body.mdo-xmas .woocommerce-cart .return-to-shop .button{background:#C8102E!important}
+body.mdo-xmas .woocommerce-cart .return-to-shop .button:hover{background:#9E0B22!important}
+body.mdo-xmas .mdo-cq-in select{border:1.5px solid #E6D8DA}
+body.mdo-xmas .mdo-cq-check input{accent-color:#C8102E}
+body.mdo-xmas .mdo-cq-ship{background:#FBF1F2}
+/* checkout.css */
+body.mdo-xmas .mdo-checkout .woocommerce{--co-acc:#C8102E}
+body.mdo-xmas .mdo-co-steps li+li::before{background:#F3D3D8}
+body.mdo-xmas .mdo-co-steps span{background:#F8EEEF}
+body.mdo-xmas .mdo-co-steps .is-on span{background:var(--co-acc,#C8102E)}
+body.mdo-xmas .mdo-checkout #ship-to-different-address input{accent-color:#C8102E}
+body.mdo-xmas .mdo-checkout form .form-row input.input-text,body.mdo-xmas .mdo-checkout form .form-row textarea,body.mdo-xmas .mdo-checkout form .form-row select,body.mdo-xmas .mdo-checkout .select2-container .select2-selection--single{border:1.5px solid #E6D8DA!important}
+body.mdo-xmas .mdo-checkout form .form-row input.input-text:focus,body.mdo-xmas .mdo-checkout form .form-row textarea:focus,body.mdo-xmas .mdo-checkout form .form-row select:focus{border-color:#C8102E!important;box-shadow:0 0 0 3px rgba(200,16,46,.12)}
+body.mdo-xmas .mdo-checkout .woocommerce-checkout-review-order-table tr.order-total th,body.mdo-xmas .mdo-checkout .woocommerce-checkout-review-order-table tr.order-total td{border-top:1.5px solid #F3D3D8!important}
+body.mdo-xmas .mdo-checkout #payment ul.payment_methods li{border:1.5px solid #F3D3D8}
+body.mdo-xmas .mdo-checkout #payment ul.payment_methods li:has(input:checked){border-color:#C8102E;background:#FFF8F8}
+body.mdo-xmas .mdo-checkout #payment ul.payment_methods li>input{accent-color:#C8102E}
+body.mdo-xmas .mdo-checkout #payment div.payment_box{background:#FBF1F2!important}
+body.mdo-xmas .mdo-checkout .woocommerce-form__label-for-checkbox input{accent-color:#C8102E}
+body.mdo-xmas .mdo-checkout .woocommerce-terms-and-conditions-wrapper a,body.mdo-xmas .mdo-checkout .woocommerce-privacy-policy-text a{color:#C8102E}
+body.mdo-xmas .mdo-checkout #place_order{background:#C8102E!important;box-shadow:0 8px 20px rgba(200,16,46,.25)!important}
+body.mdo-xmas .mdo-checkout #place_order:hover{background:#9E0B22!important}
+body.mdo-xmas .mdo-checkout .woocommerce-form-coupon-toggle .woocommerce-info,body.mdo-xmas .mdo-checkout .woocommerce-form-login-toggle .woocommerce-info{background:#FBF1F2!important}
+body.mdo-xmas .mdo-checkout .woocommerce-form-coupon-toggle .woocommerce-info::before,body.mdo-xmas .mdo-checkout .woocommerce-form-login-toggle .woocommerce-info::before{color:#C8102E!important}
+body.mdo-xmas .mdo-checkout .woocommerce-info a{color:#C8102E!important}
+body.mdo-xmas .mdo-checkout #order_review table.woocommerce-checkout-review-order-table tfoot tr.order-total th{border-top:1.5px solid #F3D3D8!important}
+body.mdo-xmas .mdo-pay-intro{background:linear-gradient(120deg,#FDECEE,#FDECEE 55%,#EAF5EE);border:1px solid #EBA9B3}
+/* configurator.css */
+body.mdo-xmas .mdo-zone{border:2px dashed var(--mdo-accent,#C8102E)}
+body.mdo-xmas .mdo-mylogo{background:#FDECEE}
+body.mdo-xmas .mdo-rv-write:hover{background:#FDECEE}
+body.mdo-xmas .mdo-ti-price.is-cur{color:#C8102E}
+body.mdo-xmas .mdo-qtyown .mdo-qty{border:1.5px solid #E6D8DA!important}
+body.mdo-xmas .mdo-qtyown .mdo-qty:focus{border-color:#C8102E!important}
+body.mdo-xmas .mdo-big{background:#FDECEE}
+body.mdo-xmas .mdo-big .mdo-pill{background:#C8102E!important;border-color:#C8102E!important}
+body.mdo-xmas .mdo-quote .mdo-input{border:1.5px solid #E6D8DA}
+body.mdo-xmas .mdo-quote .mdo-input:focus{border-color:#C8102E}
+body.mdo-xmas .mdo-quote-alt button{color:#C8102E!important}
+body.mdo-xmas .mdo-oe-banner{background:linear-gradient(120deg,#FDECEE,#FDECEE 55%,#EAF5EE);border:1px solid #EBA9B3}
+body.mdo-xmas .mdo-oe-banner a{color:#C8102E}
+body.mdo-xmas .mdo-stage-strip.mdo-thumbs-all button.is-on{border:2px solid #C8102E!important}
+/* filter.css */
+body.mdo-xmas .mdo-sw.is-multi .mdo-sw-dot,body.mdo-xmas .mdo-dot.is-multi{background:conic-gradient(#D53A35,#F2C94C,#2E9E62,#1F7A4D,#A8323E,#D53A35)}
+body.mdo-xmas .mdo-tree-tog{color:#C8102E!important}
+body.mdo-xmas .mdo-tree-tog:hover{background:#FDECEE!important}
+/* home.css */
+body.mdo-xmas .mdo-home{--h-purple:#C8102E;--h-pink:#1F7A4D;--h-grad:linear-gradient(90deg,#C8102E 0%,#E0533D 38%,#E8A33D 68%,#1F7A4D 100%)}
+body.mdo-xmas .mdo-h-btn:hover{box-shadow:0 8px 20px rgba(200,16,46,.3)}
+body.mdo-xmas .mdo-home .mdo-dot.is-multi{background:conic-gradient(#D53A35,#F2C94C,#2E9E62,#1F7A4D,#A8323E,#D53A35)}
+body.mdo-xmas .mdo-h-band-blue{--band:#FDECEE}
+body.mdo-xmas .mdo-h-band-purple{--band:#C8102E}
+body.mdo-xmas .mdo-h-band-purple .mdo-h-steps span{color:#C8102E}
+body.mdo-xmas .mdo-h-cat:nth-child(6n+1){--tile:#F9D9DD}
+body.mdo-xmas .mdo-h-cat:nth-child(6n+2){--tile:#DCEFE3}
+body.mdo-xmas .mdo-h-cat:nth-child(6n+3){--tile:#FBE7C6}
+body.mdo-xmas .mdo-h-cat:nth-child(6n+4){--tile:#D8EEDF}
+body.mdo-xmas .mdo-h-try{--band:#FFF6E5}
+body.mdo-xmas .mdo-h-up:focus-within{outline:3px solid #C8102E}
+body.mdo-xmas .mdo-h-cat-all{--tile:linear-gradient(135deg,#C8102E,#C8102E 55%,#1F7A4D)!important;background:linear-gradient(135deg,#C8102E,#C8102E 55%,#1F7A4D)!important}
+/* pages.css */
+body.mdo-xmas .mdo-pg{--pf-grad:linear-gradient(90deg,#C8102E,#C8102E 55%,#1F7A4D)}
+body.mdo-xmas .mdo-pg-hero{background:linear-gradient(135deg,#FFF4DE 0%,#F4EEFF 55%,#FDEFF9 100%)}
+body.mdo-xmas .mdo-pg-tint1{background:#FBF1F2}
+body.mdo-xmas .mdo-pg-tint2{background:#FFF4DE}
+body.mdo-xmas .mdo-pg-av0{background:linear-gradient(135deg,#C8102E,#C8102E)}
+body.mdo-xmas .mdo-pg-av1{background:linear-gradient(135deg,#C8102E,#1F7A4D)}
+body.mdo-xmas .mdo-pg-av2{background:linear-gradient(135deg,#1F7A4D,#FF9F43)}
+body.mdo-xmas .mdo-pg-cta{background:#C8102E}
+body.mdo-xmas .mdo-pg-cta .mdo-pg-btn:hover{color:#C8102E!important}
+body.mdo-xmas .mdo-pg-cta .mdo-pg-btn-main{color:#C8102E!important}
+body.mdo-xmas a.mdo-pg-item:hover{border-color:#EBA9B3;box-shadow:0 6px 18px rgba(200,16,46,.08)}
+body.mdo-xmas .mdo-pg-ic{background:#FBF1F2;color:#C8102E}
+body.mdo-xmas .mdo-pg-form input,body.mdo-xmas .mdo-pg-form textarea{border:1.5px solid #E6D8DA}
+body.mdo-xmas .mdo-pg-form input:focus,body.mdo-xmas .mdo-pg-form textarea:focus{border-color:#C8102E}
+body.mdo-xmas .mdo-faq-search{border:1.5px solid #F3D3D8}
+body.mdo-xmas .mdo-faq-search:focus-within{border-color:#C8102E;color:#C8102E}
+body.mdo-xmas .mdo-faq-chips button{border:1.5px solid #F3D3D8}
+body.mdo-xmas .mdo-faq-chips button:hover{border-color:#C8102E;color:#C8102E}
+body.mdo-xmas .mdo-faq-chips button.is-on{background:#C8102E;border-color:#C8102E}
+body.mdo-xmas .mdo-faq-item[open]{border-color:#EBA9B3;box-shadow:0 6px 18px rgba(200,16,46,.07)}
+body.mdo-xmas .mdo-faq-item summary::after{background:#FBF1F2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23C8102E' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center no-repeat}
+body.mdo-xmas .mdo-pg-text a{color:#C8102E}
+body.mdo-xmas .mdo-pg-form input:not([type=hidden]):not(.mdo-pg-hp){border:1.5px solid #E6D8DA!important}
+/* shop.css */
+body.mdo-xmas .mdo-hov-wrap.mdo-hov-on button.mdo-hov-badge{border-color:#C8102E;box-shadow:0 0 0 2px rgba(200,16,46,.25),0 2px 6px rgba(22,24,29,.18)}
