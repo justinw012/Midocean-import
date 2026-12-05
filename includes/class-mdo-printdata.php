@@ -358,10 +358,18 @@ class MDO_Printdata {
 	}
 
 	/** Vertaling van één woord: eigen woordenlijst eerst, dan de ingebouwde. Null = onbekend. */
+	/** Losse letter (A, B, C…) in een positie: Midocean nummert zo meerdere vlakken van dezelfde kant. */
+	public static function is_letter( $t ) {
+		return 1 === strlen( $t ) && ctype_alpha( $t ) && ! in_array( $t, self::$tech_tokens, true ) && ! isset( self::own_words()[ $t ] );
+	}
+
 	public static function word( $t ) {
 		$own = self::own_words();
 		if ( isset( $own[ $t ] ) ) {
 			return '-' === $own[ $t ] ? '' : $own[ $t ];
+		}
+		if ( self::is_letter( $t ) ) {
+			return 'zijde ' . $t;
 		}
 		return isset( self::$words[ $t ] ) ? self::$words[ $t ] : null;
 	}
@@ -437,6 +445,10 @@ class MDO_Printdata {
 				$dropped[] = $t;
 				continue;
 			}
+			if ( self::is_letter( $t ) ) {
+				$notes[] = $t . ': letter waarmee Midocean meerdere vlakken van dezelfde kant onderscheidt (zie het voorbeeldproduct).';
+				continue;
+			}
 			if ( null === self::word( $t ) ) {
 				$status  = 'onbekend';
 				$notes[] = $t . ': staat niet in de woordenlijst, blijft Engels.';
@@ -479,6 +491,19 @@ class MDO_Printdata {
 			}
 			if ( ctype_digit( $t ) && '360' !== $t ) {
 				$out[] = $t;
+				continue;
+			}
+			if ( self::is_letter( $t ) ) {
+				// "SIDE B" → "Zijkant B"; "FRONT B" → "Voorkant, zijde B".
+				$prev = $out ? end( $out ) : '';
+				if ( 'zijkant' === $prev ) {
+					$out[ count( $out ) - 1 ] = 'zijkant ' . $t;
+				} elseif ( $out ) {
+					$out[ count( $out ) - 1 ] .= ',';
+					$out[] = 'zijde ' . $t;
+				} else {
+					$out[] = 'zijde ' . $t;
+				}
 				continue;
 			}
 			$w = null !== self::word( $t ) ? self::word( $t ) : strtolower( $t );
