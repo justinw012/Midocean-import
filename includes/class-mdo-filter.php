@@ -53,6 +53,9 @@ class MDO_Filter {
 		if ( ! function_exists( 'is_shop' ) ) {
 			return null;
 		}
+		if ( class_exists( 'MDO_Collections' ) && ( $col = MDO_Collections::on_page() ) ) {
+			return array( 'cat' => 0, 'tag' => 0, 's' => '', 'col' => $col );
+		}
 		if ( is_product_category() ) {
 			return array( 'cat' => (int) get_queried_object_id(), 'tag' => 0, 's' => '' );
 		}
@@ -153,8 +156,9 @@ class MDO_Filter {
 			's'        => $ctx['s'],
 			'tax'      => $ctx['tax'] ?? '',
 			'term'     => $ctx['term'] ?? 0,
-			'subs'     => $ctx['cat'] || ( ! $ctx['tag'] && '' === $ctx['s'] && empty( $ctx['tax'] ) ) ? self::subcats( $ctx['cat'] ) : array(),
-			'tree'     => ( $ctx['tag'] || '' !== $ctx['s'] || ! empty( $ctx['tax'] ) ) ? array() : self::tree( $ctx['cat'] ),
+			'col'      => $ctx['col'] ?? '',
+			'subs'     => empty( $ctx['col'] ) && ( $ctx['cat'] || ( ! $ctx['tag'] && '' === $ctx['s'] && empty( $ctx['tax'] ) ) ) ? self::subcats( $ctx['cat'] ) : array(),
+			'tree'     => ( $ctx['tag'] || '' !== $ctx['s'] || ! empty( $ctx['tax'] ) || ! empty( $ctx['col'] ) ) ? array() : self::tree( $ctx['cat'] ),
 			'tiers'    => MDO_Frontend::TIERS,
 			'taxLabel' => MDO_Frontend::tax_label(),
 			'incl'     => 'incl' === get_option( 'woocommerce_tax_display_shop' ) ? 1 : 0,
@@ -426,7 +430,7 @@ class MDO_Filter {
 		return $row;
 	}
 
-	private static function product_ids( $cat, $tag, $s, $tax = '', $term = 0 ) {
+	private static function product_ids( $cat, $tag, $s, $tax = '', $term = 0, $col = '' ) {
 		$args = array(
 			'post_type'        => 'product',
 			'post_status'      => 'publish',
@@ -452,6 +456,10 @@ class MDO_Filter {
 		}
 		if ( $tax && $term ) {
 			$args['tax_query'][] = array( 'taxonomy' => $tax, 'field' => 'term_id', 'terms' => array( $term ) );
+		}
+		if ( '' !== $col && class_exists( 'MDO_Collections' ) ) {
+			$only             = MDO_Collections::ids( $col );
+			$args['post__in'] = $only ? $only : array( 0 );
 		}
 		if ( '' !== $s ) {
 			$args['s']       = $s;
@@ -556,11 +564,12 @@ class MDO_Filter {
 			's'    => mb_substr( sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) ), 0, 80 ),
 			'tax'  => ( $tax && taxonomy_exists( $tax ) && is_object_in_taxonomy( 'product', $tax ) ) ? $tax : '',
 			'term' => absint( $_GET['term'] ?? 0 ),
+			'col'  => sanitize_title( wp_unslash( $_GET['col'] ?? '' ) ),
 		) );
 	}
 
 	public static function send( array $ctx ) {
-		$ids   = self::product_ids( (int) $ctx['cat'], (int) $ctx['tag'], mb_substr( (string) $ctx['s'], 0, 80 ), (string) ( $ctx['tax'] ?? '' ), (int) ( $ctx['term'] ?? 0 ) );
+		$ids   = self::product_ids( (int) $ctx['cat'], (int) $ctx['tag'], mb_substr( (string) $ctx['s'], 0, 80 ), (string) ( $ctx['tax'] ?? '' ), (int) ( $ctx['term'] ?? 0 ), (string) ( $ctx['col'] ?? '' ) );
 		$rows  = array();
 		$built = 0;
 		$t0    = microtime( true );

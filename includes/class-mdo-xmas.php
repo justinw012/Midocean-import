@@ -379,24 +379,12 @@ class MDO_Xmas {
 			$kids[ (int) $t->parent ][] = $t;
 		}
 		?>
-		<div class="wrap mdo-xmas-admin">
+		<div class="wrap mdo-xmas-admin mdo-sel-admin">
 			<h1>Kerstmodus</h1>
 			<?php if ( isset( $_GET['saved'] ) ) : // phpcs:ignore ?>
 				<div class="notice notice-success is-dismissible"><p>Opgeslagen.</p></div>
 			<?php endif; ?>
-			<style>
-				.mdo-xmas-admin .mdo-x-state{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid #dcdcde;border-radius:12px;padding:16px 20px;margin:16px 0;max-width:980px}
-				.mdo-xmas-admin .mdo-x-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#8c8f94;margin-right:6px;vertical-align:middle}
-				.mdo-xmas-admin .is-on .mdo-x-dot{background:#1F7A4D}
-				.mdo-xmas-admin .mdo-x-state strong{font-size:15px}
-				.mdo-xmas-admin .mdo-x-cats{max-height:260px;overflow:auto;background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:8px 12px;max-width:520px}
-				.mdo-xmas-admin .mdo-x-cats ul{margin:2px 0 2px 18px}
-				.mdo-xmas-admin .mdo-x-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;max-width:980px;max-height:520px;overflow:auto;background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:10px}
-				.mdo-xmas-admin .mdo-x-item{display:flex;gap:8px;align-items:center;padding:6px;border-radius:8px;border:1px solid #f0f0f1}
-				.mdo-xmas-admin .mdo-x-item img{width:44px;height:44px;object-fit:contain;flex:none;background:#f6f7f7;border-radius:6px}
-				.mdo-xmas-admin .mdo-x-item span{font-size:12px;line-height:1.3}
-				.mdo-xmas-admin .mdo-x-item.is-out{opacity:.45}
-			</style>
+			<?php self::selection_style(); ?>
 
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mdo-x-state <?php echo $o['on'] ? 'is-on' : ''; ?>">
 				<?php wp_nonce_field( 'mdo_xmas' ); ?>
@@ -424,8 +412,37 @@ class MDO_Xmas {
 						<th>Tekst in de balk</th>
 						<td><input type="text" name="banner" value="<?php echo esc_attr( $o['banner'] ); ?>" class="large-text"><p class="description">Staat bovenaan elke pagina zolang de kerstmodus aan staat.</p></td>
 					</tr>
+					<?php self::selection_rows( $o, $all, $excl, $kids ); ?>
+				</table>
+				<?php submit_button( 'Opslaan' ); ?>
+			</form>
+		</div>
+		<?php
+	}
+
+	/** Gedeelde beheervelden voor een productselectie (kerst en collecties). */
+	public static function selection_style() {
+		?>
+			<style>
+				.mdo-sel-admin .mdo-x-state{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid #dcdcde;border-radius:12px;padding:16px 20px;margin:16px 0;max-width:980px}
+				.mdo-sel-admin .mdo-x-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#8c8f94;margin-right:6px;vertical-align:middle}
+				.mdo-sel-admin .is-on .mdo-x-dot{background:#1F7A4D}
+				.mdo-sel-admin .mdo-x-state strong{font-size:15px}
+				.mdo-sel-admin .mdo-x-cats{max-height:260px;overflow:auto;background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:8px 12px;max-width:520px}
+				.mdo-sel-admin .mdo-x-cats ul{margin:2px 0 2px 18px}
+				.mdo-sel-admin .mdo-x-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;max-width:980px;max-height:520px;overflow:auto;background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:10px}
+				.mdo-sel-admin .mdo-x-item{display:flex;gap:8px;align-items:center;padding:6px;border-radius:8px;border:1px solid #f0f0f1}
+				.mdo-sel-admin .mdo-x-item img{width:44px;height:44px;object-fit:contain;flex:none;background:#f6f7f7;border-radius:6px}
+				.mdo-sel-admin .mdo-x-item span{font-size:12px;line-height:1.3}
+				.mdo-sel-admin .mdo-x-item.is-out{opacity:.45}
+			</style>
+		<?php
+	}
+
+	public static function selection_rows( $o, $all, $excl, $kids, $words_label = 'Kerstwoorden' ) {
+		?>
 					<tr>
-						<th>Kerstwoorden</th>
+						<th><?php echo esc_html( $words_label ); ?></th>
 						<td><textarea name="words" rows="6" cols="30"><?php echo esc_textarea( $o['words'] ); ?></textarea>
 						<p class="description">Eén per regel. Een product telt mee als de naam een van deze woorden bevat ("kerst" vindt ook "kerstbal" en "kerstmuts").</p>
 						<label><input type="checkbox" name="desc" value="1" <?php checked( $o['desc'] ); ?>> Ook in de omschrijving zoeken</label>
@@ -467,9 +484,6 @@ class MDO_Xmas {
 							<?php if ( count( $all ) > 600 ) : ?><p class="description"><?php echo esc_html( sprintf( 'De eerste 600 van %d getoond.', count( $all ) ) ); ?></p><?php endif; ?>
 						</td>
 					</tr>
-				</table>
-				<?php submit_button( 'Opslaan' ); ?>
-			</form>
 			<script>
 			document.querySelectorAll('.mdo-x-keep').forEach(function (c) {
 				c.addEventListener('change', function () {
@@ -480,11 +494,19 @@ class MDO_Xmas {
 				});
 			});
 			</script>
-		</div>
 		<?php
 	}
 
-	private static function cat_list( array $kids, $parent, array $on ) {
+	public static function cat_kids() {
+		$cats = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'orderby' => 'name' ) );
+		$kids = array();
+		foreach ( is_wp_error( $cats ) ? array() : $cats as $t ) {
+			$kids[ (int) $t->parent ][] = $t;
+		}
+		return $kids;
+	}
+
+	public static function cat_list( array $kids, $parent, array $on ) {
 		if ( empty( $kids[ $parent ] ) ) {
 			return;
 		}

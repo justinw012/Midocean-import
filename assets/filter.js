@@ -479,7 +479,7 @@
   // Eerst via de pagina zelf (zelfde toegang als de pagina), anders via admin-ajax.
   var viaAjax = false;
   function dataUrl() {
-    if (viaAjax) return C.ajax + '?action=mdo_filter&cat=' + (C.cat || 0) + '&tag=' + (C.tag || 0) + '&s=' + encodeURIComponent(C.s || '') + '&tax=' + encodeURIComponent(C.tax || '') + '&term=' + (C.term || 0);
+    if (viaAjax) return C.ajax + '?action=mdo_filter&cat=' + (C.cat || 0) + '&tag=' + (C.tag || 0) + '&s=' + encodeURIComponent(C.s || '') + '&tax=' + encodeURIComponent(C.tax || '') + '&term=' + (C.term || 0) + '&col=' + encodeURIComponent(C.col || '');
     var p = new URLSearchParams(), cur = new URLSearchParams(location.search);
     ['s', 'post_type', 'mdo_preview'].forEach(function (k) { if (cur.get(k)) p.set(k, cur.get(k)); });
     p.set('mdo_filter_json', '1');
