@@ -88,6 +88,18 @@
     return { unit: unit, setup: setup, total: total, perPc: total / q };
   }
   // Prijzen rekenen exclusief btw (zoals de winkelwagen); tonen zoals WooCommerce ze toont (meestal incl. btw).
+  function eurRaw(n) {
+    var p = (+n).toFixed(2).split('.');
+    return cfg.currency + ' ' + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, cfg.thousandSep || '') + cfg.decimalSep + p[1];
+  }
+  // Uitsplitsing onder het totaal: excl. btw, btw, incl. btw (ongeacht de weergave-instelling).
+  function vatSplit(total) {
+    if (!(cfg.taxRate > 0)) return '';
+    var ex = Math.round(total * 100) / 100, vat = Math.round(ex * cfg.taxRate * 100) / 100;
+    return '<table class="mdo-vat"><tr><th>Totaal excl. btw</th><td>' + eurRaw(ex) + '</td></tr>' +
+      '<tr><th>Btw ' + Math.round(cfg.taxRate * 100) + '%</th><td>' + eurRaw(vat) + '</td></tr>' +
+      '<tr class="is-total"><th>Totaal incl. btw</th><td>' + eurRaw(ex + vat) + '</td></tr></table>';
+  }
   function eur(n) {
     var p = (n * (cfg.tax || 1)).toFixed(2).split('.');
     return cfg.currency + ' ' + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, cfg.thousandSep || '') + cfg.decimalSep + p[1];
@@ -519,7 +531,7 @@
       if (later) block = false;
       stockMsg = !short ? '' : '<p class="mdo-warn">' + (color.stock > 0 ? 'Nog ' + color.stock + ' stuks op voorraad in ' + esc(color.name) + '.' : 'Op dit moment niet op voorraad in ' + esc(color.name) + '.') + arrivalsText(color.arrivals) + (block ? ' Bestellen kan zo niet: kies een andere kleur' + (color.stock > 0 ? ', maximaal ' + color.stock + ' stuks' : '') + ' of neem contact met ons op.' : (later ? ' Je kunt wel bestellen; de levertijd is dan langer.' : ' Je kunt gewoon bestellen en betalen; na je bestelling laten we je weten wanneer het geleverd wordt.')) + '</p>';
     }
-    return (cfg.btw ? '<div class="mdo-btw-row">Prijzen ' + cfg.btw + '</div>' : '') + '<div class="mdo-total"><span class="mdo-total-num">' + eur(q.total) + '</span><span class="mdo-muted">' + (n !== st.qty ? 'Voorbeeld bij ' + n + ' stuks: ' : '') + eur(q.perPc) + ' per stuk, alles inbegrepen' + (q.setup ? ', incl. ' + eur(q.setup) + ' instelkosten' : '') + (cfg.taxLabel ? ', ' + cfg.taxLabel : '') + '</span></div>' +
+    return (cfg.btw ? '<div class="mdo-btw-row">Prijzen ' + cfg.btw + '</div>' : '') + '<div class="mdo-total"><span class="mdo-total-num">' + eur(q.total) + '</span><span class="mdo-muted">' + (n !== st.qty ? 'Voorbeeld bij ' + n + ' stuks: ' : '') + eur(q.perPc) + ' per stuk, alles inbegrepen' + (q.setup ? ', incl. ' + eur(q.setup) + ' instelkosten' : '') + (cfg.taxLabel ? ', ' + cfg.taxLabel : '') + '</span></div>' + vatSplit(q.total) +
       (next && (color.sizes || !cheaperMore(color, n, priceSels(sels))) ? '<p class="mdo-hint">Vanaf ' + nf(next) + ' stuks: ' + eur(quote(color, next, priceSels(sels)).perPc) + ' per stuk</p>' : '') +
       '<div class="mdo-tiers">' + tiers + '</div>' + stockMsg + deliveryHtml() + (cfg.qtyNote ? '<p class="mdo-qtynote">' + esc(cfg.qtyNote) + '</p>' : '') +
       '<button type="button" class="mdo-buy button alt"' + (block ? ' disabled' : '') + '>' + (cfg.edit ? 'Wijziging opslaan' : 'In winkelwagen') + '</button>' +

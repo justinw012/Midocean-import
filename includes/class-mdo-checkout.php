@@ -29,6 +29,10 @@ class MDO_Checkout {
 		add_action( 'woocommerce_checkout_before_order_review_heading', array( __CLASS__, 'side_open' ), 1 );
 		add_action( 'woocommerce_checkout_after_order_review', array( __CLASS__, 'side_close' ), 99 );
 		add_action( 'woocommerce_review_order_after_submit', array( __CLASS__, 'trust' ) );
+		// Totalen: excl. btw, btw en incl. btw onder elkaar (ook als de prijzen incl. btw getoond worden).
+		add_action( 'woocommerce_cart_totals_before_order_total', array( __CLASS__, 'vat_rows' ) );
+		add_action( 'woocommerce_review_order_before_order_total', array( __CLASS__, 'vat_rows' ) );
+		add_filter( 'woocommerce_cart_totals_order_total_html', array( __CLASS__, 'total_plain' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ), 30 );
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
 		add_filter( 'gettext', array( __CLASS__, 'texts' ), 20, 3 );
@@ -255,6 +259,25 @@ class MDO_Checkout {
 
 	public static function side_close() {
 		echo '</div>';
+	}
+
+	public static function vat_rows() {
+		// Bij weergave excl. btw toont WooCommerce zelf al een btw-regel.
+		if ( ! WC()->cart || ! wc_tax_enabled() || 'incl' !== get_option( 'woocommerce_tax_display_cart' ) ) {
+			return;
+		}
+		$total = (float) WC()->cart->get_total( 'edit' );
+		$tax   = (float) WC()->cart->get_total_tax();
+		echo '<tr class="mdo-total-ex"><th>Totaal excl. btw</th><td data-title="Totaal excl. btw">' . wp_kses_post( wc_price( $total - $tax ) ) . '</td></tr>';
+		echo '<tr class="mdo-total-vat"><th>Btw</th><td data-title="Btw">' . wp_kses_post( wc_price( $tax ) ) . '</td></tr>';
+	}
+
+	/** "Totaal € 123 (inclusief € 21 btw)" → "€ 123": de btw staat al in een eigen regel. */
+	public static function total_plain( $html ) {
+		if ( ! WC()->cart || ! wc_tax_enabled() || 'incl' !== get_option( 'woocommerce_tax_display_cart' ) ) {
+			return $html;
+		}
+		return '<strong>' . wc_price( (float) WC()->cart->get_total( 'edit' ) ) . '</strong>';
 	}
 
 	public static function trust() {
