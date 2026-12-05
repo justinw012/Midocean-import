@@ -132,6 +132,16 @@ class MDO_Admin {
 	/** Waar posities/technieken voorkomen: [ 'pos' => [ id => [ master => 1 ] ], 'tech' => … ] (max. 3 per stuk). */
 	private static $used = array( 'pos' => array(), 'tech' => array() );
 
+	/** Eerste drukpositie waarin een woord voorkomt (voor het voorbeeldlinkje). */
+	private static function first_pos_with( array $positions, $word ) {
+		foreach ( $positions as $p ) {
+			if ( in_array( $word, MDO_Printdata::tokens( $p ), true ) ) {
+				return $p;
+			}
+		}
+		return '';
+	}
+
 	/** Voorbeeldproducten (master codes) waarin een positie/techniek voorkomt; seen() eerst aanroepen. */
 	public static function used_codes( $kind, $id ) {
 		return array_keys( self::$used[ $kind ][ $id ] ?? array() );
@@ -505,7 +515,7 @@ class MDO_Admin {
 								<td><input type="text" name="word[<?php echo esc_attr( $w ); ?>]" value=""></td>
 							</tr>
 						<?php endforeach; ?>
-						<?php foreach ( $own_words as $w => $nl ) : ?>
+						<?php foreach ( $own_words as $w => $nl ) : if ( isset( MDO_Printdata::choice_words()[ $w ] ) && '' !== self::first_pos_with( $seen_pos, $w ) ) { continue; } ?>
 							<tr style="background:#E8EEFD">
 								<td><code><?php echo esc_html( $w ); ?></code></td>
 								<td colspan="2">Eigen vertaling</td>
@@ -519,6 +529,42 @@ class MDO_Admin {
 					</table>
 					</div>
 					<p class="description">Een eigen woord toevoegen dat al automatisch vertaald wordt? Vul het in bij een drukpositie hieronder, of vraag het mij.</p>
+					<?php
+					// Woorden met meerdere betekenissen die in jouw producten voorkomen: één keuze geldt overal.
+					$cw   = MDO_Printdata::choice_words();
+					$used = array();
+					foreach ( $seen_pos as $pid ) {
+						foreach ( MDO_Printdata::tokens( $pid ) as $t ) {
+							if ( isset( $cw[ $t ] ) ) {
+								$used[ $t ] = ( $used[ $t ] ?? 0 ) + 1;
+							}
+						}
+					}
+					arsort( $used );
+					?>
+					<?php if ( $used ) : ?>
+					<h3>Woorden met meerdere betekenissen (<?php echo count( $used ); ?>)</h3>
+					<p style="max-width:960px">Kies hier één keer wat een woord moet worden; dat geldt dan voor alle drukposities waar het in staat. Leeg = de standaard. Klik in het veld voor mijn suggesties, of typ zelf iets.</p>
+					<div style="max-height:360px;overflow:auto;max-width:960px">
+					<table class="widefat striped">
+						<thead><tr><th>Woord</th><th>Komt voor in</th><th>Standaard</th><th>Toelichting</th><th>Jouw keuze</th></tr></thead>
+						<tbody>
+						<?php foreach ( $used as $w => $n ) :
+							$lid = 'mdo-cw-' . strtolower( preg_replace( '/[^A-Za-z0-9]/', '', $w ) );
+							?>
+							<tr>
+								<td><code><?php echo esc_html( $w ); ?></code><?php echo self::used_links( 'pos', self::first_pos_with( $seen_pos, $w ) ); // phpcs:ignore ?></td>
+								<td><?php echo (int) $n; ?></td>
+								<td><?php echo esc_html( $cw[ $w ]['default'] ); ?></td>
+								<td style="font-size:12px;color:#444"><?php echo esc_html( $cw[ $w ]['note'] ); ?></td>
+								<td><input type="text" name="word[<?php echo esc_attr( $w ); ?>]" value="<?php echo esc_attr( $own_words[ $w ] ?? '' ); ?>" list="<?php echo esc_attr( $lid ); ?>" placeholder="<?php echo esc_attr( $cw[ $w ]['default'] ); ?>">
+									<datalist id="<?php echo esc_attr( $lid ); ?>"><?php foreach ( $cw[ $w ]['options'] as $o ) : ?><option value="<?php echo esc_attr( $o ); ?>"></option><?php endforeach; ?></datalist></td>
+							</tr>
+						<?php endforeach; ?>
+						</tbody>
+					</table>
+					</div>
+					<?php endif; ?>
 					<h3>Drukposities (<?php echo count( $seen_pos ); ?>)</h3>
 					<div style="max-height:420px;overflow:auto;max-width:960px">
 					<table class="widefat striped">
@@ -533,7 +579,14 @@ class MDO_Admin {
 								<td><?php echo esc_html( MDO_Printdata::auto_label( $id ) ); ?></td>
 								<td><?php echo $pill( $own ? 'eigen' : $ex['status'] ); ?></td>
 								<td style="font-size:12px;color:#444"><?php echo $ex['notes'] ? implode( '<br>', array_map( 'esc_html', $ex['notes'] ) ) : '–'; ?></td>
-								<td><input type="text" class="regular-text" name="pos[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $own_pos[ $id ] ?? '' ); ?>" placeholder="<?php echo esc_attr( MDO_Printdata::auto_label( $id ) ); ?>"></td>
+								<td><?php
+								$lo  = MDO_Printdata::label_options( $id );
+								$lid = 'mdo-lo-' . md5( $id );
+								?><input type="text" class="regular-text" name="pos[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $own_pos[ $id ] ?? '' ); ?>" placeholder="<?php echo esc_attr( MDO_Printdata::auto_label( $id ) ); ?>"<?php echo count( $lo ) > 1 ? ' list="' . esc_attr( $lid ) . '"' : ''; ?>>
+								<?php if ( count( $lo ) > 1 ) : ?>
+									<datalist id="<?php echo esc_attr( $lid ); ?>"><?php foreach ( $lo as $o ) : ?><option value="<?php echo esc_attr( $o ); ?>"></option><?php endforeach; ?></datalist>
+									<div style="font-size:12px;color:#646970">Klik in het veld voor suggesties, of typ zelf.</div>
+								<?php endif; ?></td>
 							</tr>
 						<?php endforeach; ?>
 						</tbody>

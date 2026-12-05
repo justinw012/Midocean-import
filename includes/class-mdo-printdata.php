@@ -421,6 +421,49 @@ class MDO_Printdata {
 	 * Woorden waarbij de vertaling een keuze is (meerdere betekenissen mogelijk).
 	 * Alle andere woorden uit $words zijn letterlijk en daarmee "zeker".
 	 */
+	/** Keuzes voor woorden met meerdere betekenissen (eerste = standaard). */
+	private static $alts = array(
+		'PLATE' => array( 'plaatje', 'bord' ),
+		'FAN' => array( 'waaier', 'ventilator' ),
+		'STAND' => array( 'standaard', 'voet' ),
+		'CASE' => array( 'hoes', 'etui', 'koffer' ),
+		'HEAD' => array( 'kop', 'hoofd' ),
+		'BOARD' => array( 'plank', 'bord', 'snijplank' ),
+		'PATCH' => array( 'embleem', 'badge', 'patch' ),
+		'LIGHT' => array( 'lamp', 'licht' ),
+		'COVER' => array( 'omslag', 'hoes', 'deksel' ),
+		'TUMBLER' => array( 'beker', 'drinkbeker', 'tumbler' ),
+		'IDENTIFIER' => array( 'naamlabel', 'adreslabel', 'herkenningslabel' ),
+		'LOCKER' => array( 'slot', 'kluisje' ),
+		'CONTAINER' => array( 'bak', 'houder', 'pot' ),
+		'REST' => array( 'steun', 'houder' ),
+		'INLAY' => array( 'inleg', 'inlegplaatje' ),
+		'INSERT' => array( 'inleg', 'inzetstuk' ),
+		'SHAKER' => array( 'shaker', 'cocktailshaker' ),
+		'TUB' => array( 'kuipje', 'bakje' ),
+		'ARM' => array( 'mouw', 'arm' ),
+		'CHEST' => array( 'borst', 'voorvak' ),
+		'BARREL' => array( 'huls', 'schacht' ),
+		'POCKET' => array( 'zak', 'vak' ),
+		'BOX' => array( 'doos', 'doosje', 'verpakking', 'blik' ),
+		'POUCH' => array( 'etui', 'hoesje', 'zakje' ),
+		'STRAP' => array( 'band', 'riem', 'hengsel' ),
+		'SHOULDER' => array( 'schouder', 'schouderband' ),
+		'UPPER' => array( 'boven', 'bovenste deel' ),
+		'LOWER' => array( 'onder', 'onderste deel' ),
+		'CAP' => array( 'dop', 'pet' ),
+		'BODY' => array( 'romp', 'behuizing', 'flesbody' ),
+		'NECK' => array( 'nek', 'hals' ),
+		'FLAP' => array( 'klep', 'flap' ),
+		'PANEL' => array( 'paneel', 'vlak' ),
+		'BRIM' => array( 'klep', 'rand' ),
+		'BASE' => array( 'voet', 'onderkant', 'sokkel' ),
+		'BAND' => array( 'band', 'ring', 'strook' ),
+		'RIBBON' => array( 'lint', 'band' ),
+		'HANDLE' => array( 'handvat', 'hengsel', 'greep' ),
+		'SLEEVE' => array( 'mouw', 'hoes' ),
+	);
+
 	private static $choices = array(
 		'PLATE' => 'Plaatje; kan ook: bord (servies).',
 		'FAN' => 'Waaier; kan ook: ventilator.',
@@ -502,6 +545,45 @@ class MDO_Printdata {
 	}
 
 	/** Vertaling van één woord: eigen woordenlijst eerst, dan de ingebouwde. Null = onbekend. */
+	/** Woorden met meerdere betekenissen: [ WOORD => [ opties ] ]. */
+	public static function choice_words() {
+		$out = array();
+		foreach ( self::$choices as $w => $note ) {
+			$opts = self::$alts[ $w ] ?? array();
+			$cur  = isset( self::$words[ $w ] ) ? self::$words[ $w ] : '';
+			if ( $cur && ! in_array( $cur, $opts, true ) ) {
+				array_unshift( $opts, $cur );
+			}
+			if ( count( $opts ) > 1 ) {
+				$out[ $w ] = array( 'options' => $opts, 'note' => $note, 'default' => $cur );
+			}
+		}
+		return $out;
+	}
+
+	/** Andere namen voor een positie: de automatische, met elk keuzewoord vervangen door zijn alternatieven. */
+	public static function label_options( $position_id ) {
+		$base = self::auto_label( $position_id );
+		$opts = array( $base );
+		$cw   = self::choice_words();
+		foreach ( self::tokens( $position_id ) as $t ) {
+			if ( empty( $cw[ $t ] ) ) {
+				continue;
+			}
+			$cur = self::word( $t );
+			foreach ( $cw[ $t ]['options'] as $o ) {
+				if ( $cur && $o !== $cur ) {
+					$re  = '/(^|\s)' . preg_quote( $cur, '/' ) . '(?=\s|,|$)/iu';
+					$alt = preg_replace( $re, '$1' . $o, $base, 1 );
+					if ( $alt && $alt !== $base ) {
+						$opts[] = ucfirst( $alt );
+					}
+				}
+			}
+		}
+		return array_values( array_unique( $opts ) );
+	}
+
 	/** Losse letter (A, B, C…) in een positie: Midocean nummert zo meerdere vlakken van dezelfde kant. */
 	public static function is_letter( $t ) {
 		return 1 === strlen( $t ) && ctype_alpha( $t ) && ! in_array( $t, array( 'L', 'R' ), true ) && ! in_array( $t, self::$tech_tokens, true ) && ! isset( self::own_words()[ $t ] );
