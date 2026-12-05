@@ -23,6 +23,8 @@ class MDO_Xmas {
 		add_action( 'admin_init', array( __CLASS__, 'preset_eoy' ) );
 		add_action( 'init', array( __CLASS__, 'preview_switch' ) );
 		add_action( 'init', array( __CLASS__, 'visitor_switch' ), 5 );
+		add_action( 'admin_bar_menu', array( __CLASS__, 'admin_bar' ), 90 );
+		add_action( 'admin_post_mdo_xmas_toggle', array( __CLASS__, 'toggle' ) );
 		self::cache_vary();
 		add_action( 'save_post_product', array( __CLASS__, 'flush' ) );
 		add_action( 'pre_get_posts', array( __CLASS__, 'query' ), 20 );
@@ -107,6 +109,48 @@ class MDO_Xmas {
 		setcookie( self::ALL, $on ? '1' : '', $on ? time() + 30 * DAY_IN_SECONDS : time() - 3600, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
 		nocache_headers();
 		wp_safe_redirect( remove_query_arg( self::ALL ) );
+		exit;
+	}
+
+	/** Schakelaar in de zwarte beheerbalk: "Kerstmodus: aan/uit". */
+	public static function admin_bar( $bar ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+		$on = ! empty( self::opt()['on'] );
+		$bar->add_node( array(
+			'id'    => 'mdo-xmas',
+			'title' => '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:' . ( $on ? '#1F9D55' : '#8c8f94' ) . '"></span>Kerstmodus: ' . ( $on ? 'aan' : 'uit' ),
+			'href'  => admin_url( 'admin.php?page=' . self::SLUG ),
+		) );
+		$bar->add_node( array(
+			'parent' => 'mdo-xmas',
+			'id'     => 'mdo-xmas-toggle',
+			'title'  => $on ? 'Uitzetten' : 'Aanzetten',
+			'href'   => wp_nonce_url( admin_url( 'admin-post.php?action=mdo_xmas_toggle' ), 'mdo_xmas_toggle' ),
+		) );
+		$bar->add_node( array(
+			'parent' => 'mdo-xmas',
+			'id'     => 'mdo-xmas-settings',
+			'title'  => 'Instellingen',
+			'href'   => admin_url( 'admin.php?page=' . self::SLUG ),
+		) );
+	}
+
+	public static function toggle() {
+		if ( ! current_user_can( 'manage_woocommerce' ) || ! check_admin_referer( 'mdo_xmas_toggle' ) ) {
+			wp_die( 'Geen toegang' );
+		}
+		$o = self::opt();
+		if ( empty( $o['on'] ) && ! self::ids( $o ) ) {
+			wp_die( 'Er zijn nog geen kerstartikelen gevonden; aanzetten kan nog niet. <a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ) . '">Naar de kerstinstellingen</a>' );
+		}
+		$o['on'] = empty( $o['on'] ) ? 1 : 0;
+		update_option( self::OPT, $o, true );
+		self::flush();
+		self::purge_page_cache();
+		$back = wp_get_referer();
+		wp_safe_redirect( $back ? remove_query_arg( 'mdo_xmas', $back ) : home_url( '/' ) );
 		exit;
 	}
 
