@@ -12,7 +12,7 @@ class MDO_Collections {
 	const SLUG = 'mdo-collections';
 
 	const PRESETS = array(
-		'baby' => array( 'name' => "Baby's", 'words' => "baby\nslabbetje\nslab\nromper\nrammelaar\nbijtring\nspeen\nknuffel\nkraam" ),
+		'baby' => array( 'name' => "Baby's", 'words' => "baby\nslabbetje\nslab\nromper\nrammelaar\nbijtring\nspeen\nkraam\nspuugdoek\nhydrofiel\nbadcape" ),
 	);
 
 	public static function init() {
@@ -32,13 +32,21 @@ class MDO_Collections {
 		if ( empty( $all[ $slug ] ) ) {
 			return null;
 		}
-		return wp_parse_args( $all[ $slug ], array( 'name' => $slug, 'words' => '', 'desc' => 0, 'cats' => array(), 'include' => '', 'exclude' => array() ) );
+		return wp_parse_args( $all[ $slug ], array( 'name' => $slug, 'words' => '', 'desc' => 0, 'cats' => array(), 'include' => '', 'exclude' => array(), 'xmas_ok' => 0 ) );
 	}
 
 	/** Product-ID's van een collectie (leeg als hij niet bestaat). */
 	public static function ids( $slug ) {
 		$c = self::get( $slug );
-		return $c ? MDO_Xmas::ids( $c ) : array();
+		if ( ! $c ) {
+			return array();
+		}
+		$ids = MDO_Xmas::ids( $c );
+		// Kerstartikelen horen niet in een gewone collectie (kerstman-knuffel bij "baby"), tenzij aangevinkt.
+		if ( empty( $c['xmas_ok'] ) && 'kerst' !== $slug ) {
+			$ids = array_values( array_diff( $ids, MDO_Xmas::ids() ) );
+		}
+		return $ids;
 	}
 
 	/** Collectie op de huidige pagina (via de shortcode), of ''. */
@@ -108,6 +116,7 @@ class MDO_Collections {
 			'cats'    => array_values( array_filter( array_map( 'absint', (array) ( $in['cats'] ?? array() ) ) ) ),
 			'include' => sanitize_textarea_field( $in['include'] ?? '' ),
 			'exclude' => array_values( array_filter( array_map( 'absint', (array) ( $in['exclude'] ?? array() ) ) ) ),
+			'xmas_ok' => empty( $in['xmas_ok'] ) ? 0 : 1,
 		);
 		update_option( self::OPT, $all, false );
 		MDO_Xmas::flush();
@@ -171,6 +180,9 @@ class MDO_Collections {
 
 	private static function edit_page( $slug, $c ) {
 		$all  = MDO_Xmas::ids( array_merge( $c, array( 'exclude' => array() ) ) );
+		if ( empty( $c['xmas_ok'] ) ) {
+			$all = array_values( array_diff( $all, MDO_Xmas::ids() ) );
+		}
 		$excl = array_map( 'intval', (array) $c['exclude'] );
 		$kids = MDO_Xmas::cat_kids();
 		$o    = $c;
@@ -193,6 +205,8 @@ class MDO_Collections {
 			<input type="hidden" name="slug" value="<?php echo esc_attr( $slug ); ?>">
 			<table class="form-table" role="presentation">
 				<tr><th>Naam</th><td><input type="text" name="name" value="<?php echo esc_attr( $c['name'] ); ?>" class="regular-text"></td></tr>
+				<tr><th>Kerstartikelen</th><td><label><input type="checkbox" name="xmas_ok" value="1" <?php checked( $c['xmas_ok'] ); ?>> Kerstartikelen mogen in deze collectie</label>
+					<p class="description">Standaard uit: wat in de kerstmodus valt (bijv. een kerstman-knuffel) komt niet in deze collectie.</p></td></tr>
 				<?php MDO_Xmas::selection_rows( $o, $all, $excl, $kids, 'Woorden' ); ?>
 			</table>
 			<?php submit_button( 'Opslaan' ); ?>
