@@ -282,9 +282,22 @@ class MDO_Xmas {
 			return;
 		}
 		$o    = self::opt();
-		$text = trim( (string) $o['banner'] );
+		$shop = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' );
+		$list = is_front_page() || ( function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() ) ) || is_search();
+		if ( ! self::ids() ) {
+			// Alleen het voorbeeld, nog niets gevonden: zeg dat eerlijk.
+			$text = 'Voorbeeld kerstuiterlijk: er zijn nog geen kerstartikelen gevonden, je ziet alle producten';
+			$link = '';
+		} elseif ( $list ) {
+			$text = trim( (string) $o['banner'] );
+			$link = '';
+		} else {
+			// Productpagina, winkelwagen, account…: hier filteren we niet, dus niet beweren dat het alleen kerst is.
+			$text = 'Kerst bij PromoFun';
+			$link = ' <a href="' . esc_url( $shop ) . '">Bekijk alle kerstartikelen ›</a>';
+		}
 		$prev = empty( $o['on'] ) ? ' <a href="' . esc_url( add_query_arg( 'mdo_xmas', '0' ) ) . '">Voorbeeld sluiten</a>' : '';
-		echo '<div class="mdo-xmas-bar" role="note"><span class="mdo-xmas-lights" aria-hidden="true"></span><p>' . ( $text ? esc_html( $text ) : '' ) . $prev . '</p></div>'; // phpcs:ignore
+		echo '<div class="mdo-xmas-bar" role="note"><span class="mdo-xmas-lights" aria-hidden="true"></span><p>' . esc_html( $text ) . $link . $prev . '</p></div>'; // phpcs:ignore
 		echo '<div class="mdo-xmas-snow" aria-hidden="true"></div>';
 		echo '<script>(function(){var b=document.querySelector(".mdo-xmas-bar");if(b){document.body.insertBefore(b,document.body.firstChild);}var h=document.querySelector("#masthead,header.site-header,.mob-nav-wrapper");var s=document.querySelector(".mdo-xmas-snow");if(h&&s){h.appendChild(s);}document.querySelectorAll("img.custom-logo").forEach(function(i){if(i.parentNode.classList.contains("mdo-xmas-logo"))return;var w=document.createElement("span");w.className="mdo-xmas-logo";i.parentNode.insertBefore(w,i);w.appendChild(i);});})();</script>';
 	}
