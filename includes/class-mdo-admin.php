@@ -132,6 +132,11 @@ class MDO_Admin {
 	/** Waar posities/technieken voorkomen: [ 'pos' => [ id => [ master => 1 ] ], 'tech' => … ] (max. 3 per stuk). */
 	private static $used = array( 'pos' => array(), 'tech' => array() );
 
+	/** Voorbeeldproducten (master codes) waarin een positie/techniek voorkomt; seen() eerst aanroepen. */
+	public static function used_codes( $kind, $id ) {
+		return array_keys( self::$used[ $kind ][ $id ] ?? array() );
+	}
+
 	/** Linkjes naar (max. 3) producten waarin een drukpositie of techniek voorkomt. */
 	private static function used_links( $kind, $id ) {
 		static $map = null;
@@ -153,7 +158,7 @@ class MDO_Admin {
 	}
 
 	/** Posities en technieken die in de gesynchroniseerde producten voorkomen. */
-	private static function seen() {
+	public static function seen() {
 		$seen = get_option( MDO_Printdata::SEEN_OPTION, array() );
 		$pos  = array_flip( (array) ( $seen['positions'] ?? array() ) );
 		$tech = array_flip( (array) ( $seen['techniques'] ?? array() ) );
@@ -478,7 +483,7 @@ class MDO_Admin {
 					<?php echo $pill( 'zeker', ': ' . $counts['zeker'] ); ?>
 					<?php echo $pill( 'eigen', ': ' . $counts['eigen'] ); ?>
 				</p>
-				<p>Laat een veld leeg om de automatische vertaling te gebruiken.</p>
+				<p>Laat een veld leeg om de automatische vertaling te gebruiken. <a class="button" href="<?php echo esc_url( MDO_Export::labels_url() ); ?>">Download alle vertalingen (CSV)</a></p>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<?php wp_nonce_field( 'mdo_labels' ); ?>
 					<input type="hidden" name="action" value="mdo_labels">

@@ -8,6 +8,43 @@ defined( 'ABSPATH' ) || exit;
 class MDO_Export {
 	public static function init() {
 		add_action( 'admin_post_mdo_export', array( __CLASS__, 'run' ) );
+		add_action( 'admin_post_mdo_export_labels', array( __CLASS__, 'labels' ) );
+	}
+
+	public static function labels_url() {
+		return wp_nonce_url( admin_url( 'admin-post.php?action=mdo_export_labels' ), 'mdo_export_labels' );
+	}
+
+	/** Alle drukposities, onbekende woorden en technieken met de automatische en eigen vertaling. */
+	public static function labels() {
+		if ( ! current_user_can( 'manage_woocommerce' ) || ! check_admin_referer( 'mdo_export_labels' ) ) {
+			wp_die( 'Geen toegang.' );
+		}
+		list( $pos, $tech ) = MDO_Admin::seen();
+		$own_pos  = get_option( MDO_Printdata::LABELS_OPTION, array() );
+		$own_tech = get_option( 'mdo_technique_labels', array() );
+		$tech_nl  = get_option( 'mdo_technique_names', array() );
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="promofun-vertalingen-' . gmdate( 'Y-m-d' ) . '.csv"' );
+		$out = fopen( 'php://output', 'w' );
+		fwrite( $out, "\xEF\xBB\xBF" );
+		fputcsv( $out, array( 'soort', 'midocean', 'automatisch', 'zekerheid', 'toelichting', 'eigen_vertaling', 'gebruikt', 'voorbeeldproducten' ), ';' );
+		foreach ( $pos as $id ) {
+			$ex = MDO_Printdata::explain( $id );
+			fputcsv( $out, array( 'drukpositie', $id, MDO_Printdata::auto_label( $id ), $ex['status'], implode( ' | ', $ex['notes'] ), $own_pos[ $id ] ?? '', MDO_Printdata::label( $id ), implode( ' ', MDO_Admin::used_codes( 'pos', $id ) ) ), ';' );
+		}
+		foreach ( MDO_Printdata::unknown_words( $pos ) as $w => $info ) {
+			fputcsv( $out, array( 'onbekend woord', $w, '', 'onbekend', $info['count'] . ' posities', '', '', $info['example'] ), ';' );
+		}
+		foreach ( MDO_Printdata::own_words() as $w => $nl ) {
+			fputcsv( $out, array( 'eigen woord', $w, '', 'eigen', '', $nl, $nl, '' ), ';' );
+		}
+		foreach ( $tech as $id ) {
+			fputcsv( $out, array( 'techniek', $id, $tech_nl[ $id ] ?? '', '', '', $own_tech[ $id ] ?? '', ( $own_tech[ $id ] ?? '' ) ?: ( $tech_nl[ $id ] ?? '' ), implode( ' ', MDO_Admin::used_codes( 'tech', $id ) ) ), ';' );
+		}
+		fclose( $out );
+		exit;
 	}
 
 	public static function url() {
