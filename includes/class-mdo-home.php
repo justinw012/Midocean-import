@@ -228,7 +228,7 @@ class MDO_Home {
 
 			<section class="mdo-h-hero">
 				<div class="mdo-h-copy">
-					<p class="mdo-h-kicker"><?php echo MDO_Xmas::active() ? 'Kerstartikelen met je eigen logo' : 'Promotieartikelen met je eigen logo'; ?></p>
+					<p class="mdo-h-kicker"><?php echo MDO_Xmas::filtering() ? 'Kerstartikelen met je eigen logo' : 'Promotieartikelen met je eigen logo'; ?></p>
 					<h1 class="mdo-h-title"><?php foreach ( $lines as $i => $l ) : ?><span class="<?php echo count( $lines ) - 1 === $i ? 'mdo-grad' : ''; ?>"><?php echo esc_html( $l ); ?></span><?php endforeach; ?></h1>
 					<?php if ( $s['home_text'] ) : ?><p class="mdo-h-text"><?php echo esc_html( $s['home_text'] ); ?></p><?php endif; ?>
 					<p class="mdo-h-btns">
@@ -317,7 +317,7 @@ class MDO_Home {
 			if ( $popular ) :
 				?>
 			<section class="mdo-h-sec">
-				<div class="mdo-h-head"><h2><?php echo MDO_Xmas::active() ? 'Populair met kerst' : 'Populair'; ?></h2><a href="<?php echo esc_url( $shop_url ); ?>"><?php echo MDO_Xmas::active() ? 'Alle kerstartikelen' : 'Alle producten'; ?></a></div>
+				<div class="mdo-h-head"><h2><?php echo MDO_Xmas::filtering() ? 'Populair met kerst' : 'Populair'; ?></h2><a href="<?php echo esc_url( $shop_url ); ?>"><?php echo MDO_Xmas::filtering() ? 'Alle kerstartikelen' : 'Alle producten'; ?></a></div>
 				<ul class="products mdo-grid mdo-h-grid">
 					<?php foreach ( $popular as $id ) { echo self::card( $id ); } // phpcs:ignore ?>
 				</ul>

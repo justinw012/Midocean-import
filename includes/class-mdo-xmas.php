@@ -22,6 +22,8 @@ class MDO_Xmas {
 		add_action( 'admin_post_mdo_xmas', array( __CLASS__, 'save' ) );
 		add_action( 'admin_init', array( __CLASS__, 'preset_eoy' ) );
 		add_action( 'init', array( __CLASS__, 'preview_switch' ) );
+		add_action( 'init', array( __CLASS__, 'visitor_switch' ), 5 );
+		self::cache_vary();
 		add_action( 'save_post_product', array( __CLASS__, 'flush' ) );
 		add_action( 'pre_get_posts', array( __CLASS__, 'query' ), 20 );
 		add_filter( 'get_terms', array( __CLASS__, 'terms' ), 20, 3 );
@@ -87,6 +89,39 @@ class MDO_Xmas {
 		// voor bezoekers alleen als er kerstartikelen zijn.
 		self::$active = $preview || ( ! empty( $o['on'] ) && (bool) self::ids() );
 		return self::$active;
+	}
+
+	const ALL = 'mdo_xmas_all';
+
+	/** Kerstmodus aan én de bezoeker heeft niet gekozen voor "Bekijk alle producten". */
+	public static function filtering() {
+		return self::active() && empty( $_COOKIE[ self::ALL ] );
+	}
+
+	/** Bezoeker: ?mdo_xmas_all=1 toont alle producten (functioneel cookie), ?mdo_xmas_all=0 weer alleen kerst. */
+	public static function visitor_switch() {
+		if ( ! isset( $_GET[ self::ALL ] ) || is_admin() ) { // phpcs:ignore
+			return;
+		}
+		$on = '1' === $_GET[ self::ALL ]; // phpcs:ignore
+		setcookie( self::ALL, $on ? '1' : '', $on ? time() + 30 * DAY_IN_SECONDS : time() - 3600, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
+		nocache_headers();
+		wp_safe_redirect( remove_query_arg( self::ALL ) );
+		exit;
+	}
+
+	/** Paginacache: dit cookie verandert de pagina (LiteSpeed, WP Rocket). */
+	public static function cache_vary() {
+		add_filter( 'litespeed_vary_cookies', function ( $c ) {
+			$c   = (array) $c;
+			$c[] = MDO_Xmas::ALL;
+			return $c;
+		} );
+		add_filter( 'rocket_cache_dynamic_cookies', function ( $c ) {
+			$c   = (array) $c;
+			$c[] = MDO_Xmas::ALL;
+			return $c;
+		} );
 	}
 
 	/** Beheerder: ?mdo_xmas=1 bekijkt de site in kerstmodus (alleen voor jezelf), ?mdo_xmas=0 stopt. */
@@ -194,7 +229,7 @@ class MDO_Xmas {
 
 	/** Alleen de kerstartikelen uit een lijst, in dezelfde volgorde (lijst ongewijzigd als de modus uit staat). */
 	public static function keep( array $ids ) {
-		if ( ! self::active() || ! self::ids() ) {
+		if ( ! self::filtering() || ! self::ids() ) {
 			return $ids;
 		}
 		$set = array_flip( self::ids() );
@@ -246,6 +281,9 @@ class MDO_Xmas {
 		if ( ! self::active() ) {
 			self::hide_when_off( $q );
 			return;
+		}
+		if ( ! self::filtering() ) {
+			return; // bezoeker koos "Bekijk alle producten"
 		}
 		$pt = $q->get( 'post_type' );
 		$is = 'product' === $pt || ( is_array( $pt ) && in_array( 'product', $pt, true ) && 1 === count( $pt ) );
@@ -300,7 +338,7 @@ class MDO_Xmas {
 
 	/** Categorielijsten (menu, tegels): alleen categorieën met kerstartikelen, met dat aantal. */
 	public static function terms( $terms, $taxonomies, $args ) {
-		if ( self::$busy || ! in_array( 'product_cat', (array) $taxonomies, true ) || empty( $args['hide_empty'] ) || ! is_array( $terms ) || ! self::active() ) {
+		if ( self::$busy || ! in_array( 'product_cat', (array) $taxonomies, true ) || empty( $args['hide_empty'] ) || ! is_array( $terms ) || ! self::filtering() ) {
 			return $terms;
 		}
 		if ( ! self::ids() ) {
@@ -345,9 +383,12 @@ class MDO_Xmas {
 			// Alleen het voorbeeld, nog niets gevonden: zeg dat eerlijk.
 			$text = 'Voorbeeld kerstuiterlijk: er zijn nog geen kerstartikelen gevonden, je ziet alle producten';
 			$link = '';
+		} elseif ( ! self::filtering() ) {
+			$text = 'Kerst bij PromoFun · je ziet nu alle producten';
+			$link = ' <a href="' . esc_url( add_query_arg( self::ALL, '0' ) ) . '" rel="nofollow">Terug naar kerst ›</a>';
 		} elseif ( $list ) {
 			$text = trim( (string) $o['banner'] );
-			$link = '';
+			$link = ' <a href="' . esc_url( add_query_arg( self::ALL, '1' ) ) . '" rel="nofollow">Bekijk alle producten ›</a>';
 		} else {
 			// Productpagina, winkelwagen, account…: hier filteren we niet, dus niet beweren dat het alleen kerst is.
 			$text = 'Kerst bij PromoFun';
