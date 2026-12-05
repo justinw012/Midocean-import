@@ -19,6 +19,7 @@
     { id: 'fmt', label: 'Formaat', url: 'formaat', keys: function (r) { return r.ts && r.ts.fmt ? [r.ts.fmt] : []; } },
     { id: 'lines', label: 'Papier', url: 'papier', keys: function (r) { return r.ts && r.ts.lines ? [r.ts.lines] : []; } },
     { id: 'gsm', label: 'Stofgewicht', url: 'stof', b: [['a', 'Tot 150 g/m²', 0, 149], ['b', '150 – 200 g/m²', 150, 200], ['c', 'Meer dan 200 g/m²', 201, 1e9]], v: function (r) { return r.ts && !r.ts.fmt && !r.ts.lines && !r.ts.sheets && r.ts.gsm; } },
+    { id: 'pc', label: 'Soort', url: 'soort', keys: function (r) { return r.pc ? [r.pc] : []; } },
     { id: 'props', label: 'Eigenschappen', url: 'eigenschap', all: true, keys: function (r) { return (r.ts && r.ts.props) || []; } }
   ];
   function exKeys(g, r) {

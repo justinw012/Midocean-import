@@ -234,8 +234,10 @@ class MDO_Importer {
 				$product->update_meta_data( '_mdo_hidden', 1 );
 			}
 		} elseif ( $product->get_meta( '_mdo_hidden' ) ) {
-			$product->set_catalog_visibility( 'visible' );
 			$product->delete_meta_data( '_mdo_hidden' );
+			if ( ! $product->get_meta( MDO_Curate::META ) ) { // zelf verborgen via Assortiment: laten staan
+				$product->set_catalog_visibility( 'visible' );
+			}
 		}
 		$product->update_meta_data( '_mdo_master_code', $p['master_code'] );
 		$product->update_meta_data( '_mdo_documents', $p['documents'] );
@@ -244,6 +246,7 @@ class MDO_Importer {
 			'dimensions' => $p['dimensions'],
 			'origin'     => $p['origin'] ?? '',
 			'packaging'  => $p['packaging'] ?? '',
+			'class'      => $p['class'] ?? '',
 			'gender'     => $p['gender'] ?? '',
 			'sleeve'     => $p['sleeve'] ?? '',
 			'inner_qty'  => $p['inner_qty'] ?? 0,

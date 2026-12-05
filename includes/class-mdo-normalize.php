@@ -119,6 +119,7 @@ class MDO_Normalize {
 			'dimensions'  => (string) self::pick( $p, array( 'dimensions' ), '' ),
 			'origin'      => (string) self::pick( $p, array( 'country_of_origin' ), '' ),
 			'packaging'   => (string) self::pick( $p, array( 'packaging_after_printing' ), '' ),
+			'class'       => (string) self::pick( $p, array( 'product_class' ), '' ),
 			'commercial'  => (string) self::pick( $p, array( 'commercial_description' ), '' ),
 			'gender'      => (string) self::pick( $p, array( 'gender' ), '' ),
 			'sleeve'      => (string) self::pick( $p, array( 'sleeve' ), '' ),

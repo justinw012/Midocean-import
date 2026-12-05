@@ -400,6 +400,7 @@ class MDO_Filter {
 			't'    => $t,
 			'mat'  => $mat,
 			'mg'   => $mg,
+			'pc'   => trim( (string) ( $spec['class'] ?? '' ) ),
 			'ml'   => MDO_Frontend::capacity( $product ),
 			'ts'   => array_filter( MDO_Frontend::text_specs( $product ) ),
 			'rec'  => preg_match( '/recycl|gerecycl|rpet|\bgrs\b/i', $row['n'] . ' ' . $mat . ' ' . $product->get_short_description() ) ? 1 : 0,
