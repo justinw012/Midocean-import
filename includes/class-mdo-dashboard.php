@@ -303,12 +303,39 @@ class MDO_Dashboard {
 						$own_i = in_array( $path, (array) $s['categories'], true );
 						$own_h = in_array( $path, (array) $s['hidden_categories'], true );
 						$rows .= '<tr><td style="padding-left:' . ( 10 + 20 * $depth ) . 'px">' . esc_html( $name ) . ' <span style="color:#787C82">(' . (int) $n . ')</span></td>';
-						$rows .= '<td style="text-align:center"><input type="checkbox" name="categories[]" value="' . esc_attr( $path ) . '"' . checked( $own_i, true, false ) . '>' . ( ( $imp && ! $own_i ) ? ' <span style="color:#1E6B3A" title="Via bovenliggende categorie">✓</span>' : '' ) . '</td>';
+						$rows .= '<td style="text-align:center"><input type="checkbox" class="mdo-cat-imp" data-d="' . (int) $depth . '" name="categories[]" value="' . esc_attr( $path ) . '"' . checked( $own_i, true, false ) . '>' . ( ( $imp && ! $own_i ) ? ' <span style="color:#1E6B3A" title="Via bovenliggende categorie">✓</span>' : '' ) . '</td>';
 						$rows .= '<td style="text-align:center"><input type="checkbox" name="hidden_categories[]" value="' . esc_attr( $path ) . '"' . checked( $own_h, true, false ) . '></td></tr>';
 					}
 					$rows .= '</tbody></table></div><p></p>';
+					?>
+					<p>
+						<button type="button" class="button" id="mdo-cat-all">Alles in de winkel</button>
+						<button type="button" class="button" id="mdo-cat-none">Alles uitvinken</button>
+						<span class="description">Daarna "Categorieën opslaan" en "Nu alles bijwerken". Alles importeren duurt lang en vult je winkel met duizenden producten.</span>
+					</p>
+					<?php
 					echo self::form( 'categories', $rows, 'Categorieën opslaan', 'button button-primary' ); // phpcs:ignore
 					?>
+					<script>
+					(function () {
+						function set(on) {
+							document.querySelectorAll('.mdo-cat-imp').forEach(function (c) { c.checked = on && c.getAttribute('data-d') === '0'; });
+						}
+						var a = document.getElementById('mdo-cat-all'), n = document.getElementById('mdo-cat-none');
+						if (a) a.addEventListener('click', function () { set(true); });
+						if (n) n.addEventListener('click', function () { set(false); });
+					})();
+					</script>
+				<?php endif; ?>
+			</div>
+
+			<div style="<?php echo esc_attr( $card ); ?>">
+				<h2 style="margin-top:0">Export voor analyse</h2>
+				<p style="margin-top:0">Alle producten uit de Midocean-feed (ook wat niet in je winkel staat) als CSV: naam, omschrijvingen, materiaal, afmetingen, categorie, kleuren en of het in je winkel staat. Geen klant- of bestelgegevens.</p>
+				<?php if ( MDO_Export::available() ) : ?>
+					<a class="button button-primary" href="<?php echo esc_url( MDO_Export::url() ); ?>">Download CSV</a>
+				<?php else : ?>
+					<p><em>Nog geen productfeed op de server. Klik eerst op "Nu alles bijwerken".</em></p>
 				<?php endif; ?>
 			</div>
 
