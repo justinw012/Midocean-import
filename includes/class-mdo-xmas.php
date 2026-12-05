@@ -436,7 +436,7 @@ class MDO_Xmas {
 		} else {
 			// Productpagina, winkelwagen, account…: hier filteren we niet, dus niet beweren dat het alleen kerst is.
 			$text = 'Kerst bij PromoFun';
-			$link = ' <a href="' . esc_url( $shop ) . '">Bekijk alle kerstartikelen ›</a>';
+			$link = ' <a href="' . esc_url( $shop ) . '">Kerstartikelen</a> · <a href="' . esc_url( add_query_arg( self::ALL, '1', $shop ) ) . '" rel="nofollow">Alle producten ›</a>';
 		}
 		$prev = empty( $o['on'] ) ? ' <a href="' . esc_url( add_query_arg( 'mdo_xmas', '0' ) ) . '">Voorbeeld sluiten</a>' : '';
 		echo '<div class="mdo-xmas-bar" role="note"><span class="mdo-xmas-lights" aria-hidden="true"></span><p>' . esc_html( $text ) . $link . $prev . '</p></div>'; // phpcs:ignore
