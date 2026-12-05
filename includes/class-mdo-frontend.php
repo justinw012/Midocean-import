@@ -622,7 +622,10 @@ class MDO_Frontend {
 		}
 		$name = mb_strtolower( html_entity_decode( wp_strip_all_tags( (string) $product->get_name() ) ) );
 		$all  = $name . ' ' . mb_strtolower( html_entity_decode( wp_strip_all_tags( $product->get_short_description() . ' ' . $product->get_description() ) ) );
-		$all  = preg_replace( '/\s+/u', ' ', $all );
+		// Categorienamen tellen ook mee (bijv. "Laptoptassen tot 15,6 inch").
+		$cats = get_the_terms( $id, 'product_cat' );
+		$catx = is_array( $cats ) ? mb_strtolower( html_entity_decode( implode( ' · ', wp_list_pluck( $cats, 'name' ) ) ) ) : '';
+		$all  = preg_replace( '/\s+/u', ' ', $all . ' ' . $catx );
 		$out  = array( 'mah' => 0, 'inch' => 0, 'fmt' => '', 'lines' => '', 'sheets' => 0, 'gsm' => 0, 'props' => array() );
 
 		if ( preg_match( '/(?<![\d.,])(\d{1,2}[.\s]\d{3}|\d{3,5})\s*mah\b/u', $all, $m ) ) {
