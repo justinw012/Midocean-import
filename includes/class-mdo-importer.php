@@ -361,19 +361,22 @@ class MDO_Importer {
 		}
 		$p        = json_decode( file_get_contents( $file ), true );
 		$deadline = time() + MDO_Sync::BUDGET;
-		$hash     = md5( wp_json_encode( wp_list_pluck( $p['variants'], 'images' ) ) );
+		// Foto's op productniveau (sfeerfoto's, groepsfoto's) horen bij elke kleur, achter de eigen foto's.
+		$shared   = array_values( (array) ( $p['images'] ?? array() ) );
+		$hash     = md5( wp_json_encode( array( wp_list_pluck( $p['variants'], 'images' ), $shared ) ) );
 		if ( $product->get_meta( '_mdo_images_hash' ) === $hash ) {
 			return;
 		}
 
 		$first_gallery = null;
 		foreach ( $p['variants'] as $v ) {
-			$vid = wc_get_product_id_by_sku( $v['sku'] );
-			if ( ! $vid || ! $v['images'] ) {
+			$vid  = wc_get_product_id_by_sku( $v['sku'] );
+			$urls = array_values( array_unique( array_merge( (array) $v['images'], $shared ) ) );
+			if ( ! $vid || ! $urls ) {
 				continue;
 			}
 			$ids = array();
-			foreach ( $v['images'] as $url ) {
+			foreach ( $urls as $url ) {
 				if ( time() > $deadline ) {
 					// Later verder; al gedownloade afbeeldingen worden hergebruikt.
 					as_enqueue_async_action( 'mdo_import_images', array( $parent_id ), MDO_Sync::GROUP );
