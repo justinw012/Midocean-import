@@ -48,3 +48,9 @@ body.mdo-xmas.mdo-footer-on #colophon,body.mdo-xmas.mdo-footer-on .store-mart-li
 body.mdo-xmas ul.products li.product .mdo-imgbg{background:#FBF6EE!important}
 
 @media (prefers-reduced-motion:reduce){.mdo-xmas-snow,.mdo-xmas-lights{animation:none}}
+
+/* Bezoeker koos "alle producten": rustige balk, gewoon uiterlijk */
+.mdo-xmas-bar.is-plain{background:#F3EDFD;color:#3E1A8F;padding:8px 16px}
+.mdo-xmas-bar.is-plain p{color:#3E1A8F!important}
+.mdo-xmas-bar.is-plain p::before{content:"🎄 "}
+.mdo-xmas-bar.is-plain a{color:#6123E0!important}

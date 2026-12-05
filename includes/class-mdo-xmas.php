@@ -30,8 +30,8 @@ class MDO_Xmas {
 		add_action( 'pre_get_posts', array( __CLASS__, 'query' ), 20 );
 		add_filter( 'get_terms', array( __CLASS__, 'terms' ), 20, 3 );
 		add_filter( 'body_class', function ( $c ) {
-			if ( self::active() ) {
-				$c[] = 'mdo-xmas';
+			if ( self::filtering() ) {
+				$c[] = 'mdo-xmas'; // kerstuiterlijk alleen als de bezoeker in de kerstweergave zit
 			}
 			return $c;
 		} );
@@ -412,8 +412,10 @@ class MDO_Xmas {
 		if ( ! self::active() ) {
 			return;
 		}
-		wp_enqueue_style( 'mdo-xmas-colors', MDO_URL . 'assets/xmas-colors.css', array(), MDO_VERSION );
-		wp_enqueue_style( 'mdo-xmas', MDO_URL . 'assets/xmas.css', array( 'mdo-xmas-colors' ), MDO_VERSION );
+		if ( self::filtering() ) {
+			wp_enqueue_style( 'mdo-xmas-colors', MDO_URL . 'assets/xmas-colors.css', array(), MDO_VERSION );
+		}
+		wp_enqueue_style( 'mdo-xmas', MDO_URL . 'assets/xmas.css', array(), MDO_VERSION );
 	}
 
 	public static function banner() {
@@ -439,6 +441,12 @@ class MDO_Xmas {
 			$link = ' <a href="' . esc_url( $shop ) . '">Kerstartikelen</a> · <a href="' . esc_url( add_query_arg( self::ALL, '1', $shop ) ) . '" rel="nofollow">Alle producten ›</a>';
 		}
 		$prev = empty( $o['on'] ) ? ' <a href="' . esc_url( add_query_arg( 'mdo_xmas', '0' ) ) . '">Voorbeeld sluiten</a>' : '';
+		if ( ! self::filtering() ) {
+			// Bezoeker koos "alle producten": gewoon uiterlijk, alleen een rustige balk om terug te gaan.
+			echo '<div class="mdo-xmas-bar is-plain" role="note"><p>' . esc_html( $text ) . $link . $prev . '</p></div>'; // phpcs:ignore
+			echo '<script>(function(){var b=document.querySelector(".mdo-xmas-bar");if(b){document.body.insertBefore(b,document.body.firstChild);}})();</script>';
+			return;
+		}
 		echo '<div class="mdo-xmas-bar" role="note"><span class="mdo-xmas-lights" aria-hidden="true"></span><p>' . esc_html( $text ) . $link . $prev . '</p></div>'; // phpcs:ignore
 		echo '<div class="mdo-xmas-snow" aria-hidden="true"></div>';
 		echo '<script>(function(){var b=document.querySelector(".mdo-xmas-bar");if(b){document.body.insertBefore(b,document.body.firstChild);}var h=document.querySelector("#masthead,header.site-header,.mob-nav-wrapper");var s=document.querySelector(".mdo-xmas-snow");if(h&&s){h.appendChild(s);}document.querySelectorAll("img.custom-logo").forEach(function(i){if(i.parentNode.classList.contains("mdo-xmas-logo"))return;var w=document.createElement("span");w.className="mdo-xmas-logo";i.parentNode.insertBefore(w,i);w.appendChild(i);});})();</script>';
