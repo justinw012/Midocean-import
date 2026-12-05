@@ -134,7 +134,7 @@
       return true;
     },
     stock: function (r) { return !st.stock || calc(r).now; },
-    mat: function (r) { return !count(st.mat) || !!st.mat[matLabel(r.mat)]; },
+    mat: function (r) { if (!count(st.mat)) return true; var g = r.mg || []; return Object.keys(st.mat).some(function (m) { return g.indexOf(m) >= 0; }); },
     ml: function (r) { return !count(st.ml) || (r.ml > 0 && !!st.ml[capKey(r.ml)]); },
     rec: function (r) { return !st.rec || !!r.rec; },
     sz: function (r) { return !count(st.sz) || (r.sz || []).some(function (s) { return st.sz[s]; }); },
@@ -255,10 +255,10 @@
     // Materiaal
     list = subset('mat');
     var mats = {};
-    list.forEach(function (r) { var m = matLabel(r.mat); if (m) mats[m] = (mats[m] || 0) + 1; });
-    var top = Object.keys(mats).sort(function (a, b) { return mats[b] - mats[a]; }).slice(0, 10);
+    list.forEach(function (r) { (r.mg || []).forEach(function (m) { mats[m] = (mats[m] || 0) + 1; }); });
+    var top = Object.keys(mats).sort(function (a, b) { return mats[b] - mats[a]; }).slice(0, 12);
     Object.keys(st.mat).forEach(function (m) { if (top.indexOf(m) < 0) top.push(m); });
-    if (top.length > 1) h += grp('Materiaal', top.map(function (m) { return check('mat', m, esc(m), !!st.mat[m], mats[m] || 0); }).join(''), false);
+    if (top.length > 1 || (top.length === 1 && mats[top[0]] < list.length)) h += grp('Materiaal', top.map(function (m) { return check('mat', m, esc(m), !!st.mat[m], mats[m] || 0); }).join(''), true);
     // Overig
     var o = '';
     list = subset('rec'); i = list.filter(function (r) { return r.rec; }).length;

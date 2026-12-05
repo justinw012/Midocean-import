@@ -385,6 +385,7 @@ class MDO_Filter {
 
 		$spec = (array) $product->get_meta( '_mdo_specs' );
 		$mat  = trim( (string) ( $spec['material'] ?? '' ) );
+		$mg   = self::material_groups( $mat . ' ' . $product->get_name() );
 		$sz   = array_keys( $sizes );
 		usort( $sz, array( 'MDO_Importer', 'size_cmp' ) );
 
@@ -396,6 +397,7 @@ class MDO_Filter {
 			'ld'   => $ld,
 			't'    => $t,
 			'mat'  => $mat,
+			'mg'   => $mg,
 			'ml'   => MDO_Frontend::capacity( $product ),
 			'ts'   => array_filter( MDO_Frontend::text_specs( $product ) ),
 			'rec'  => preg_match( '/recycl|gerecycl|rpet|\bgrs\b/i', $row['n'] . ' ' . $mat . ' ' . $product->get_short_description() ) ? 1 : 0,
@@ -428,6 +430,44 @@ class MDO_Filter {
 		$row['_m'] = $mod;
 		update_post_meta( $id, self::META, $row ); // geen $product->save(): dat zou de wijzigdatum aanpassen
 		return $row;
+	}
+
+	/**
+	 * Materiaal in hoofdgroepen ("600D RPET polyester" → RPET, Polyester), zodat het filter
+	 * een handvol herkenbare keuzes heeft in plaats van tientallen varianten. Kan meerdere groepen geven.
+	 */
+	public static function material_groups( $txt ) {
+		$t   = ' ' . mb_strtolower( html_entity_decode( wp_strip_all_tags( (string) $txt ) ) ) . ' ';
+		$map = array(
+			'RPET / gerecycled' => '/rpet|gerecycl|recycled|r-pet/u',
+			'Polyester'         => '/polyester|\b\d{3,4}d\b/u',
+			'Nylon'             => '/nylon|polyamide/u',
+			'Katoen'            => '/katoen|cotton/u',
+			'Canvas'            => '/canvas/u',
+			'Jute'              => '/jute/u',
+			'Non-woven'         => '/non[- ]?woven/u',
+			'Vilt'              => '/vilt|felt\b/u',
+			'Kurk'              => '/kurk|cork/u',
+			'Leer / PU'         => '/leer|leder|leather|\bpu\b|kunstleer/u',
+			'Papier / karton'   => '/papier|paper|karton|carton|cardboard|kraft/u',
+			'Bamboe'            => '/bamboe|bamboo/u',
+			'Hout'              => '/\bhout|wood|beuken|eiken|acacia|walnoot/u',
+			'Glas'              => '/\bglas|glass|borosilica/u',
+			'Keramiek'          => '/keramiek|ceramic|porselein|porcelain|steengoed|stoneware/u',
+			'RVS / staal'       => '/rvs|roestvrij|stainless|staal|steel/u',
+			'Aluminium'         => '/aluminium|aluminum/u',
+			'Metaal'            => '/metaal|metal|zink|zinc|messing|brass|ijzer|iron/u',
+			'Siliconen'         => '/silicon/u',
+			'Kunststof'         => '/kunststof|plastic|\bpp\b|\bpe\b|\babs\b|\bps\b|tritan|\bpc\b|polypropyleen|polycarbonaat|acryl|pvc|eva\b/u',
+			'Tarwestro / bio'   => '/tarwe|wheat|pla\b|biologisch afbreekbaar|biodegradable/u',
+		);
+		$out = array();
+		foreach ( $map as $label => $re ) {
+			if ( preg_match( $re, $t ) ) {
+				$out[] = $label;
+			}
+		}
+		return $out;
 	}
 
 	private static function product_ids( $cat, $tag, $s, $tax = '', $term = 0, $col = '' ) {
