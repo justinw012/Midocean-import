@@ -13,6 +13,8 @@ class MDO_Printdata {
 	private static $words = array(
 		'FRONT'       => 'voorkant',
 		'AIRPLANE'    => 'vliegtuig',
+		'IDENTIFIER'  => 'naamlabel',
+		'LOCKER'      => 'slot',
 		'APRON'       => 'schort',
 		'MITTEN'      => 'ovenwant',
 		'MITTENS'     => 'ovenwanten',
@@ -307,6 +309,8 @@ class MDO_Printdata {
 		'LIGHT' => 'Lamp; kan ook: licht.',
 		'COVER' => 'Omslag (boek); kan ook: hoes of deksel.',
 		'TUMBLER' => 'Beker; kan ook: drinkbeker of tumbler.',
+		'IDENTIFIER' => 'Naamlabel; kan ook: adreslabel of herkenningslabel (bij tassen en koffers).',
+		'LOCKER' => 'Slot (bijv. kofferslot); kan ook: kluisje.',
 		'CONTAINER' => 'Bak; kan ook: houder of pot.',
 		'NEXT' => 'Naast: "next to" wordt "naast"; controleer de woordvolgorde.',
 		'ON' => 'Op: controleer de woordvolgorde.',

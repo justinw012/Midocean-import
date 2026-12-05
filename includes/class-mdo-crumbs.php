@@ -38,7 +38,17 @@ class MDO_Crumbs {
 		if ( function_exists( 'is_woocommerce' ) && is_woocommerce() && class_exists( 'WC_Breadcrumb' ) ) {
 			$b = new WC_Breadcrumb();
 			$b->add_crumb( 'Home', apply_filters( 'woocommerce_breadcrumb_home_url', home_url( '/' ) ) );
-			return $b->generate();
+			// Midocean gebruikt soms dezelfde naam op twee niveaus ("Reisaccessoires › Reisaccessoires"):
+			// dan alleen de diepste tonen.
+			$out = array();
+			foreach ( $b->generate() as $c ) {
+				$last = end( $out );
+				if ( $last && mb_strtolower( trim( wp_strip_all_tags( $last[0] ) ) ) === mb_strtolower( trim( wp_strip_all_tags( $c[0] ) ) ) ) {
+					array_pop( $out );
+				}
+				$out[] = $c;
+			}
+			return $out;
 		}
 		$out = array( array( 'Home', home_url( '/' ) ) );
 		if ( is_page() ) {

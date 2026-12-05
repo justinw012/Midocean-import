@@ -367,6 +367,15 @@
     }
     return url || pos.images[Object.keys(pos.images)[0]] || color.image;
   }
+  // Productfoto's; heeft het product (nog) geen eigen foto's, dan de aanzichten van de drukposities.
+  function photosFor(c) {
+    if (c.gallery && c.gallery.length) return c.gallery;
+    var seen = {}, out = [];
+    var add = function (u) { if (u && !seen[u]) { seen[u] = 1; out.push({ large: u, full: u, thumb: u, alt: '' }); } };
+    add(c.image);
+    (cfg.faces || []).forEach(function (f) { if (f.positions && f.positions[0]) add(posImg(f.positions[0], c)); });
+    return out;
+  }
   function previewHtml() {
     var face = faceByKey(st.face); if (!face) return '';
     var fs = st.faces[face.key], color = cfg.colors[st.color];
@@ -853,7 +862,7 @@
   // de drukposities en de gewone productfoto's van de gekozen kleur.
   var gal = document.getElementById('mdo-gallery'), galView = 'design';
   function stageHtml() {
-    var c = cfg.colors[st.color], g = c.gallery || [], design = galView === 'design' || !g[galView], face = faceByKey(st.face);
+    var c = cfg.colors[st.color], g = photosFor(c), design = galView === 'design' || !g[galView], face = faceByKey(st.face);
     var tabs = '<div class="mdo-stage-tabs" role="tablist">' +
       '<button type="button" role="tab" data-gview="design" class="' + (design ? 'is-on' : '') + '">Jouw ontwerp</button>' +
       (g.length ? '<button type="button" role="tab" data-gview="photos" class="' + (!design ? 'is-on' : '') + '">Productfoto\'s (' + g.length + ')</button>' : '') + '</div>';
