@@ -129,17 +129,47 @@ class MDO_Admin {
 		self::back( 'Vertalingen opgeslagen.' );
 	}
 
+	/** Waar posities/technieken voorkomen: [ 'pos' => [ id => [ master => 1 ] ], 'tech' => … ] (max. 3 per stuk). */
+	private static $used = array( 'pos' => array(), 'tech' => array() );
+
+	/** Linkjes naar (max. 3) producten waarin een drukpositie of techniek voorkomt. */
+	private static function used_links( $kind, $id ) {
+		static $map = null;
+		if ( null === $map ) {
+			global $wpdb;
+			$map = array();
+			foreach ( $wpdb->get_results( "SELECT pm.meta_value AS code, pm.post_id AS id FROM {$wpdb->postmeta} pm JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = '_mdo_master_code' AND p.post_type = 'product' AND p.post_status IN ('publish','draft','private')" ) as $r ) { // phpcs:ignore
+				$map[ strtoupper( $r->code ) ] = (int) $r->id;
+			}
+		}
+		$out = array();
+		foreach ( array_keys( self::$used[ $kind ][ $id ] ?? array() ) as $m ) {
+			$pid = $map[ strtoupper( $m ) ] ?? 0;
+			if ( $pid ) {
+				$out[] = '<a href="' . esc_url( get_permalink( $pid ) ) . '" target="_blank" rel="noopener" title="' . esc_attr( get_the_title( $pid ) ) . '">' . esc_html( $m ) . ' ↗</a>';
+			}
+		}
+		return $out ? '<div style="font-size:12px;margin-top:4px">Bijv. ' . implode( ' · ', $out ) . '</div>' : '';
+	}
+
 	/** Posities en technieken die in de gesynchroniseerde producten voorkomen. */
 	private static function seen() {
 		$seen = get_option( MDO_Printdata::SEEN_OPTION, array() );
 		$pos  = array_flip( (array) ( $seen['positions'] ?? array() ) );
 		$tech = array_flip( (array) ( $seen['techniques'] ?? array() ) );
 		foreach ( (array) glob( MDO_Settings::cache_dir( 'print' ) . '*.json' ) as $f ) {
-			$p = json_decode( (string) file_get_contents( $f ), true );
+			$p      = json_decode( (string) file_get_contents( $f ), true );
+			$master = basename( $f, '.json' );
 			foreach ( (array) ( $p['positions'] ?? array() ) as $ps ) {
 				$pos[ $ps['id'] ] = 1;
+				if ( count( self::$used['pos'][ $ps['id'] ] ?? array() ) < 3 ) {
+					self::$used['pos'][ $ps['id'] ][ $master ] = 1;
+				}
 				foreach ( (array) $ps['techs'] as $t ) {
 					$tech[ $t['id'] ] = 1;
+					if ( count( self::$used['tech'][ $t['id'] ] ?? array() ) < 3 ) {
+						self::$used['tech'][ $t['id'] ][ $master ] = 1;
+					}
 				}
 			}
 		}
@@ -466,7 +496,7 @@ class MDO_Admin {
 							<tr style="background:#FDE8E8">
 								<td><code><?php echo esc_html( $w ); ?></code></td>
 								<td><?php echo (int) $info['count']; ?> positie<?php echo 1 === $info['count'] ? '' : 's'; ?></td>
-								<td><code><?php echo esc_html( $info['example'] ); ?></code></td>
+								<td><code><?php echo esc_html( $info['example'] ); ?></code><?php echo self::used_links( 'pos', $info['example'] ); // phpcs:ignore ?></td>
 								<td><input type="text" name="word[<?php echo esc_attr( $w ); ?>]" value=""></td>
 							</tr>
 						<?php endforeach; ?>
@@ -494,7 +524,7 @@ class MDO_Admin {
 							$own = ! empty( $own_pos[ $id ] );
 							?>
 							<tr style="background:<?php echo esc_attr( $badge[ $own ? 'eigen' : $ex['status'] ][0] ); ?>">
-								<td><code><?php echo esc_html( $id ); ?></code></td>
+								<td><code><?php echo esc_html( $id ); ?></code><?php echo self::used_links( 'pos', $id ); // phpcs:ignore ?></td>
 								<td><?php echo esc_html( MDO_Printdata::auto_label( $id ) ); ?></td>
 								<td><?php echo $pill( $own ? 'eigen' : $ex['status'] ); ?></td>
 								<td style="font-size:12px;color:#444"><?php echo $ex['notes'] ? implode( '<br>', array_map( 'esc_html', $ex['notes'] ) ) : '–'; ?></td>
@@ -511,7 +541,7 @@ class MDO_Admin {
 						<tbody>
 						<?php foreach ( $seen_tech as $id ) : ?>
 							<tr>
-								<td><code><?php echo esc_html( $id ); ?></code></td>
+								<td><code><?php echo esc_html( $id ); ?></code><?php echo self::used_links( 'tech', $id ); // phpcs:ignore ?></td>
 								<td><?php echo esc_html( $tech_nl[ $id ] ?? '–' ); ?></td>
 								<td><input type="text" class="regular-text" name="tech[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $own_tech[ $id ] ?? '' ); ?>"></td>
 								<td><textarea name="techinfo[<?php echo esc_attr( $id ); ?>]" rows="3" style="width:100%"><?php echo esc_textarea( $own_info[ $id ] ?? '' ); ?></textarea></td>
