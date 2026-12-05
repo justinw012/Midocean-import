@@ -194,6 +194,28 @@
     return { face: face, fs: fs, opt: ch.opt, opts: ch.opts, w: d.w, h: d.h, d: d, rot: fs.rot || 0, colours: nColours(fs),
       canH: canH, canV: canV, al: canH ? (fs.al || 'c') : 'c', va: canV ? (fs.va || 'm') : 'm' };
   }
+  // Grootste formaat over alle technieken/drukvlakken van dit vlak.
+  function growInfo(sel, fs) {
+    var max = sel.d.max;
+    sel.opts.forEach(function (o) { var m = dims(o.pos, fs).max; if (m > max) max = m; });
+    return { max: max };
+  }
+  // Voordeligste andere keuze waarmee het gevraagde formaat past (of anders de grootste).
+  function growOffer(sel, fs, want) {
+    var color = cfg.colors[st.color], best = null, biggest = null;
+    var curQ = quote(color, st.qty, [{ tech: sel.opt.tech.id, colours: nColours(fs), w: sel.w, h: sel.h }]).perPc;
+    sel.opts.forEach(function (o) {
+      if (o.key === sel.opt.key) return;
+      var f2 = {}; for (var k in fs) f2[k] = fs[k]; f2.size = want;
+      var d = dims(o.pos, f2);
+      if (d.max <= sel.d.max) return;
+      var c = quote(color, st.qty, [{ tech: o.tech.id, colours: nColours(fs), w: d.w, h: d.h }]).perPc;
+      var cand = { opt: o, d: d, diff: c - curQ };
+      if (d.max >= want && (!best || cand.diff < best.diff)) best = cand;
+      if (!biggest || d.max > biggest.d.max) biggest = cand;
+    });
+    return best || biggest;
+  }
   function selections() {
     var out = [];
     cfg.faces.forEach(function (f) { var fs = st.faces[f.key]; if (fs.on) { var s = selection(f, fs); if (s) out.push(s); } });
@@ -543,8 +565,23 @@
     }
     if (!sel) return h + '<p class="mdo-warn">Voor deze keuze is op ' + esc(face.label.toLowerCase()) + ' geen techniek beschikbaar.</p>';
     var p = sel.opt.pos;
-    h += '<label class="mdo-size"><span class="mdo-row-between"><span class="mdo-lbl">Formaat</span><span class="mdo-muted" data-out="size">' + sel.w + ' × ' + sel.h + ' mm · max. ' + p.w + ' × ' + p.h + '</span></span>' +
-      '<input type="range" data-act="size" min="5" max="' + sel.d.max + '" step="1" value="' + sel.d.len + '"></label>';
+    // Schuifbalk tot het grootste formaat dat met een van de technieken kan. Voorbij de grens van de
+    // huidige techniek is de balk gearceerd; daar loslaten geeft een voorstel om over te stappen.
+    var big = growInfo(sel, fs), cutPct = big.max > sel.d.max ? Math.round((sel.d.max - 5) / Math.max(1, big.max - 5) * 100) : 100;
+    var valNow = fs.grow ? fs.grow : sel.d.len;
+    h += '<label class="mdo-size mdo-size-big"><span class="mdo-row-between"><span class="mdo-lbl">Formaat</span><span class="mdo-muted" data-out="size">' + sel.w + ' × ' + sel.h + ' mm · max. ' + p.w + ' × ' + p.h + '</span></span>' +
+      '<input type="range" data-act="size" min="5" max="' + big.max + '" step="1" value="' + valNow + '" style="--cut:' + cutPct + '%"' + (big.max > sel.d.max ? ' class="has-more"' : '') + '>' +
+      (big.max > sel.d.max && !fs.grow ? '<span class="mdo-size-more">Groter kan ook, tot ' + big.max + ' mm, met een andere techniek: schuif verder →</span>' : '') + '</label>';
+    if (fs.grow && fs.grow > sel.d.max) {
+      var g = growOffer(sel, fs, fs.grow);
+      if (g) {
+        h += '<div class="mdo-grow" role="alert"><p><strong>' + (g.d.max >= fs.grow ? 'Zo groot kan' : 'Groter kan') + ' met ' + esc(cfg.techniques[g.opt.tech.id].name.toLowerCase()) + '</strong>' +
+          (g.opt.pos.id !== p.id ? ' (drukvlak ' + g.opt.pos.w + ' × ' + g.opt.pos.h + ' mm)' : '') + ': tot ' + g.d.w + ' × ' + g.d.h + ' mm. ' +
+          (Math.abs(g.diff) < 0.005 ? 'Zelfde prijs.' : (g.diff > 0 ? eur(g.diff) + ' per stuk meer.' : eur(-g.diff) + ' per stuk minder.')) + '</p>' +
+          '<div class="mdo-row"><button type="button" class="button mdo-pill is-on" data-act="growyes" data-v="' + esc(g.opt.key) + '">Overstappen</button>' +
+          '<button type="button" class="mdo-pill" data-act="growno">Nee, houd ' + sel.w + ' × ' + sel.h + ' mm</button></div></div>';
+      }
+    }
     // Tip: in een smal, hoog vlak past een breed logo veel groter als het gedraaid wordt (en andersom).
     var pNow = sel.opt.pos, curD = dims(pNow, fs), altRot = ((fs.rot || 0) % 180) ? 0 : 90;
     var altD = dims(pNow, { mode: fs.mode, logo: fs.logo, text: fs.text, font: fs.font, rot: altRot, size: 0 });
@@ -1024,7 +1061,9 @@
     else if (a === 'fontopen') { st.fontOpen = !st.fontOpen; if (st.fontOpen) Object.keys(FONTS).forEach(loadFont); }
     else if (a === 'ink') fs.ink = v;
     else if (a === 'techinfo') { openTechInfo(); return; }
-    else if (a === 'techpick') { if (fs.pick === v) return; fs.pick = v; fs.size = null; }
+    else if (a === 'techpick') { if (fs.pick === v) return; fs.pick = v; fs.size = null; fs.grow = null; }
+    else if (a === 'growyes') { fs.pick = v; fs.size = fs.grow; fs.grow = null; }
+    else if (a === 'growno') { fs.grow = null; }
     else if (a === 'al') fs.al = v;
     else if (a === 'va') fs.va = v;
     else if (a === 'noteinfo') { openNoteInfo(); return; }
@@ -1045,7 +1084,8 @@
   root.addEventListener('change', function (e) {
     var t = e.target, a = t.getAttribute('data-act'), fs = curFace();
     if (a === 'toggle') { fs.on = t.checked; render(); }
-    else if (a === 'tech') { fs.pick = t.value; fs.size = null; render(); }
+    else if (a === 'tech') { fs.pick = t.value; fs.size = null; fs.grow = null; render(); }
+    else if (a === 'size') { render(); }
     else if (a === 'fontsel') { fs.font = t.value; render(); loadFont(fs.font); }
     else if (a === 'inkpick') { fs.ink = t.value; render(); }
     else if (a === 'qtyin') { clearTimeout(qtyTimer); var q = parseInt(t.value, 10); if (q > 0 && q !== st.qty) { st.qty = q; st.qtyOwn = true; focusQty = true; render(); } }
@@ -1070,7 +1110,11 @@
         if (q > 0 && q !== st.qty) { st.qty = q; st.qtyOwn = true; focusQty = true; render(); }
       }, 600);
     }
-    else if (a === 'size') { fs.size = parseInt(t.value, 10); soft(); }
+    else if (a === 'size') {
+      var v = parseInt(t.value, 10), sNow = selection(faceByKey(st.face), fs), lim = sNow ? sNow.d.max : v;
+      if (v > lim) { fs.grow = v; fs.size = lim; } else { fs.grow = null; fs.size = v; }
+      soft();
+    }
     else if (a === 'text') { fs.text = t.value; soft(); }
     else if (a === 'inkpick') { fs.ink = t.value; soft(); }
     else if (a === 'pms') { fs.pms = t.value; }

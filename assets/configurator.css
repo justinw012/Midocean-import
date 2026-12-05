@@ -312,3 +312,13 @@ html:has(body.mdo-configured),body.mdo-configured{overflow-x:clip!important;over
   .mdo-configured .mdo-stage .mdo-stage-strip.mdo-thumbs-all{justify-content:flex-start}
   .mdo-stage-strip.mdo-thumbs-all button{width:52px!important;height:52px!important;flex:0 0 52px}
 }
+
+/* Formaat: grotere schuifbalk; voorbij de grens van de huidige techniek gearceerd */
+.mdo-size-big input[type=range]{-webkit-appearance:none;appearance:none;height:14px;border-radius:999px;margin:10px 0 2px;background:linear-gradient(90deg,var(--pf-purple,#6123E0) 0 var(--cut,100%),transparent var(--cut,100%)),repeating-linear-gradient(135deg,#E6E0F5 0 6px,#F4F1FB 6px 12px)!important;padding:0!important;min-height:0!important;border:0!important}
+.mdo-size-big input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid var(--pf-purple,#6123E0);box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:grab}
+.mdo-size-big input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--pf-purple,#6123E0);box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:grab}
+.mdo-size-more{font-weight:400;font-size:12.5px;color:#6B6880;text-align:right}
+.mdo-grow{margin:8px 0 12px;padding:12px 14px;border-radius:14px;background:#F3EDFD;border:1px solid #D9CCF7;animation:mdoGrowIn .18s ease-out}
+.mdo-grow p{margin:0 0 10px;font-size:14px}
+.mdo-grow .mdo-row{gap:8px;flex-wrap:wrap}
+@keyframes mdoGrowIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
