@@ -631,7 +631,7 @@ class MDO_Frontend {
 				$out['mah'] = $v;
 			}
 		}
-		if ( preg_match( '/laptop|tablet|macbook|computer/u', $all ) && preg_match( '/(?<![\d.,])(\d{1,2}(?:[.,]\d)?)\s*(?:-?\s?inch|"|”|\'\'|duim)/u', $all, $m ) ) {
+		if ( preg_match( '/laptop|tablet|macbook|computer|notebookvak|notebook sleeve/u', $all ) && preg_match( '/(?<![\d.,])(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:-?\s?inch|"|”|“|″|\'\'|’’|duim|in\.)/u', $all, $m ) ) {
 			$v = (float) str_replace( ',', '.', $m[1] );
 			if ( $v >= 7 && $v <= 18 ) {
 				$out['inch'] = $v;
