@@ -12,6 +12,9 @@ class MDO_Printdata {
 
 	private static $words = array(
 		'FRONT'       => 'voorkant',
+		'AIRPLANE'    => 'vliegtuig',
+		'AEROPLANE'   => 'vliegtuig',
+		'PLANE'       => 'vliegtuig',
 		'BACK'        => 'achterkant',
 		'SIDE'        => 'zijkant',
 		'TOP'         => 'bovenkant',
@@ -360,13 +363,16 @@ class MDO_Printdata {
 	/** Vertaling van één woord: eigen woordenlijst eerst, dan de ingebouwde. Null = onbekend. */
 	/** Losse letter (A, B, C…) in een positie: Midocean nummert zo meerdere vlakken van dezelfde kant. */
 	public static function is_letter( $t ) {
-		return 1 === strlen( $t ) && ctype_alpha( $t ) && ! in_array( $t, self::$tech_tokens, true ) && ! isset( self::own_words()[ $t ] );
+		return 1 === strlen( $t ) && ctype_alpha( $t ) && ! in_array( $t, array( 'L', 'R' ), true ) && ! in_array( $t, self::$tech_tokens, true ) && ! isset( self::own_words()[ $t ] );
 	}
 
 	public static function word( $t ) {
 		$own = self::own_words();
 		if ( isset( $own[ $t ] ) ) {
 			return '-' === $own[ $t ] ? '' : $own[ $t ];
+		}
+		if ( 'L' === $t || 'R' === $t ) {
+			return 'L' === $t ? 'links' : 'rechts'; // L/R = links/rechts
 		}
 		if ( self::is_letter( $t ) ) {
 			return 'zijde ' . $t;
