@@ -95,7 +95,7 @@ class MDO_Curate {
 			'Voorraad'       => $p->is_in_stock() ? 'ja' : 'nee',
 			'Foto\'s'        => ( $p->get_image_id() ? 1 : 0 ) + count( $p->get_gallery_image_ids() ),
 			'Drukposities'   => count( (array) ( $print['positions'] ?? array() ) ),
-			'Technieken'     => $techs ? implode( ', ', array_values( $techs ) ) : '–',
+			'Technieken'     => $techs ? implode( ', ', array_values( array_unique( $techs ) ) ) : '–',
 			'Materiaal'      => (string) ( $spec['material'] ?? '' ),
 			'Afmetingen'     => (string) ( $spec['dimensions'] ?? '' ),
 			'Soort'          => (string) ( $spec['class'] ?? '' ),
@@ -184,6 +184,9 @@ class MDO_Curate {
 				'stock'  => $stock,
 				'disc'   => $disc,
 				'group'  => $base . '|' . mb_strtolower( (string) ( $spec['class'] ?? '' ) ),
+				'mat'    => mb_strtolower( trim( (string) ( $spec['material'] ?? '' ) ) ),
+				'dim'    => mb_strtolower( preg_replace( '/\s+/', '', (string) ( $spec['dimensions'] ?? '' ) ) ),
+				'nvar'   => count( $p->get_children() ),
 				'score'  => $score,
 				'hide'   => false,
 				'why'    => '',
@@ -220,10 +223,27 @@ class MDO_Curate {
 			} );
 			$best = $members[0];
 			foreach ( array_slice( $members, 1 ) as $id ) {
-				if ( ! $rows[ $id ]['hide'] ) {
-					$rows[ $id ]['best'] = $best;
+				if ( $rows[ $id ]['hide'] ) {
+					continue;
+				}
+				$rows[ $id ]['best'] = $best;
+				// Alleen voorstellen om te verbergen als het echt hetzelfde is: zelfde materiaal en maat,
+				// en het andere product heeft minstens evenveel uitvoeringen. Anders: alleen "vergelijk".
+				$diff = array();
+				if ( $rows[ $id ]['mat'] !== $rows[ $best ]['mat'] ) {
+					$diff[] = 'materiaal';
+				}
+				if ( $rows[ $id ]['dim'] !== $rows[ $best ]['dim'] ) {
+					$diff[] = 'afmetingen';
+				}
+				if ( $rows[ $id ]['nvar'] > $rows[ $best ]['nvar'] ) {
+					$diff[] = 'meer kleuren/maten';
+				}
+				if ( $diff ) {
+					$rows[ $id ]['why'] = 'Lijkt op ' . $rows[ $best ]['code'] . ', maar verschilt in ' . implode( ', ', $diff ) . ' – vergelijk zelf';
+				} else {
 					$rows[ $id ]['hide'] = true;
-					$rows[ $id ]['why']  = 'Bijna hetzelfde als ' . $rows[ $best ]['code'] . ' (die heeft ' . ( $rows[ $best ]['score'] > $rows[ $id ]['score'] ? 'meer foto\'s/voorraad/drukposities' : 'een lagere prijs' ) . ')';
+					$rows[ $id ]['why']  = 'Zelfde als ' . $rows[ $best ]['code'] . ' (zelfde materiaal en maat; die heeft ' . ( $rows[ $best ]['score'] > $rows[ $id ]['score'] ? 'meer foto\'s/voorraad/drukposities' : 'een lagere prijs' ) . ')';
 				}
 			}
 		}
@@ -320,6 +340,8 @@ class MDO_Curate {
 				.mdo-cur .mdo-cpick{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;flex:none}
 				.mdo-cur .mdo-ccard.is-sugg{border-color:#dba617;background:#fffbea}
 				.mdo-cur .mdo-ccard.is-hidden{opacity:.6}
+				.mdo-cur .mdo-ccard.is-cmp{border-color:#72aee6;background:#f0f6fc}
+				.mdo-cur .mdo-ccard.is-cmp .why{color:#135e96}
 				.mdo-cur img{width:64px;height:64px;object-fit:contain;background:#f6f7f7;border-radius:8px;flex:none}
 				.mdo-cur b{display:block;font-size:12.5px;line-height:1.3}
 				.mdo-cur small{display:block;color:#646970;font-size:11.5px;margin-top:2px}
@@ -342,7 +364,7 @@ class MDO_Curate {
 				<input type="hidden" name="cat" value="<?php echo (int) $cat; ?>">
 				<div class="mdo-cur">
 				<?php foreach ( $rows as $r ) : ?>
-					<div class="mdo-ccard <?php echo $r['hide'] ? 'is-sugg' : ''; ?> <?php echo $r['hidden'] ? 'is-hidden' : ''; ?>">
+					<div class="mdo-ccard <?php echo $r['hide'] ? 'is-sugg' : ( $r['best'] ? 'is-cmp' : '' ); ?> <?php echo $r['hidden'] ? 'is-hidden' : ''; ?>">
 						<input type="hidden" name="ids[]" value="<?php echo (int) $r['id']; ?>">
 						<label class="mdo-cpick" title="Verbergen"><input type="checkbox" class="mdo-cur-h<?php echo $r['hide'] ? ' is-sugg' : ''; ?>" name="hide[]" value="<?php echo (int) $r['id']; ?>" <?php checked( $r['hidden'] ); ?>>
 						<?php if ( $r['img'] ) : ?><img src="<?php echo esc_url( $r['img'] ); ?>" alt="" loading="lazy"><?php endif; ?></label>
