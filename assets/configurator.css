@@ -314,10 +314,14 @@ html:has(body.mdo-configured),body.mdo-configured{overflow-x:clip!important;over
 }
 
 /* Formaat: grotere schuifbalk; voorbij de grens van de huidige techniek gearceerd */
-.mdo-size-big input[type=range]{-webkit-appearance:none;appearance:none;height:14px;border-radius:999px;margin:10px 0 2px;background:linear-gradient(90deg,var(--pf-purple,#6123E0) 0 var(--cut,100%),transparent var(--cut,100%)),repeating-linear-gradient(135deg,#E6E0F5 0 6px,#F4F1FB 6px 12px)!important;padding:0!important;min-height:0!important;border:0!important}
+.mdo-size-big input[type=range]{-webkit-appearance:none;appearance:none;height:14px;border-radius:999px;margin:10px 0 2px;background:var(--bar,linear-gradient(90deg,var(--pf-purple,#6123E0),var(--pf-purple,#6123E0))),repeating-linear-gradient(135deg,#E6E0F5 0 6px,#F4F1FB 6px 12px)!important;padding:0!important;min-height:0!important;border:0!important}
 .mdo-size-big input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid var(--pf-purple,#6123E0);box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:grab}
 .mdo-size-big input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--pf-purple,#6123E0);box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:grab}
-.mdo-size-more{font-weight:400;font-size:12.5px;color:#6B6880;text-align:right}
+.mdo-size-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 6px;font-size:12.5px;color:#6B6880}
+.mdo-size-legend span{display:inline-flex;align-items:center;gap:6px}
+.mdo-size-legend i{display:inline-block;width:18px;height:8px;border-radius:999px}
+.mdo-size-legend i.is-more{background:repeating-linear-gradient(135deg,#D9CCF7 0 4px,#F4F1FB 4px 8px)}
+.mdo-grow.is-down{background:#E9F7EF;border-color:#B7E4C7}
 .mdo-grow{margin:8px 0 12px;padding:12px 14px;border-radius:14px;background:#F3EDFD;border:1px solid #D9CCF7;animation:mdoGrowIn .18s ease-out}
 .mdo-grow p{margin:0 0 10px;font-size:14px}
 .mdo-grow .mdo-row{gap:8px;flex-wrap:wrap}

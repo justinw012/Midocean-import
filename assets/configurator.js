@@ -194,27 +194,34 @@
     return { face: face, fs: fs, opt: ch.opt, opts: ch.opts, w: d.w, h: d.h, d: d, rot: fs.rot || 0, colours: nColours(fs),
       canH: canH, canV: canV, al: canH ? (fs.al || 'c') : 'c', va: canV ? (fs.va || 'm') : 'm' };
   }
-  // Grootste formaat over alle technieken/drukvlakken van dit vlak.
+  // Formaatgrenzen over alle technieken/drukvlakken van dit vlak:
+  // max = grootste formaat; cheap = grootste formaat dat met een goedkopere keuze kan.
   function growInfo(sel, fs) {
-    var max = sel.d.max;
-    sel.opts.forEach(function (o) { var m = dims(o.pos, fs).max; if (m > max) max = m; });
-    return { max: max };
+    var max = sel.d.max, cheap = 0, curCost = sel.opt.cost;
+    sel.opts.forEach(function (o) {
+      var m = dims(o.pos, fs).max;
+      if (m > max) max = m;
+      if (o.key !== sel.opt.key && o.cost < curCost - 0.004 && m > cheap) cheap = Math.min(m, sel.d.max);
+    });
+    return { max: max, cheap: cheap };
   }
-  // Voordeligste andere keuze waarmee het gevraagde formaat past (of anders de grootste).
-  function growOffer(sel, fs, want) {
+  // Andere keuze voor formaat "want": voordeligste waarmee het past. Bij up=true alleen keuzes
+  // met een groter vlak (anders de grootste); bij up=false alleen goedkopere.
+  function growOffer(sel, fs, want, up) {
     var color = cfg.colors[st.color], best = null, biggest = null;
     var curQ = quote(color, st.qty, [{ tech: sel.opt.tech.id, colours: nColours(fs), w: sel.w, h: sel.h }]).perPc;
     sel.opts.forEach(function (o) {
       if (o.key === sel.opt.key) return;
       var f2 = {}; for (var k in fs) f2[k] = fs[k]; f2.size = want;
       var d = dims(o.pos, f2);
-      if (d.max <= sel.d.max) return;
+      if (up !== false && d.max <= sel.d.max) return;
       var c = quote(color, st.qty, [{ tech: o.tech.id, colours: nColours(fs), w: d.w, h: d.h }]).perPc;
       var cand = { opt: o, d: d, diff: c - curQ };
+      if (up === false && (d.max < want || cand.diff > -0.004)) return;
       if (d.max >= want && (!best || cand.diff < best.diff)) best = cand;
       if (!biggest || d.max > biggest.d.max) biggest = cand;
     });
-    return best || biggest;
+    return best || (up === false ? null : biggest);
   }
   function selections() {
     var out = [];
@@ -567,20 +574,28 @@
     var p = sel.opt.pos;
     // Schuifbalk tot het grootste formaat dat met een van de technieken kan. Voorbij de grens van de
     // huidige techniek is de balk gearceerd; daar loslaten geeft een voorstel om over te stappen.
-    var big = growInfo(sel, fs), cutPct = big.max > sel.d.max ? Math.round((sel.d.max - 5) / Math.max(1, big.max - 5) * 100) : 100;
+    var big = growInfo(sel, fs), span = Math.max(1, big.max - 5);
+    var pct = function (v) { return Math.round((v - 5) / span * 1000) / 10 + '%'; };
     var valNow = fs.grow ? fs.grow : sel.d.len;
+    // Kleuren in de balk: groen = kan ook goedkoper, paars = huidige techniek, gestreept = andere techniek nodig.
+    var bg = 'linear-gradient(90deg,' + (big.cheap > 5 ? '#1F9D55 0 ' + pct(big.cheap) + ',' : '') + 'var(--pf-purple,#6123E0) ' + (big.cheap > 5 ? pct(big.cheap) : '0') + ' ' + pct(sel.d.max) + ',transparent ' + pct(sel.d.max) + ')';
     h += '<label class="mdo-size mdo-size-big"><span class="mdo-row-between"><span class="mdo-lbl">Formaat</span><span class="mdo-muted" data-out="size">' + sel.w + ' × ' + sel.h + ' mm · max. ' + p.w + ' × ' + p.h + '</span></span>' +
-      '<input type="range" data-act="size" min="5" max="' + big.max + '" step="1" value="' + valNow + '" style="--cut:' + cutPct + '%"' + (big.max > sel.d.max ? ' class="has-more"' : '') + '>' +
-      (big.max > sel.d.max && !fs.grow ? '<span class="mdo-size-more">Groter kan ook, tot ' + big.max + ' mm, met een andere techniek: schuif verder →</span>' : '') + '</label>';
-    if (fs.grow && fs.grow > sel.d.max) {
-      var g = growOffer(sel, fs, fs.grow);
-      if (g) {
-        h += '<div class="mdo-grow" role="alert"><p><strong>' + (g.d.max >= fs.grow ? 'Zo groot kan' : 'Groter kan') + ' met ' + esc(cfg.techniques[g.opt.tech.id].name.toLowerCase()) + '</strong>' +
-          (g.opt.pos.id !== p.id ? ' (drukvlak ' + g.opt.pos.w + ' × ' + g.opt.pos.h + ' mm)' : '') + ': tot ' + g.d.w + ' × ' + g.d.h + ' mm. ' +
-          (Math.abs(g.diff) < 0.005 ? 'Zelfde prijs.' : (g.diff > 0 ? eur(g.diff) + ' per stuk meer.' : eur(-g.diff) + ' per stuk minder.')) + '</p>' +
-          '<div class="mdo-row"><button type="button" class="button mdo-pill is-on" data-act="growyes" data-v="' + esc(g.opt.key) + '">Overstappen</button>' +
-          '<button type="button" class="mdo-pill" data-act="growno">Nee, houd ' + sel.w + ' × ' + sel.h + ' mm</button></div></div>';
-      }
+      '<input type="range" data-act="size" min="5" max="' + big.max + '" step="1" value="' + valNow + '" data-lim="' + sel.d.max + '" data-cheap="' + big.cheap + '" style="--bar:' + bg + '"></label>';
+    if (big.cheap > 5 || big.max > sel.d.max) {
+      h += '<div class="mdo-size-legend">' + (big.cheap > 5 ? '<span><i style="background:#1F9D55"></i>Kan goedkoper</span>' : '') +
+        '<span><i style="background:var(--pf-purple,#6123E0)"></i>' + esc(cfg.techniques[sel.opt.tech.id].name) + '</span>' +
+        (big.max > sel.d.max ? '<span><i class="is-more"></i>Groter, tot ' + big.max + ' mm, met andere techniek</span>' : '') + '</div>';
+    }
+    var offer = null, offerUp = true;
+    if (fs.grow && fs.grow > sel.d.max) offer = growOffer(sel, fs, fs.grow, true);
+    else if (fs.offerDown && !fs.noDown && big.cheap > 5 && sel.d.len <= big.cheap) { offer = growOffer(sel, fs, sel.d.len, false); offerUp = false; }
+    if (offer) {
+      var tn = esc(cfg.techniques[offer.opt.tech.id].name.toLowerCase());
+      h += '<div class="mdo-grow' + (offerUp ? '' : ' is-down') + '" role="alert"><p><strong>' + (offerUp ? (offer.d.max >= fs.grow ? 'Zo groot kan' : 'Groter kan') + ' met ' + tn : 'Dit formaat kan ook met ' + tn) + '</strong>' +
+        (offer.opt.pos.id !== p.id ? ' (drukvlak ' + offer.opt.pos.w + ' × ' + offer.opt.pos.h + ' mm)' : '') + (offerUp ? ': tot ' + offer.d.w + ' × ' + offer.d.h + ' mm. ' : '. ') +
+        (Math.abs(offer.diff) < 0.005 ? 'Zelfde prijs.' : (offer.diff > 0 ? eur(offer.diff) + ' per stuk meer.' : eur(-offer.diff) + ' per stuk goedkoper.')) + '</p>' +
+        '<div class="mdo-row"><button type="button" class="button mdo-pill is-on" data-act="growyes" data-v="' + esc(offer.opt.key) + '">' + (offerUp ? 'Overstappen' : 'Ja, goedkoper') + '</button>' +
+        '<button type="button" class="mdo-pill" data-act="growno">' + (offerUp ? 'Nee, houd ' + sel.w + ' × ' + sel.h + ' mm' : 'Nee, houd ' + esc(cfg.techniques[sel.opt.tech.id].name.toLowerCase())) + '</button></div></div>';
     }
     // Tip: in een smal, hoog vlak past een breed logo veel groter als het gedraaid wordt (en andersom).
     var pNow = sel.opt.pos, curD = dims(pNow, fs), altRot = ((fs.rot || 0) % 180) ? 0 : 90;
@@ -1061,9 +1076,9 @@
     else if (a === 'fontopen') { st.fontOpen = !st.fontOpen; if (st.fontOpen) Object.keys(FONTS).forEach(loadFont); }
     else if (a === 'ink') fs.ink = v;
     else if (a === 'techinfo') { openTechInfo(); return; }
-    else if (a === 'techpick') { if (fs.pick === v) return; fs.pick = v; fs.size = null; fs.grow = null; }
-    else if (a === 'growyes') { fs.pick = v; fs.size = fs.grow; fs.grow = null; }
-    else if (a === 'growno') { fs.grow = null; }
+    else if (a === 'techpick') { if (fs.pick === v) return; fs.pick = v; fs.size = null; fs.grow = null; fs.noDown = false; }
+    else if (a === 'growyes') { var keep = fs.grow || fs.size; fs.pick = v; fs.size = keep; fs.grow = null; fs.offerDown = false; fs.noDown = false; }
+    else if (a === 'growno') { if (!fs.grow) fs.noDown = true; fs.grow = null; fs.offerDown = false; }
     else if (a === 'al') fs.al = v;
     else if (a === 'va') fs.va = v;
     else if (a === 'noteinfo') { openNoteInfo(); return; }
@@ -1085,7 +1100,7 @@
     var t = e.target, a = t.getAttribute('data-act'), fs = curFace();
     if (a === 'toggle') { fs.on = t.checked; render(); }
     else if (a === 'tech') { fs.pick = t.value; fs.size = null; fs.grow = null; render(); }
-    else if (a === 'size') { render(); }
+    else if (a === 'size') { fs.offerDown = true; render(); }
     else if (a === 'fontsel') { fs.font = t.value; render(); loadFont(fs.font); }
     else if (a === 'inkpick') { fs.ink = t.value; render(); }
     else if (a === 'qtyin') { clearTimeout(qtyTimer); var q = parseInt(t.value, 10); if (q > 0 && q !== st.qty) { st.qty = q; st.qtyOwn = true; focusQty = true; render(); } }
@@ -1111,8 +1126,14 @@
       }, 600);
     }
     else if (a === 'size') {
-      var v = parseInt(t.value, 10), sNow = selection(faceByKey(st.face), fs), lim = sNow ? sNow.d.max : v;
+      // Bij een grens (einde goedkopere techniek, einde huidige techniek) blijft de knop even "hangen":
+      // pas wie duidelijk verder schuift, gaat er overheen.
+      var v = parseInt(t.value, 10), lim = parseInt(t.getAttribute('data-lim'), 10) || v, cheap = parseInt(t.getAttribute('data-cheap'), 10) || 0;
+      var zone = Math.max(2, Math.round((parseInt(t.max, 10) - 5) * 0.06));
+      if (v > lim && v <= lim + zone) { v = lim; t.value = v; }
+      if (cheap > 5 && v > cheap && v <= cheap + zone && cheap < lim) { v = cheap; t.value = v; }
       if (v > lim) { fs.grow = v; fs.size = lim; } else { fs.grow = null; fs.size = v; }
+      fs.offerDown = false;
       soft();
     }
     else if (a === 'text') { fs.text = t.value; soft(); }
