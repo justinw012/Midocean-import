@@ -99,6 +99,11 @@ class MDO_Curate {
 			'Materiaal'      => (string) ( $spec['material'] ?? '' ),
 			'Afmetingen'     => (string) ( $spec['dimensions'] ?? '' ),
 			'Soort'          => (string) ( $spec['class'] ?? '' ),
+			'Verpakking'     => (string) ( $spec['packaging'] ?? '' ),
+			'Herkomst'       => (string) ( $spec['origin'] ?? '' ),
+			'Per doos'       => (string) ( $spec['outer_qty'] ?? '' ),
+			'Nieuw sinds'    => (string) $p->get_meta( '_mdo_release' ),
+			'Omschrijving'   => trim( preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( $p->get_description() ) ) ) ),
 		);
 		if ( $ml ) {
 			$out['Inhoud'] = MDO_Frontend::capacity_label( $ml );
