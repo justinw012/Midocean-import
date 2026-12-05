@@ -201,6 +201,7 @@ body.mdo-has-bar{padding-bottom:84px}
   .mdo-leftcol.is-sticky{position:sticky;top:calc(var(--wp-admin--admin-bar--height,0px) + 16px);align-self:flex-start;z-index:2}
   .mdo-leftcol .mdo-gallery{width:100%!important;float:none!important;margin:0!important}
   .mdo-leftcol .woocommerce-tabs{margin-top:24px;clear:none;width:100%}
+  .mdo-leftcol .mdo-track.is-stick>.mdo-gallery,.mdo-leftcol .mdo-track.is-stick>.mdo-gallery.mdo-stage{position:sticky!important;top:calc(var(--wp-admin--admin-bar--height,0px) + 16px);z-index:2}
   .mdo-leftcol .woocommerce-tabs ul.tabs{margin-bottom:12px}
 }
 @media (max-width:767px){

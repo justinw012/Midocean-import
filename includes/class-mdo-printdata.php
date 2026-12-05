@@ -13,6 +13,12 @@ class MDO_Printdata {
 	private static $words = array(
 		'FRONT'       => 'voorkant',
 		'AIRPLANE'    => 'vliegtuig',
+		'APRON'       => 'schort',
+		'MITTEN'      => 'ovenwant',
+		'MITTENS'     => 'ovenwanten',
+		'MITT'        => 'want',
+		'GLOVES'      => 'handschoenen',
+		'OVEN'        => 'oven',
 		'AEROPLANE'   => 'vliegtuig',
 		'PLANE'       => 'vliegtuig',
 		'BACK'        => 'achterkant',
