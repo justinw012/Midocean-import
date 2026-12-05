@@ -11,6 +11,129 @@ class MDO_Printdata {
 	const META = '_mdo_printdata';
 
 	private static $words = array(
+		'CHEESE_FORK' => 'kaasvork',
+		'CHEESE_KNIFE' => 'kaasmes',
+		'TEA_POT' => 'theepot',
+		'MEASURING_CUP' => 'maatbeker',
+		'KEY_RING' => 'sleutelring',
+		'SLEEPING_BAG' => 'slaapzak',
+		'SHOULDER_STRAP' => 'schouderband',
+		'BOTTLE_OPENER' => 'flesopener',
+		'BALL_PEN' => 'balpen',
+		'EGG_TRAY' => 'eierhouder',
+		'PENCIL_CASE' => 'etui',
+		'MOUSE_PAD' => 'muismat',
+		'USB_STICK' => 'USB-stick',
+		'PVC_BAG' => 'PVC-tas',
+		'PAPER_ENVELOPE' => 'papieren envelop',
+		'PAPER_INSERT' => 'papieren inleg',
+		'METAL_PLATE' => 'metalen plaatje',
+		'METAL_CAP' => 'metalen dop',
+		'STEEL_PLATE' => 'stalen plaatje',
+		'LEATHER_PART' => 'leren deel',
+		'TABLE_TOP' => 'tafelblad',
+		'SMALL_BAG' => 'kleine tas',
+		'BIG_CUP' => 'grote beker',
+		'SMALL_CUP' => 'kleine beker',
+		'BIG_PLUG' => 'grote stekker',
+		'SMALL_PLUG' => 'kleine stekker',
+		'RED_LIGHT' => 'rode lamp',
+		'WHITE_LIGHT' => 'witte lamp',
+		'RED_STICK' => 'rode stok',
+		'BLACK_STRAP' => 'zwarte band',
+		'GREEN_STRAP' => 'groene band',
+		'YELLOW_STRAP' => 'gele band',
+		'ORANGE_STRAP' => 'oranje band',
+		'COLOUR_PART' => 'gekleurd deel',
+		'COLOR_PART' => 'gekleurd deel',
+		'IN_LINE_OF' => 'in lijn met',
+		'BACK_REST' => 'rugleuning',
+		'CM_SIDE' => 'zijde met cm',
+		'INCH_SIDE' => 'zijde met inch',
+		'ROUND_SCREEN' => 'rondom',
+		'ABOVE_SCREEN' => 'boven scherm',
+		'UNDER_SCREEN' => 'onder scherm',
+		'BELOW_SCREEN' => 'onder scherm',
+		'SALT' => 'zout',
+		'PEPPER' => 'peper',
+		'DIFFUSER' => 'geurverspreider',
+		'COLOR' => 'kleur',
+		'COLOUR' => 'kleur',
+		'GOOGLES' => 'bril',
+		'GOGGLES' => 'bril',
+		'BLADE' => 'lemmet',
+		'BOWL' => 'kom',
+		'BRACE' => 'beugel',
+		'BRUSH' => 'borstel',
+		'GRASS' => 'gras',
+		'LAPEL' => 'revers',
+		'CEL' => 'cel',
+		'CELL' => 'cel',
+		'RANDOM' => 'willekeurig',
+		'STAMP' => 'stempel',
+		'COOKIE' => 'koekje',
+		'GIFT' => 'cadeau',
+		'STRAPS' => 'banden',
+		'UTENSILS' => 'bestek',
+		'ANTI' => 'anti',
+		'DRIP' => 'druppel',
+		'BARELL' => 'huls',
+		'BELLOW' => 'onder',
+		'BLENDER' => 'blender',
+		'BUSINESSCART' => 'visitekaartje',
+		'BUSINESSCARD' => 'visitekaartje',
+		'CARABINER' => 'karabijnhaak',
+		'CART' => 'kaart',
+		'CHIMNEY' => 'schoorsteen',
+		'CRANK' => 'slinger',
+		'CUTTING' => 'snij',
+		'DATA' => 'data',
+		'DIVOT' => 'pitch',
+		'EARFLAP' => 'oorflap',
+		'ENVELOP' => 'envelop',
+		'AID' => 'hulp',
+		'KIT' => 'set',
+		'INK' => 'inkt',
+		'MAP' => 'kaart',
+		'MULTITOOL' => 'multitool',
+		'RADIO' => 'radio',
+		'RAKE' => 'hark',
+		'SCRAPER' => 'schraper',
+		'SNOWFLAKE' => 'sneeuwvlok',
+		'SQUEEZER' => 'pers',
+		'STICKER' => 'sticker',
+		'STOPPER' => 'stop',
+		'TONG' => 'tang',
+		'ALL' => 'alle',
+		'OVER' => 'over',
+		'BACKGROUND' => 'achtergrond',
+		'PANTS' => 'broek',
+		'TORSS' => 'torso',
+		'TORSO' => 'torso',
+		'TRAIN' => 'trein',
+		'WARMER' => 'warmer',
+		'SUPPORT' => 'steun',
+		'BLOCKER' => 'blocker',
+		'RH' => 'rechtshandig',
+		'LH' => 'linkshandig',
+		'SOLAR_CEL' => 'zonnecel',
+		'FULL_COLOR' => 'full colour',
+		'FIRST_AID_KIT' => 'EHBO-set',
+		'DATA_BLOCKER' => 'USB-datablocker',
+		'SCREEN_BLOCKER' => 'webcamschuifje',
+		'CUTTING_BOARD' => 'snijplank',
+		'ANTI_DRIP_COLLAR' => 'antidruppelring',
+		'ALL_OVER' => 'rondom',
+		'DIVOT_TOOL' => 'pitchvork',
+		'CARD_HOLDER' => 'kaarthouder',
+		'BUSINESSCARD_HOLDER' => 'visitekaarthouder',
+		'INK_BOX' => 'inktdoos',
+		'WRIST_SUPPORT' => 'polssteun',
+		'STAMP_COOKIE' => 'koekjesstempel',
+		'ON_WHITE' => 'op wit',
+		'LEFT_OF' => 'links van',
+		'RIGHT_OF' => 'rechts van',
+		'CAP_OF' => 'dop van',
 		'FRONT'       => 'voorkant',
 		'AIRPLANE'    => 'vliegtuig',
 		'IDENTIFIER'  => 'naamlabel',
@@ -350,7 +473,15 @@ class MDO_Printdata {
 	);
 
 	// Tokens die alleen de techniek aanduiden, niet de plek.
-	private static $tech_tokens = array( 'PD', 'PAD', 'TD1', 'TD', 'LASER', 'DL', 'RD', 'DO', 'T1', 'S', 'P' );
+	private static $tech_tokens = array( 'PD', 'PAD', 'TD1', 'TD', 'LASER', 'DL', 'RD', 'DO', 'T1', 'S', 'P', 'TS', 'TC', 'STR', 'LY', 'TT', 'TR', 'TSM', 'TST', 'TDT', 'ROUNDCREEN', 'ROUNSCREEN', 'E', 'T' );
+
+	/** Vaste begrippen van meerdere woorden: worden één woord (met _) vóór het vertalen. */
+	private static $phrases = array(
+		'FIRST AID KIT', 'ANTI DRIP COLLAR', 'BUSINESSCART HOLDER', 'BUSINESSCARD HOLDER', 'SOLAR CEL', 'SOLAR CELL', 'FULL COLOR', 'FULL COLOUR',
+		'DATA BLOCKER', 'SCREEN BLOCKER', 'CUTTING BOARD', 'ALL OVER', 'DIVOT TOOL', 'CART HOLDER', 'CARD HOLDER', 'INK BOX', 'WRIST SUPPORT',
+		'STAMP COOKIE', 'ON WHITE', 'LEFT OF', 'RIGHT OF', 'CAP OF',
+		'CHEESE FORK', 'CHEESE KNIFE', 'TEA POT', 'MEASURING CUP', 'KEY RING', 'SLEEPING BAG', 'SHOULDER STRAP', 'BOTTLE OPENER', 'BALL PEN', 'EGG TRAY', 'PENCIL CASE', 'MOUSE PAD', 'USB STICK', 'PVC BAG', 'PAPER ENVELOPE', 'PAPER INSERT', 'METAL PLATE', 'METAL CAP', 'STEEL PLATE', 'LEATHER PART', 'TABLE TOP', 'SMALL BAG', 'BIG CUP', 'SMALL CUP', 'BIG PLUG', 'SMALL PLUG', 'RED LIGHT', 'WHITE LIGHT', 'RED STICK', 'BLACK STRAP', 'GREEN STRAP', 'YELLOW STRAP', 'ORANGE STRAP', 'COLOUR PART', 'COLOR PART', 'IN LINE OF', 'BACK REST', 'CM SIDE', 'INCH SIDE', 'ROUND SCREEN', 'ABOVE SCREEN', 'UNDER SCREEN', 'BELOW SCREEN',
+	);
 
 	const LABELS_OPTION = 'mdo_position_labels';
 	const SEEN_OPTION   = 'mdo_positions_seen';
@@ -393,9 +524,17 @@ class MDO_Printdata {
 	/** Woorden in een positie-id; "SIDE1" wordt "SIDE 1", haakjes om techniekcodes vallen weg. */
 	public static function tokens( $position_id ) {
 		$id = strtoupper( trim( (string) $position_id ) );
+		$id = preg_replace( '/\((B|E|PD|PAD|S|P|T|L|DL|DO|TD|TS|TC)\)/', ' ', $id ); // techniekcode tussen haakjes
+		$id = preg_replace( '/\b(TD|PD|RD|RS|TS|DO|ST|T|P|S|L)\d\b/', ' ', $id );   // techniekcode met nummer (TD1, T1, P2…)
+		$id = preg_replace( '/\b(LEFT|RIGHT) H\b/', '$1 HANDED', $id );
 		$id = preg_replace( '/\(([A-Z0-9\/]+)\)/', '$1', $id );
 		$id = preg_replace( '/([A-Z]{2,})(\d+)\b/', '$1 $2', $id );
-		return array_values( array_filter( preg_split( '/\s+/', $id ), 'strlen' ) );
+		$id = ' ' . preg_replace( '/\s+/', ' ', $id ) . ' ';
+		foreach ( self::$phrases as $ph ) {
+			$key = str_replace( array( 'SOLAR CELL', 'FULL COLOUR', 'CART HOLDER', 'BUSINESSCART HOLDER' ), array( 'SOLAR CEL', 'FULL COLOR', 'CARD HOLDER', 'BUSINESSCARD HOLDER' ), $ph );
+			$id  = str_replace( ' ' . $ph . ' ', ' ' . str_replace( ' ', '_', $key ) . ' ', $id );
+		}
+		return array_values( array_filter( preg_split( '/\s+/', trim( $id ) ), 'strlen' ) );
 	}
 
 	/** Woorden die nog niet vertaald zijn, met hoe vaak ze voorkomen en een voorbeeld. */
@@ -481,10 +620,7 @@ class MDO_Printdata {
 				$notes[] = $t . ' → ' . self::word( $t ) . ': ' . self::$choices[ $t ];
 			}
 		}
-		if ( $places > 1 ) {
-			if ( 'zeker' === $status ) {
-				$status = 'keuze';
-			}
+		if ( $places > 2 ) {
 			$notes[] = 'Woordvolgorde automatisch gekozen; controleer of het goed loopt.';
 		}
 		if ( $dropped ) {
@@ -528,7 +664,7 @@ class MDO_Printdata {
 			}
 		}
 		$label = trim( implode( ' ', $out ) );
-		return '' === $label ? $position_id : ucfirst( $label );
+		return '' === $label ? 'Drukvlak' : ucfirst( $label );
 	}
 
 	private static function overlap( $a, $b ) {

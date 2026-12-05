@@ -912,19 +912,17 @@
   // Desktop: beschrijving en specificaties altijd links onder het voorbeeld. Het voorbeeld scrollt mee
   // in een "spoor" dat zo hoog is als de keuzes rechts min de beschrijving; zo blijft het in beeld
   // tijdens het kiezen en komt de beschrijving onderaan netjes naast het einde van de keuzes uit.
+  // Desktop: beschrijving en specificaties direct links onder het voorbeeld. Past dat samen in beeld,
+  // dan scrollt de linkerkolom mee tijdens het kiezen; anders scrollt hij gewoon met de pagina.
   var sizing = false;
   function sizeTrack() {
     if (!leftCol || sizing) return;
     sizing = true;
-    leftCol.classList.remove('is-sticky');
-    if (mobile.matches) { track.style.minHeight = ''; track.classList.remove('is-stick'); sizing = false; return; }
+    track.style.minHeight = '';
+    track.classList.remove('is-stick');
+    if (mobile.matches) { leftCol.classList.remove('is-sticky'); sizing = false; return; }
     if (tabsEl.parentNode !== leftCol) leftCol.appendChild(tabsEl);
-    var sm = document.querySelector('.mdo-configured .summary, .product .summary');
-    var sumH = sm ? sm.getBoundingClientRect().height : 0;
-    var tabsH = tabsEl.getBoundingClientRect().height + 24;
-    var galH = gal.getBoundingClientRect().height;
-    track.style.minHeight = Math.max(galH, sumH - tabsH) + 'px';
-    track.classList.toggle('is-stick', galH <= window.innerHeight - 40);
+    leftCol.classList.toggle('is-sticky', leftCol.getBoundingClientRect().height <= window.innerHeight - 40);
     sizing = false;
   }
   window.addEventListener('resize', function () { sizeTrack(); });
