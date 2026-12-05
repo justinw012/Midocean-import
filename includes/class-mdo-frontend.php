@@ -311,6 +311,28 @@ class MDO_Frontend {
 		if ( $ml ) {
 			$rows['Inhoud'] = self::capacity_label( $ml );
 		}
+		$ts = self::text_specs( $product );
+		if ( $ts['mah'] ) {
+			$rows['Capaciteit'] = number_format_i18n( $ts['mah'] ) . ' mAh';
+		}
+		if ( $ts['inch'] ) {
+			$rows['Geschikt voor laptop'] = 'tot ' . str_replace( '.', ',', (string) $ts['inch'] ) . ' inch';
+		}
+		if ( $ts['fmt'] ) {
+			$rows['Formaat'] = $ts['fmt'];
+		}
+		if ( $ts['lines'] ) {
+			$rows['Papier'] = $ts['lines'];
+		}
+		if ( $ts['sheets'] ) {
+			$rows['Aantal vellen'] = $ts['sheets'];
+		}
+		if ( $ts['gsm'] ) {
+			$rows[ ( $ts['fmt'] || $ts['lines'] || $ts['sheets'] ) ? 'Papiergewicht' : 'Stofgewicht' ] = $ts['gsm'] . ' g/m²';
+		}
+		if ( $ts['props'] ) {
+			$rows['Eigenschappen'] = implode( ', ', $ts['props'] );
+		}
 		if ( ! empty( $s['dimensions'] ) ) {
 			$rows['Afmetingen'] = $s['dimensions'];
 		}
@@ -585,6 +607,80 @@ class MDO_Frontend {
 			}
 		}
 		return $memo[ $id ] = $ml;
+	}
+
+	/**
+	 * Eigenschappen die Midocean alleen in de naam of omschrijving zet:
+	 * mAh (powerbank), laptopformaat (inch), papierformaat, liniëring en aantal vellen (notitieboek),
+	 * stofgewicht (g/m²) en kenmerken van drinkwaren. Ontbrekend = 0 / '' / leeg.
+	 */
+	public static function text_specs( $product ) {
+		static $memo = array();
+		$id = $product->get_id();
+		if ( isset( $memo[ $id ] ) ) {
+			return $memo[ $id ];
+		}
+		$name = mb_strtolower( html_entity_decode( wp_strip_all_tags( (string) $product->get_name() ) ) );
+		$all  = $name . ' ' . mb_strtolower( html_entity_decode( wp_strip_all_tags( $product->get_short_description() . ' ' . $product->get_description() ) ) );
+		$all  = preg_replace( '/\s+/u', ' ', $all );
+		$out  = array( 'mah' => 0, 'inch' => 0, 'fmt' => '', 'lines' => '', 'sheets' => 0, 'gsm' => 0, 'props' => array() );
+
+		if ( preg_match( '/(?<![\d.,])(\d{1,2}[.\s]\d{3}|\d{3,5})\s*mah\b/u', $all, $m ) ) {
+			$v = (int) preg_replace( '/\D/', '', $m[1] );
+			if ( $v >= 500 && $v <= 50000 ) {
+				$out['mah'] = $v;
+			}
+		}
+		if ( preg_match( '/laptop|tablet|macbook|computer/u', $all ) && preg_match( '/(?<![\d.,])(\d{1,2}(?:[.,]\d)?)\s*(?:-?\s?inch|"|”|\'\'|duim)/u', $all, $m ) ) {
+			$v = (float) str_replace( ',', '.', $m[1] );
+			if ( $v >= 7 && $v <= 18 ) {
+				$out['inch'] = $v;
+			}
+		}
+		if ( preg_match( '/notitie|notebook|schrift|blok|agenda|planner|dagboek|journal/u', $name ) ) {
+			if ( preg_match( '/\b(a[4-7])\b/u', $all, $m ) ) {
+				$out['fmt'] = strtoupper( $m[1] );
+			}
+			if ( preg_match( '/ongelinieerd|blanco|blank|plain/u', $all ) ) {
+				$out['lines'] = 'Blanco';
+			} elseif ( preg_match( '/gestippeld|dotted|stippen/u', $all ) ) {
+				$out['lines'] = 'Gestippeld';
+			} elseif ( preg_match( '/geruit|ruitjes|squared/u', $all ) ) {
+				$out['lines'] = 'Geruit';
+			} elseif ( preg_match( '/gelinieerd|lijntjes|lined|gelijnd/u', $all ) ) {
+				$out['lines'] = 'Gelinieerd';
+			}
+			if ( preg_match( '/(?<![\d.,])(\d{2,3})\s*(?:gelinieerde |blanco |gestippelde )?(vellen|bladen|blaadjes|sheets|pagina|pages)/u', $all, $m ) ) {
+				$n             = (int) $m[1];
+				$out['sheets'] = in_array( $m[2], array( 'pagina', 'pages' ), true ) ? (int) round( $n / 2 ) : $n;
+			}
+		}
+		if ( preg_match( '/(?<![\d.,])(\d{2,3})\s*(?:g\/m²|g\/m2|gr\/m2|gr\/m²|gsm|g\/m\^2)/u', $all, $m ) ) {
+			$v = (int) $m[1];
+			if ( $v >= 60 && $v <= 600 ) {
+				$out['gsm'] = $v;
+			}
+		}
+		$drink = preg_match( '/fles|beker|mok|thermos|drink|tumbler|karaf|lunchbox|broodtrommel|bidon|glas/u', $name );
+		if ( $drink ) {
+			$neg = function ( $re ) use ( $all ) {
+				return (bool) preg_match( '/(niet|geen|not)\s+(\w+\s+)?(' . $re . ')/u', $all );
+			};
+			if ( preg_match( '/dubbelwandig|double[- ]wall|vacu[uü]m|ge[iï]soleerd|isolerend|insulated|thermo/u', $all ) ) {
+				$out['props'][] = 'Dubbelwandig / isolerend';
+			}
+			$dw = 'vaatwasserbestendig|vaatwasser bestendig|vaatwasmachinebestendig|vaatwasserveilig|dishwasher safe|vaatwasser';
+			if ( preg_match( '/' . $dw . '/u', $all ) && ! $neg( $dw ) && ! preg_match( '/met de hand|handwas|hand wash/u', $all ) ) {
+				$out['props'][] = 'Vaatwasserbestendig';
+			}
+			if ( preg_match( '/bpa[- ]?vrij|bpa[- ]?free|zonder bpa/u', $all ) ) {
+				$out['props'][] = 'BPA-vrij';
+			}
+			if ( preg_match( '/lekvrij|lekdicht|leak[- ]?proof|leak[- ]?free/u', $all ) && ! $neg( 'lekvrij|lekdicht|leak[- ]?proof' ) ) {
+				$out['props'][] = 'Lekvrij';
+			}
+		}
+		return $memo[ $id ] = $out;
 	}
 
 	public static function capacity_label( $ml ) {

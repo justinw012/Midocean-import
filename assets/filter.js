@@ -12,20 +12,36 @@
   var TECH = [['fc', 'Full colour (foto, verloop)'], ['eng', 'Gravure (laser)'], ['scr', 'Zeefdruk / tampondruk'], ['emb', 'Borduren'], ['wrap', 'Rondom bedrukken (360°)']];
   var READY = [5, 10, 15, 20];
   var CAP = [['a', 'Tot 300 ml', 0, 299], ['b', '300 – 500 ml', 300, 500], ['c', '500 – 750 ml', 501, 750], ['d', '750 ml – 1 liter', 751, 1000], ['e', '1 – 5 liter', 1001, 5000], ['f', 'Meer dan 5 liter', 5001, 1e9]];
+  // Eigenschappen uit naam/omschrijving (r.ts): staffels (b) of losse waarden (keys); all = alle gekozen moeten kloppen.
+  var EX = [
+    { id: 'mah', label: 'Capaciteit', url: 'mah', b: [['a', 'Tot 5.000 mAh', 0, 4999], ['b', '5.000 – 10.000 mAh', 5000, 10000], ['c', 'Meer dan 10.000 mAh', 10001, 1e9]], v: function (r) { return r.ts && r.ts.mah; } },
+    { id: 'inch', label: 'Geschikt voor laptop', url: 'laptop', b: [['a', 'Tot 13 inch', 0, 13.39], ['b', '14 inch', 13.4, 14.99], ['c', '15 – 15,6 inch', 15, 15.99], ['d', '16 inch en groter', 16, 99]], v: function (r) { return r.ts && r.ts.inch; } },
+    { id: 'fmt', label: 'Formaat', url: 'formaat', keys: function (r) { return r.ts && r.ts.fmt ? [r.ts.fmt] : []; } },
+    { id: 'lines', label: 'Papier', url: 'papier', keys: function (r) { return r.ts && r.ts.lines ? [r.ts.lines] : []; } },
+    { id: 'gsm', label: 'Stofgewicht', url: 'stof', b: [['a', 'Tot 150 g/m²', 0, 149], ['b', '150 – 200 g/m²', 150, 200], ['c', 'Meer dan 200 g/m²', 201, 1e9]], v: function (r) { return r.ts && !r.ts.fmt && !r.ts.lines && !r.ts.sheets && r.ts.gsm; } },
+    { id: 'props', label: 'Eigenschappen', url: 'eigenschap', all: true, keys: function (r) { return (r.ts && r.ts.props) || []; } }
+  ];
+  function exKeys(g, r) {
+    if (!g.b) return g.keys(r);
+    var v = g.v(r); if (!v) return [];
+    for (var i = 0; i < g.b.length; i++) if (v >= g.b[i][2] && v <= g.b[i][3]) return [g.b[i][0]];
+    return [];
+  }
+  function exLabel(g, k) { if (!g.b) return k; for (var i = 0; i < g.b.length; i++) if (g.b[i][0] === k) return g.b[i][1]; return k; }
   function capKey(ml) { for (var i = 0; i < CAP.length; i++) if (ml >= CAP[i][2] && ml <= CAP[i][3]) return CAP[i][0]; return ''; }
   var MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'], DAYS = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
   var PAGE = 24;
   var rows = [], loading = true, total = 0;
 
   // ---------- staat (ook in de adresbalk, zodat een gefilterde pagina te delen is) ----------
-  var st = { q: 250, g: {}, t: {}, max: null, ready: 0, date: '', stock: false, mat: {}, ml: {}, rec: false, sz: {}, gen: {}, nw: false, last: false, text: '', sort: 'rec', shown: PAGE };
+  var st = { q: 250, g: {}, t: {}, max: null, ready: 0, date: '', stock: false, mat: {}, ml: {}, x: {}, rec: false, sz: {}, gen: {}, nw: false, last: false, text: '', sort: 'rec', shown: PAGE };
   (function readUrl() {
     var p = new URLSearchParams(location.search), q;
     try { q = parseInt(sessionStorage.getItem('mdo_qty'), 10); localStorage.removeItem('mdo_qty'); } catch (e) { q = 0; }
     if (parseInt(p.get('aantal'), 10)) q = parseInt(p.get('aantal'), 10);
     if (tiers.indexOf(q) >= 0) st.q = q;
     function set(key, obj) { (p.get(key) || '').split(',').forEach(function (v) { if (v) obj[v] = 1; }); }
-    set('kleur', st.g); set('druk', st.t); set('materiaal', st.mat); set('maat', st.sz); set('pasvorm', st.gen); set('inhoud', st.ml);
+    set('kleur', st.g); set('druk', st.t); set('materiaal', st.mat); set('maat', st.sz); set('pasvorm', st.gen); set('inhoud', st.ml); EX.forEach(function (g) { st.x[g.id] = {}; set(g.url, st.x[g.id]); });
     st.max = parseFloat(p.get('max')) || null;
     st.ready = parseInt(p.get('klaar'), 10) || 0;
     st.date = /^\d{4}-\d{2}-\d{2}$/.test(p.get('datum') || '') ? p.get('datum') : '';
@@ -38,11 +54,11 @@
   })();
   function writeUrl() {
     var p = new URLSearchParams(location.search);
-    ['aantal', 'kleur', 'druk', 'materiaal', 'inhoud', 'maat', 'pasvorm', 'max', 'klaar', 'datum', 'voorraad', 'gerecycled', 'nieuw', 'op', 'zoek', 'sorteer', 'paged'].forEach(function (k) { p.delete(k); });
+    ['aantal', 'kleur', 'druk', 'materiaal', 'inhoud', 'mah', 'laptop', 'formaat', 'papier', 'stof', 'eigenschap', 'maat', 'pasvorm', 'max', 'klaar', 'datum', 'voorraad', 'gerecycled', 'nieuw', 'op', 'zoek', 'sorteer', 'paged'].forEach(function (k) { p.delete(k); });
     function put(k, v) { if (v) p.set(k, v); }
     put('aantal', st.q !== 250 ? st.q : '');
     put('kleur', Object.keys(st.g).join(',')); put('druk', Object.keys(st.t).join(','));
-    put('materiaal', Object.keys(st.mat).join(',')); put('maat', Object.keys(st.sz).join(',')); put('pasvorm', Object.keys(st.gen).join(',')); put('inhoud', Object.keys(st.ml).join(','));
+    put('materiaal', Object.keys(st.mat).join(',')); put('maat', Object.keys(st.sz).join(',')); put('pasvorm', Object.keys(st.gen).join(',')); put('inhoud', Object.keys(st.ml).join(',')); EX.forEach(function (g) { put(g.url, Object.keys(st.x[g.id] || {}).join(',')); });
     put('max', st.max ? st.max.toFixed(2) : ''); put('klaar', st.ready || ''); put('datum', st.date);
     put('voorraad', st.stock ? '1' : ''); put('gerecycled', st.rec ? '1' : ''); put('nieuw', st.nw ? '1' : ''); put('op', st.last ? '1' : '');
     put('zoek', st.text); put('sorteer', st.sort !== 'rec' ? st.sort : '');
@@ -126,6 +142,13 @@
     nw: function (r) { return !st.nw || isNew(r); },
     last: function (r) { return !st.last || !!r.last; }
   };
+  EX.forEach(function (g) {
+    tests['x_' + g.id] = function (r) {
+      var sel = Object.keys(st.x[g.id] || {}); if (!sel.length) return true;
+      var k = exKeys(g, r);
+      return g.all ? sel.every(function (s) { return k.indexOf(s) >= 0; }) : sel.some(function (s) { return k.indexOf(s) >= 0; });
+    };
+  });
   function pass(r, skip) { for (var k in tests) if (k !== skip && !tests[k](r)) return false; return true; }
   function subset(skip) { return rows.filter(function (r) { return pass(r, skip); }); }
 
@@ -220,6 +243,15 @@
     var caps = {};
     list.forEach(function (r) { var k = r.ml ? capKey(r.ml) : ''; if (k) caps[k] = (caps[k] || 0) + 1; });
     if (Object.keys(caps).length > 1 || count(st.ml)) h += grp('Inhoud', CAP.filter(function (c) { return caps[c[0]] || st.ml[c[0]]; }).map(function (c) { return check('ml', c[0], esc(c[1]), !!st.ml[c[0]], caps[c[0]] || 0); }).join(''));
+    // Eigenschappen uit de tekst (powerbank, laptop, notitieboek, textiel, drinkwaren)
+    EX.forEach(function (g) {
+      var l = subset('x_' + g.id), cnt = {}, sel = st.x[g.id] || {};
+      l.forEach(function (r) { exKeys(g, r).forEach(function (k) { cnt[k] = (cnt[k] || 0) + 1; }); });
+      var opts = g.b ? g.b.map(function (b) { return b[0]; }).filter(function (k) { return cnt[k] || sel[k]; }) : Object.keys(cnt).concat(Object.keys(sel).filter(function (k) { return !cnt[k]; })).sort();
+      if (!opts.length) return;
+      if (opts.length === 1 && !count(sel) && !g.all && cnt[opts[0]] === l.length) return; // één optie die voor alles geldt: zinloos
+      h += grp(g.label, opts.map(function (k) { return check('x:' + g.id, k, esc(exLabel(g, k)), !!sel[k], cnt[k] || 0); }).join(''));
+    });
     // Materiaal
     list = subset('mat');
     var mats = {};
@@ -251,6 +283,7 @@
     Object.keys(st.gen).forEach(function (k) { a.push(['gen', k, k]); });
     Object.keys(st.mat).forEach(function (k) { a.push(['mat', k, k]); });
     CAP.forEach(function (c) { if (st.ml[c[0]]) a.push(['ml', c[0], c[1]]); });
+    EX.forEach(function (g) { Object.keys(st.x[g.id] || {}).forEach(function (k) { a.push(['x:' + g.id, k, exLabel(g, k)]); }); });
     if (st.rec) a.push(['rec', 1, 'Gerecycled']);
     if (st.nw) a.push(['nw', 1, 'Nieuw']);
     if (st.last) a.push(['last', 1, 'Op = op']);
@@ -372,6 +405,7 @@
 
   function unset(k, v) {
     if (k === 'g' || k === 't' || k === 'sz' || k === 'gen' || k === 'mat' || k === 'ml') delete st[k][v];
+    else if (k.indexOf('x:') === 0) delete st.x[k.slice(2)][v];
     else if (k === 'ready') st.ready = 0;
     else if (k === 'date') st.date = '';
     else if (k === 'max') st.max = null;
@@ -389,7 +423,7 @@
     if (a === 'g' || a === 't' || a === 'sz') { toggle(st[a], v); update(); return; }
     if (a === 'ready') { st.ready = st.ready === +v ? 0 : +v; st.date = ''; update(); return; }
     if (a === 'more') { st.shown += PAGE * 2; render('main'); return; }
-    if (a === 'clear') { st.g = {}; st.t = {}; st.sz = {}; st.gen = {}; st.mat = {}; st.ml = {}; st.max = null; st.ready = 0; st.date = ''; st.stock = st.rec = st.nw = st.last = false; st.text = ''; update(); return; }
+    if (a === 'clear') { st.g = {}; st.t = {}; st.sz = {}; st.gen = {}; st.mat = {}; st.ml = {}; EX.forEach(function (g) { st.x[g.id] = {}; }); st.max = null; st.ready = 0; st.date = ''; st.stock = st.rec = st.nw = st.last = false; st.text = ''; update(); return; }
     if (a.indexOf('un-') === 0) { unset(a.slice(3), v); update(); return; }
     if (a === 'open') { root.classList.add('is-open'); document.documentElement.classList.add('mdo-f-lock'); var x = root.querySelector('.mdo-f-x'); if (x) x.focus(); return; }
     if (a === 'close') { root.classList.remove('is-open'); document.documentElement.classList.remove('mdo-f-lock'); var o = root.querySelector('.mdo-f-open'); if (o && window.matchMedia('(max-width: 900px)').matches) o.focus(); return; }
@@ -398,6 +432,7 @@
     var t = e.target, a = t.getAttribute('data-act'), v = t.getAttribute('data-v');
     if (!a) return;
     if (a === 't' || a === 'mat' || a === 'gen' || a === 'ml') { toggle(st[a], v); update(); }
+    else if (a.indexOf('x:') === 0) { toggle(st.x[a.slice(2)], v); update(); }
     else if (a === 'stock' || a === 'rec' || a === 'nw' || a === 'last') { st[a] = t.checked; update(); }
     else if (a === 'date') { st.date = t.value; if (st.date) st.ready = 0; update(); }
     else if (a === 'sort') { st.sort = t.value; render('main'); }
