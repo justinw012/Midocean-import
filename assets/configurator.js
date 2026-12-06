@@ -811,10 +811,10 @@
   function techFull(t) { return t.max === 0; }
   /** Blok "Kleuren in je logo": wat de site zag, met keuzes in klantentaal als override. */
   function colourHtml(fs, sel) {
-    var an = fs.lf && fs.lf.an, tech = sel && sel.opt.tech, eff = tech && effectOf(tech.id);
+    var an = fs.lf && (fs.logo && fs.logo.orig ? fs.lf.anEdit : fs.lf.an), tech = sel && sel.opt.tech, eff = tech && effectOf(tech.id);
     var h = '<div class="mdo-field mdo-cols"><span class="mdo-lbl">Kleuren in je logo</span>';
     var det = '';
-    if (an && fs.logo && !fs.logo.orig) {
+    if (an && !an.blank && fs.logo) {
       det = an.photo || an.colors.length > 4 ? 'fc' : String(Math.max(1, an.colors.length));
       h += '<p class="mdo-cols-seen">' + (an.photo ? '<span class="mdo-cols-grad"></span>' : an.colors.slice(0, 4).map(function (c) { return '<span class="mdo-cols-dot" style="background:' + esc(c) + '"></span>'; }).join('')) +
         '<span>' + (an.photo ? 'Je logo heeft veel kleuren of een kleurverloop.' : 'We zien ' + (an.colors.length === 1 ? '1 kleur' : an.colors.length + ' kleuren') + ' in je logo.') + '</span></p>';
@@ -1381,6 +1381,8 @@
     lf.busy = true; render();
     setTimeout(function () { // eerst "bezig" tonen, dan rekenen
       var c; try { c = LF.process(lf.img, opts); } catch (e) { lf.busy = false; render(); return; }
+      try { lf.anEdit = LF.analyze(c); } catch (e) { lf.anEdit = null; }
+      if (!fs.colOwn && lf.anEdit && !lf.anEdit.blank) fs.colours = (lf.anEdit.photo || lf.anEdit.colors.length > 4) ? 'fc' : String(Math.max(1, lf.anEdit.colors.length));
       c.toBlob(function (blob) {
         lf.busy = false;
         if (!blob) { render(); return; }
@@ -1402,7 +1404,11 @@
   }
   function lfOrig(fs) {
     if (fs.logo && fs.logo.orig) fs.logo = fs.logo.orig;
-    if (fs.lf) { fs.lf.opts = null; fs.lf.no = { bg: 1, contrast: 1, trim: 1 }; }
+    if (fs.lf) {
+      fs.lf.opts = null; fs.lf.anEdit = null; fs.lf.no = { bg: 1, contrast: 1, trim: 1 };
+      var an = fs.lf.an;
+      if (!fs.colOwn) fs.colours = (an.photo || an.colors.length > 4) ? 'fc' : String(Math.max(1, an.colors.length));
+    }
   }
   function lfSuggest(fs, v) {
     var lf = fs.lf; if (!lf) return;
@@ -1427,7 +1433,7 @@
     if (lf.busy) return '<div class="mdo-lfix"><p class="mdo-lfix-busy">Logo aanpassen…</p></div>';
     var cur = lf.opts || {}, h = '', bg = prodHex() === 'transparent' ? '#F2F2F2' : prodHex();
     var cname = String(cfg.colors[st.color].name).toLowerCase();
-    if (lf.an.bg && !cur.bg && !lf.no.bg) {
+    if (lf.an.bg && !cur.bg && !lf.no.bg && !fs.logo.orig) {
       h += '<div class="mdo-lfix-card"><p><strong>' + (lf.an.bg === 'white' ? 'Er staat een wit vlak om je logo.' : 'Er staat een gekleurd vlak om je logo.') + '</strong> Dat wordt meegedrukt. Zo ziet het eruit zonder:</p>' +
         '<div class="mdo-lfix-ba">' + lfFig(lfThumb(lf, 'orig', {}), 'Nu', bg) + '<span class="mdo-lfix-arrow" aria-hidden="true">→</span>' + lfFig(lfThumb(lf, 'bg', { bg: true, tol: 40, trim: true }), 'Zonder vlak', bg) + '</div>' +
         '<div class="mdo-lfix-btns"><button type="button" class="mdo-pill is-on" data-act="lf" data-v="bg">Ja, weghalen</button><button type="button" class="mdo-pill" data-act="lfno" data-v="bg">Laat zo</button></div></div>';
@@ -1497,8 +1503,14 @@
       var b = e.target.closest('.mdo-lfe-seg button'); if (!b) return;
       var grp = b.parentNode, name = grp.getAttribute('data-name'), v = b.getAttribute('data-v');
       grp.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-on', x === b); });
-      if (name === 'mono') o.mono = v === 'own' ? ownMono.value.toUpperCase() : v;
-      else if (name === 'outline') { o.outline = v; if (v && !o.outlineColor) o.outlineColor = '#FFFFFF'; }
+      if (name === 'mono') {
+        o.mono = v === 'own' ? ownMono.value.toUpperCase() : v;
+        if (v && lf.an.bg && !o.bg) { o.bg = true; var cb2 = ov.querySelector('[data-k="bg"]'); if (cb2) cb2.checked = true; }
+      }
+      else if (name === 'outline') {
+        o.outline = v; if (v && !o.outlineColor) o.outlineColor = '#FFFFFF';
+        if (v && lf.an.bg && !o.bg) { o.bg = true; var cb = ov.querySelector('[data-k="bg"]'); if (cb) cb.checked = true; }
+      }
       else if (name === 'outlineColor') o.outlineColor = v === 'own' ? ownRing.value.toUpperCase() : v;
       sync();
     });
