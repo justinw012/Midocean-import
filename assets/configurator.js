@@ -384,16 +384,16 @@
     };
     im.src = cfg.demoLogo;
   }
-  // Kan de gekozen techniek/het aantal kleuren geen kleur? Dan het voorbeeldlogo in één kleur.
-  function demoMono(fs) { return fs.colours !== 'fc'; }
-  function demoClass(fs, effect) {
+  // Voorbeeldlogo in één kleur, tenzij full colour gekozen is of de techniek zelf full colour drukt (bijv. digitale transfer, doming).
+  function demoMono(fs, tech) { return fs.colours !== 'fc' && !(tech && tech.max === 0); }
+  function demoClass(fs, effect, tech) {
     if (effect) return 'mdo-fx-' + effect + (isDark() ? ' on-dark' : '');
-    return demoMono(fs) ? (isDark() ? 'mdo-mono-w' : 'mdo-mono-b') : '';
+    return demoMono(fs, tech) ? (isDark() ? 'mdo-mono-w' : 'mdo-mono-b') : '';
   }
-  function demoFilter(fs, effect) {
+  function demoFilter(fs, effect, tech) {
     if (effect === 'engrave') return isDark() ? 'grayscale(1) contrast(.6) brightness(1.6)' : 'grayscale(1) contrast(.6) brightness(.55)';
     if (effect === 'deboss') return isDark() ? 'grayscale(1) brightness(2) opacity(.18)' : 'grayscale(1) brightness(0) opacity(.25)';
-    return demoMono(fs) ? (isDark() ? 'brightness(0) invert(1)' : 'brightness(0)') : '';
+    return demoMono(fs, tech) ? (isDark() ? 'brightness(0) invert(1)' : 'brightness(0)') : '';
   }
   function demoLogo(dark, effect) {
     var ink = effectInk(effect) || (dark ? '#FFFFFF' : '#1D1A2E');
@@ -439,7 +439,7 @@
       } else if (fs.logo) {
         art = '<span class="mdo-art-file">' + esc(fs.logo.name) + '</span>';
       } else if (demoSrc) {
-        art = '<img src="' + esc(demoSrc) + '" alt="Voorbeeldlogo" class="' + demoClass(fs, effect) + '">';
+        art = '<img src="' + esc(demoSrc) + '" alt="Voorbeeldlogo" class="' + demoClass(fs, effect, sel.opt.tech) + '">';
       } else {
         art = demoLogo(isDark(), effect);
       }
@@ -468,7 +468,7 @@
           wrapJob.kind = 'img'; wrapJob.src = fs.logo.preview;
           wrapJob.filter = effect === 'engrave' ? (isDark() ? 'grayscale(1) contrast(.6) brightness(1.6)' : 'grayscale(1) contrast(.6) brightness(.55)') : effect === 'deboss' ? (isDark() ? 'grayscale(1) brightness(2) opacity(.18)' : 'grayscale(1) brightness(0) opacity(.25)') : '';
         } else if (demoSrc) {
-          wrapJob.kind = 'img'; wrapJob.src = demoSrc; wrapJob.filter = demoFilter(fs, effect);
+          wrapJob.kind = 'img'; wrapJob.src = demoSrc; wrapJob.filter = demoFilter(fs, effect, sel.opt.tech);
         } else {
           wrapJob.kind = 'img'; wrapJob.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(demoLogo(isDark(), effect).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="440" height="220" '));
         }
@@ -1313,7 +1313,7 @@
         var ink = null, alpha = 1;
         if (effect === 'engrave') { ink = isDark() ? [201, 205, 210] : [90, 94, 100]; alpha = 0.9; }
         else if (effect === 'deboss') { ink = isDark() ? [255, 255, 255] : [0, 0, 0]; alpha = isDark() ? 0.18 : 0.28; }
-        else if (!own && demoMono(fs)) ink = isDark() ? [255, 255, 255] : [29, 26, 46];
+        else if (!own && demoMono(fs, s.opt.tech)) ink = isDark() ? [255, 255, 255] : [29, 26, 46];
         if (ink) {
           var d = tx.getImageData(0, 0, t.width, t.height), p = d.data;
           for (var i = 0; i < p.length; i += 4) { p[i] = ink[0]; p[i + 1] = ink[1]; p[i + 2] = ink[2]; p[i + 3] = Math.round(p[i + 3] * alpha); }
