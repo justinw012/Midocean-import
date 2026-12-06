@@ -448,7 +448,7 @@
       var jc = { l: 'flex-start', c: 'center', r: 'flex-end' }[sel.al], ai = { t: 'flex-start', m: 'center', b: 'flex-end' }[sel.va];
       var inner = '<div class="mdo-art-in" style="width:' + innerW + '%;height:' + innerH + '%;transform:translate(-50%,-50%) rotate(' + sel.rot + 'deg)">' + art + '</div>';
       // Mengen met de foto (glans en structuur blijven zichtbaar) alleen op lichte producten met donkere inkt.
-      var lightInk = fs.mode === 'text' && !effect && !isDarkHex(inkOf(fs));
+      var lightInk = (fs.mode === 'text' && !effect && !isDarkHex(inkOf(fs))) || (fs.mode !== 'text' && !effect && logoHasLight(fs));
       var blend = isDark() || lightInk ? '' : ' mdo-blend';
       var T = curveOf(pos);
       wrapJob = null;
@@ -1426,6 +1426,16 @@
     else if (v === 'ring') { o.outline = 'thin'; o.outlineColor = ink; o.trim = true; }
     lfApply(fs, o);
   }
+  /** Heeft het eigen logo witte of hele lichte delen (bijv. een witte rand)? Dan niet "vermenigvuldigen" met de foto,
+   *  want dan verdwijnt het wit in het voorbeeld. */
+  function logoHasLight(fs) {
+    if (!fs.logo || !fs.lf) return false;
+    var an = fs.logo.orig ? fs.lf.anEdit : fs.lf.an;
+    return !!(an && an.colors && an.colors.some(function (h) {
+      var r = parseInt(h.substr(1, 2), 16), g = parseInt(h.substr(3, 2), 16), b = parseInt(h.substr(5, 2), 16);
+      return 0.299 * r + 0.587 * g + 0.114 * b > 205;
+    }));
+  }
   function lfThumb(lf, key, opts) {
     if (!(key in lf.cache)) { try { lf.cache[key] = LF.process(lf.img, opts, 220).toDataURL('image/png'); } catch (e) { lf.cache[key] = ''; } }
     return lf.cache[key];
@@ -1621,7 +1631,7 @@
     var y0 = s.va === 't' ? 0 : s.va === 'b' ? H - ah : (H - ah) / 2;
     var vert = !!s.d.vertical, cw = vert ? ah : aw, ch = vert ? aw : ah;
     var effect = effectOf(s.opt.tech.id);
-    var lightInk = fs.mode === 'text' && !effect && !isDarkHex(inkOf(fs));
+    var lightInk = (fs.mode === 'text' && !effect && !isDarkHex(inkOf(fs))) || (fs.mode !== 'text' && !effect && logoHasLight(fs));
     var c = document.createElement('canvas'); c.width = W; c.height = H;
     var ctx = c.getContext('2d');
     function finish(src) {
