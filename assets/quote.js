@@ -50,7 +50,13 @@
       var fd = new FormData(f);
       fd.append('action', 'mdo_quote'); fd.append('nonce', C.nonce);
       btn.disabled = true; msg.className = 'mdo-cq-msg'; msg.textContent = 'Versturen…';
-      fetch(C.ajax, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
+      fetch(C.ajax, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) {
+        var r = null;
+        try { r = JSON.parse(t); } catch (x) {
+          // Geen geldig antwoord (PHP-melding of fout): toon de eerste regel, zodat we weten wat er misgaat.
+          var d = document.createElement('div'); d.innerHTML = t; var line = (d.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+          btn.disabled = false; msg.className = 'mdo-cq-msg is-err'; msg.textContent = 'Versturen lukte niet' + (line ? ': ' + line : '.'); return;
+        }
         if (r && r.success && r.data && r.data.edit) { location.href = r.data.edit; return; }
         if (r && r.success) {
           f.outerHTML = '<p class="mdo-cq-ok">' + esc((r.data && r.data.msg) || 'Bedankt!') + '</p><p><a class="button" href="' + esc(location.origin + '/') + '">Verder winkelen</a></p>';

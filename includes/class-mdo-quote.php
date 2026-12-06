@@ -326,17 +326,17 @@ class MDO_Quote {
 		}
 		$lines = count( $cart->get_cart() );
 		// Verzendkosten meenemen, net als bij een gewone bestelling.
-		$ship = (float) $cart->get_shipping_total();
-		if ( $ship <= 0 && $cart->needs_shipping() && class_exists( 'MDO_Shipping' ) ) {
+		$ship_cost = (float) $cart->get_shipping_total();
+		if ( $ship_cost <= 0 && $cart->needs_shipping() && class_exists( 'MDO_Shipping' ) ) {
 			$cfg  = MDO_Shipping::get();
 			$free = '' !== (string) $cfg['free_from'] && (float) $cart->get_subtotal() >= (float) $cfg['free_from'];
-			$ship = $free ? 0 : (float) $cfg['cost'];
+			$ship_cost = $free ? 0 : (float) $cfg['cost'];
 		}
 		if ( $cart->needs_shipping() ) {
 			$si = new WC_Order_Item_Shipping();
 			$si->set_method_title( 'Verzendkosten' );
 			$si->set_method_id( 'flat_rate' );
-			$si->set_total( wc_format_decimal( $ship ) );
+			$si->set_total( wc_format_decimal( $ship_cost ) );
 			$order->add_item( $si );
 		}
 
@@ -379,6 +379,7 @@ class MDO_Quote {
 		set_transient( $key, (int) get_transient( $key ) + 1, HOUR_IN_SECONDS );
 
 		// Melding aan de winkel en bevestiging aan de klant, in de opmaak van de WooCommerce-mails.
+		try {
 		$m_new = self::quote_mail( 'MDO_Email_Quote_New' );
 		$m_rec = self::quote_mail( 'MDO_Email_Quote_Received' );
 		if ( $m_new && $m_rec ) {
@@ -392,6 +393,9 @@ class MDO_Quote {
 			wp_mail( $to, 'Offerteaanvraag #' . $order->get_order_number() . ': ' . ( 1 === $lines ? $first . ', ' . number_format_i18n( $pcs ) . ' stuks' : $lines . ' producten' ), "Nieuwe offerteaanvraag via de website.\n\n" . $sum . "\n\nOpenen in WooCommerce: " . $order->get_edit_order_url(), array( 'Reply-To: ' . $name . ' <' . $email . '>' ) );
 			MDO_Mail::set_kind( 'mdo_quote_received' );
 			wp_mail( $email, 'We hebben je offerteaanvraag ontvangen (#' . $order->get_order_number() . ')', 'Hallo ' . $parts[0] . ",\n\nBedankt voor je aanvraag. We bekijken hem en sturen je zo snel mogelijk de offerte.\n\n" . $sum . "\n\nMet vriendelijke groet,\n" . get_bloginfo( 'name' ) );
+		}
+		} catch ( \Throwable $e ) {
+			$order->add_order_note( 'Bevestigingsmail versturen lukte niet: ' . $e->getMessage() );
 		}
 
 		wp_send_json_success( array( 'msg' => 'Bedankt! We hebben je aanvraag ontvangen (nummer ' . $order->get_order_number() . ') en sturen je zo snel mogelijk de offerte.' ) );

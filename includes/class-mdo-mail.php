@@ -207,8 +207,11 @@ class MDO_Mail {
 			$rt  = array_map( 'strtolower', array_keys( (array) $m->getReplyToAddresses() ) );
 			if ( ! $rt || ! array_diff( $rt, $own ) ) {
 				// Geen Reply-To, of alleen een van onze eigen adressen (WooCommerce zet het afzenderadres): het gekozen account.
-				$m->clearReplyTos();
-				$m->addReplyTo( $from, $name );
+				try {
+					$m->clearReplyTos();
+					$m->addReplyTo( $from, $name );
+				} catch ( \Throwable $e ) { // phpcs:ignore -- nooit een mail laten vastlopen op de Reply-To
+				}
 			}
 		}
 		self::$used = $acc;
