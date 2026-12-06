@@ -566,16 +566,34 @@ class MDO_Cart {
 		if ( ! $host || ! preg_match( '/(^|\.)midocean\.com$/', $host ) || 'https' !== wp_parse_url( $url, PHP_URL_SCHEME ) ) {
 			return '';
 		}
-		$file = MDO_Settings::cache_dir( 'img' ) . md5( $url );
-		if ( ! file_exists( $file ) ) {
-			$r = wp_safe_remote_get( $url, array( 'timeout' => 8 ) );
-			if ( is_wp_error( $r ) || 200 !== wp_remote_retrieve_response_code( $r ) || 0 !== strpos( (string) wp_remote_retrieve_header( $r, 'content-type' ), 'image/' ) ) {
-				return '';
-			}
-			file_put_contents( $file, wp_remote_retrieve_body( $r ) ); // phpcs:ignore
-			file_put_contents( $file . '.type', (string) wp_remote_retrieve_header( $r, 'content-type' ) ); // phpcs:ignore
+		$file = self::fetch_cached( $url, 15 );
+		if ( '' === $file ) {
+			return '';
 		}
 		return (string) file_get_contents( $file ); // phpcs:ignore
+	}
+
+	/**
+	 * Midocean-foto in de cache zetten; geeft het bestandspad terug ('' als het niet lukt).
+	 * Midocean stuurt opdrukfoto's als application/octet-stream, dus we kijken naar de inhoud, niet naar de kop.
+	 */
+	public static function fetch_cached( $url, $timeout = 15 ) {
+		$file = MDO_Settings::cache_dir( 'img' ) . md5( $url );
+		if ( file_exists( $file ) && filesize( $file ) > 0 ) {
+			return $file;
+		}
+		$r = wp_safe_remote_get( $url, array( 'timeout' => $timeout ) );
+		if ( is_wp_error( $r ) || 200 !== wp_remote_retrieve_response_code( $r ) ) {
+			return '';
+		}
+		$body = (string) wp_remote_retrieve_body( $r );
+		$info = '' !== $body ? @getimagesizefromstring( $body ) : false; // phpcs:ignore
+		if ( ! $info || empty( $info['mime'] ) || 0 !== strpos( $info['mime'], 'image/' ) ) {
+			return '';
+		}
+		file_put_contents( $file, $body ); // phpcs:ignore
+		file_put_contents( $file . '.type', $info['mime'] ); // phpcs:ignore
+		return $file;
 	}
 
 	// ---------- ontwerp wijzigen vanuit de winkelwagen ----------

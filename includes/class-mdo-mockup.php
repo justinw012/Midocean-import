@@ -157,16 +157,10 @@ class MDO_Mockup {
 			status_header( 400 );
 			exit;
 		}
-		$file = MDO_Settings::cache_dir( 'img' ) . md5( $url );
-		if ( ! file_exists( $file ) ) {
-			$r = wp_safe_remote_get( $url, array( 'timeout' => 20 ) );
-			$ct = (string) wp_remote_retrieve_header( $r, 'content-type' );
-			if ( is_wp_error( $r ) || 200 !== wp_remote_retrieve_response_code( $r ) || 0 !== strpos( $ct, 'image/' ) ) {
-				status_header( 502 );
-				exit;
-			}
-			file_put_contents( $file, wp_remote_retrieve_body( $r ) ); // phpcs:ignore
-			file_put_contents( $file . '.type', $ct ); // phpcs:ignore
+		$file = MDO_Cart::fetch_cached( $url, 20 );
+		if ( '' === $file ) {
+			status_header( 502 );
+			exit;
 		}
 		$ct = file_exists( $file . '.type' ) ? trim( (string) file_get_contents( $file . '.type' ) ) : 'image/jpeg';
 		nocache_headers();
