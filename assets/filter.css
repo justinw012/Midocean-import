@@ -33,8 +33,10 @@ body.mdo-filter-nosidebar.mdo-filter-on #primary,body.mdo-filter-nosidebar.mdo-f
 .mdo-fg[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
 .mdo-fg-b{padding-top:10px}
 .mdo-fg .mdo-chip{padding:7px 12px;min-height:36px;font-weight:500}
-.mdo-check{display:flex;align-items:center;gap:10px;padding:6px 0;cursor:pointer;font-size:15px}
-.mdo-check input{width:18px;height:18px;margin:0;accent-color:var(--mdo-accent);flex:none}
+.mdo-check{display:flex;align-items:flex-start;gap:10px;padding:6px 0;cursor:pointer;font-size:15px;line-height:1.35}
+.mdo-check input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--mdo-accent);flex:none}
+.mdo-check > span:not(.mdo-n){flex:1 1 auto;min-width:0}
+.mdo-check .mdo-n{line-height:20px;padding-left:8px;flex:none}
 .mdo-check.is-off{opacity:.45;cursor:default}
 .mdo-check .mdo-n{margin-left:auto}
 .mdo-date{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mdo-muted)}

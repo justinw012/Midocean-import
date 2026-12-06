@@ -126,6 +126,17 @@ class MDO_Admin {
 			}
 		}
 		update_option( 'mdo_technique_info', $info, false );
+		if ( isset( $_POST['pclass'] ) ) {
+			$cls = array();
+			foreach ( (array) wp_unslash( $_POST['pclass'] ) as $en => $nl ) {
+				$en = sanitize_text_field( (string) $en );
+				$nl = sanitize_text_field( (string) $nl );
+				if ( '' !== $en && '' !== $nl ) {
+					$cls[ $en ] = $nl;
+				}
+			}
+			update_option( MDO_Filter::CLASS_OPT, $cls, false );
+		}
 		self::back( 'Vertalingen opgeslagen.' );
 	}
 
@@ -501,6 +512,26 @@ class MDO_Admin {
 					$own_words = MDO_Printdata::own_words();
 					$unknown   = MDO_Printdata::unknown_words( $seen_pos );
 					?>
+					<?php $classes = MDO_Filter::classes_seen(); $own_cls = (array) get_option( MDO_Filter::CLASS_OPT, array() ); if ( $classes ) : ?>
+					<h3>Soort (filter "Soort")</h3>
+					<p style="max-width:960px">Midocean levert de productsoort alleen in het Engels. De vertaling hieronder zie je in het filter. Laat een veld leeg voor de voorgestelde vertaling.</p>
+					<div style="max-height:320px;overflow:auto;max-width:960px">
+					<table class="widefat striped">
+						<thead><tr><th>Engels</th><th>Producten</th><th>Voorstel</th><th>Jouw vertaling</th></tr></thead>
+						<tbody>
+						<?php foreach ( $classes as $en => $n ) : $sug = MDO_Filter::CLASS_NL[ strtolower( $en ) ] ?? ''; ?>
+							<tr<?php echo '' === $sug && empty( $own_cls[ $en ] ) ? ' style="background:#FDE8E8"' : ''; ?>>
+								<td><?php echo esc_html( $en ); ?></td>
+								<td><?php echo (int) $n; ?></td>
+								<td><?php echo '' !== $sug ? esc_html( $sug ) : '<em>geen, blijft Engels</em>'; ?></td>
+								<td><input type="text" name="pclass[<?php echo esc_attr( $en ); ?>]" value="<?php echo esc_attr( $own_cls[ $en ] ?? '' ); ?>"></td>
+							</tr>
+						<?php endforeach; ?>
+						</tbody>
+					</table>
+					</div>
+					<?php endif; ?>
+
 					<h3>Woorden (<?php echo count( $unknown ); ?> nog niet vertaald)</h3>
 					<p style="max-width:960px">Vertaal hier één woord, dan geldt het voor álle drukposities waar het in staat. Bijvoorbeeld <code>CORK</code> = <code>kurk</code> maakt van <code>CORK FRONT</code> "Kurk voorkant". Een streepje (<code>-</code>) laat het woord weg. Een vertaling per drukpositie hieronder gaat altijd voor.</p>
 					<div style="max-height:320px;overflow:auto;max-width:960px">

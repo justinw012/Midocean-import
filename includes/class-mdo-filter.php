@@ -193,6 +193,7 @@ class MDO_Filter {
 				$s['lead_proof'], $s['lead_transport'], $s['lead_margin'], $s['lead_table'],
 				md5( maybe_serialize( get_option( 'mdo_printprices', array() ) ) ),
 				get_option( 'mdo_technique_names', array() ), get_option( 'mdo_technique_labels', array() ),
+				get_option( self::CLASS_OPT, array() ),
 				get_option( 'woocommerce_calc_taxes' ),
 			) ) ), 0, 12 );
 		}
@@ -400,7 +401,7 @@ class MDO_Filter {
 			't'    => $t,
 			'mat'  => $mat,
 			'mg'   => $mg,
-			'pc'   => trim( (string) ( $spec['class'] ?? '' ) ),
+			'pc'   => self::class_label( $spec['class'] ?? '' ),
 			'ml'   => MDO_Frontend::capacity( $product ),
 			'ts'   => array_filter( MDO_Frontend::text_specs( $product ) ),
 			'rec'  => preg_match( '/recycl|gerecycl|rpet|\bgrs\b/i', $row['n'] . ' ' . $mat . ' ' . $product->get_short_description() ) ? 1 : 0,
@@ -413,6 +414,197 @@ class MDO_Filter {
 			'mo'   => (int) $product->get_menu_order(),
 		);
 		return $row;
+	}
+
+	const CLASS_OPT = 'mdo_class_labels';
+
+	/** Midocean levert de productsoort (product_class) alleen in het Engels: vertalen voor het filter "Soort". */
+	const CLASS_NL = array(
+		'anti-stress' => 'Anti-stress',
+		'apron' => 'Schort',
+		'aprons' => 'Schorten',
+		'art paint set' => 'Schildersets',
+		'backpack' => 'Rugzakken',
+		'backpacks' => 'Rugzakken',
+		'bag accessories' => 'Tasaccessoires',
+		'balloons' => 'Ballonnen',
+		'bar accessories' => 'Baraccessoires',
+		'bbq accessories' => 'BBQ-accessoires',
+		'barbecue' => 'Barbecue',
+		'beach bags' => 'Strandtassen',
+		'beach chairs & towels' => 'Strandstoelen & handdoeken',
+		'beach games' => 'Strandspellen',
+		'beanies' => 'Mutsen',
+		'bicycle accessories' => 'Fietsaccessoires',
+		'blankets' => 'Dekens',
+		'bluetooth speakers' => 'Bluetooth-speakers',
+		'speakers' => 'Speakers',
+		'bodywarmers' => 'Bodywarmers',
+		'bottle openers' => 'Flesopeners',
+		'bracelets' => 'Armbandjes',
+		'calculators' => 'Rekenmachines',
+		'caps' => 'Petten',
+		'car accessories' => 'Autoaccessoires',
+		'card holders' => 'Pashouders',
+		'carafes' => 'Karaffen',
+		'charging cables' => 'Oplaadkabels',
+		'chargers' => 'Opladers',
+		'chopping boards' => 'Snijplanken',
+		'christmas items' => 'Kerstartikelen',
+		'cocktail sets' => 'Cocktailsets',
+		'coffee mugs' => 'Koffiemokken',
+		'mugs' => 'Mokken',
+		'coin purses' => 'Portemonnees',
+		'coloring sets' => 'Kleursets',
+		'colouring sets' => 'Kleursets',
+		'computer accessories' => 'Computeraccessoires',
+		'cooler bags' => 'Koeltassen',
+		'cosmetic bags' => 'Toilettassen',
+		'crayons' => 'Waskrijtjes',
+		'cufflinks' => 'Manchetknopen',
+		'cups' => 'Bekers',
+		'cushions' => 'Kussens',
+		'cutlery' => 'Bestek',
+		'desk accessories' => 'Bureau-accessoires',
+		'desk organizers' => 'Bureau-organizers',
+		'document & conference bag' => 'Document- & congrestassen',
+		'document folders' => 'Documentmappen',
+		'drinking bottle' => 'Drinkflessen',
+		'drinking bottles' => 'Drinkflessen',
+		'drinking glasses' => 'Drinkglazen',
+		'duffle bag' => 'Plunjezakken',
+		'duffle bags' => 'Plunjezakken',
+		'earphones' => 'Oordopjes',
+		'emergency & first aid kits' => 'Nood- & EHBO-sets',
+		'eraser' => 'Gummen',
+		'erasers' => 'Gummen',
+		'fans' => 'Waaiers & ventilatoren',
+		'fitness' => 'Fitness',
+		'flashlights' => 'Zaklampen',
+		'torches' => 'Zaklampen',
+		'fleece' => 'Fleece',
+		'foldable bags' => 'Opvouwbare tassen',
+		'food containers' => 'Voedselbakjes',
+		'frisbees' => 'Frisbees',
+		'games & events' => 'Spellen & evenementen',
+		'games' => 'Spellen',
+		'gift boxes' => 'Geschenkdozen',
+		'gloves' => 'Handschoenen',
+		'golf' => 'Golf',
+		'hand sanitizer' => 'Handgel',
+		'headphones' => 'Koptelefoons',
+		'highlighters' => 'Markeerstiften',
+		'hoodies' => 'Hoodies',
+		'ice scrapers' => 'IJskrabbers',
+		'jackets' => 'Jassen',
+		'key ring' => 'Sleutelhangers',
+		'key rings' => 'Sleutelhangers',
+		'keyrings' => 'Sleutelhangers',
+		'kids & games accessories' => 'Kinder- & spelaccessoires',
+		'kitchen accessories' => 'Keukenaccessoires',
+		'lanyards' => 'Keycords',
+		'laptop bags' => 'Laptoptassen',
+		'laptop bag' => 'Laptoptassen',
+		'lighting' => 'Verlichting',
+		'lip balm' => 'Lippenbalsem',
+		'lunch boxes' => 'Lunchboxen',
+		'lunchboxes' => 'Lunchboxen',
+		'magnets' => 'Magneten',
+		'manicure sets' => 'Manicuresets',
+		'markers' => 'Stiften',
+		'measuring tapes' => 'Rolmaten',
+		'mouse pads' => 'Muismatten',
+		'multi tools' => 'Multitools',
+		'notebooks' => 'Notitieboeken',
+		'note books' => 'Notitieboeken',
+		'notepads' => 'Notitieblokken',
+		'pens' => 'Pennen',
+		'pencils' => 'Potloden',
+		'pet accessories' => 'Huisdieraccessoires',
+		'phone accessories' => 'Telefoonaccessoires',
+		'picnic' => 'Picknick',
+		'plants & seeds' => 'Planten & zaden',
+		'plates' => 'Borden',
+		'polo shirts' => 'Poloshirts',
+		'polos' => 'Poloshirts',
+		'ponchos' => 'Poncho\'s',
+		'power banks' => 'Powerbanks',
+		'powerbanks' => 'Powerbanks',
+		'rain gear' => 'Regenkleding',
+		'rulers' => 'Linialen',
+		'scarves' => 'Sjaals',
+		'scissors' => 'Scharen',
+		'shopping bags' => 'Boodschappentassen',
+		'shopping bag' => 'Boodschappentassen',
+		'shoulder bags' => 'Schoudertassen',
+		'socks' => 'Sokken',
+		'sport bags' => 'Sporttassen',
+		'sports bags' => 'Sporttassen',
+		'sticky notes' => 'Memoblokjes',
+		'stress balls' => 'Stressballen',
+		'sunglasses' => 'Zonnebrillen',
+		'sweaters' => 'Sweaters',
+		'sweatshirts' => 'Sweaters',
+		't-shirts' => 'T-shirts',
+		't-shirt' => 'T-shirts',
+		'tablet accessories' => 'Tabletaccessoires',
+		'tea' => 'Thee',
+		'thermos' => 'Thermosflessen',
+		'tools' => 'Gereedschap',
+		'tote bags' => 'Draagtassen',
+		'towels' => 'Handdoeken',
+		'toys' => 'Speelgoed',
+		'travel accessories' => 'Reisaccessoires',
+		'travel mugs' => 'Reisbekers',
+		'trolleys' => 'Trolleys',
+		'umbrellas' => 'Paraplu\'s',
+		'usb sticks' => 'USB-sticks',
+		'wallets' => 'Portemonnees',
+		'watches' => 'Horloges',
+		'wireless chargers' => 'Draadloze opladers',
+		'wine accessories' => 'Wijnaccessoires',
+		'writing sets' => 'Schrijfsets',
+		'yoga' => 'Yoga',
+		'cooler' => 'Koeltassen',
+		'drawstring bags' => 'Rijgkoordtassen',
+		'drawstring bag' => 'Rijgkoordtassen',
+	);
+
+	/** Nederlandse naam van een productsoort: eigen vertaling, dan de lijst hierboven, anders het Engels. */
+	public static function class_label( $en ) {
+		$en = trim( (string) $en );
+		if ( '' === $en ) {
+			return '';
+		}
+		static $own = null;
+		if ( null === $own ) {
+			$own = array_change_key_case( (array) get_option( self::CLASS_OPT, array() ), CASE_LOWER );
+		}
+		$k = strtolower( $en );
+		if ( ! empty( $own[ $k ] ) ) {
+			return $own[ $k ];
+		}
+		return self::CLASS_NL[ $k ] ?? $en;
+	}
+
+	/** Alle productsoorten in de winkel (Engels) met aantal producten; voor het beheer. */
+	public static function classes_seen() {
+		$c = get_transient( 'mdo_classes_seen' );
+		if ( is_array( $c ) ) {
+			return $c;
+		}
+		global $wpdb;
+		$c = array();
+		foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s", '_mdo_specs' ) ) as $v ) { // phpcs:ignore
+			$spec = maybe_unserialize( $v );
+			$cl   = is_array( $spec ) ? trim( (string) ( $spec['class'] ?? '' ) ) : '';
+			if ( '' !== $cl ) {
+				$c[ $cl ] = ( $c[ $cl ] ?? 0 ) + 1;
+			}
+		}
+		ksort( $c, SORT_NATURAL | SORT_FLAG_CASE );
+		set_transient( 'mdo_classes_seen', $c, HOUR_IN_SECONDS );
+		return $c;
 	}
 
 	/** Opgeslagen samenvatting, of opnieuw maken als die verouderd is. */

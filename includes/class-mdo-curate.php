@@ -98,7 +98,7 @@ class MDO_Curate {
 			'Technieken'     => $techs ? implode( ', ', array_values( array_unique( $techs ) ) ) : '–',
 			'Materiaal'      => (string) ( $spec['material'] ?? '' ),
 			'Afmetingen'     => (string) ( $spec['dimensions'] ?? '' ),
-			'Soort'          => (string) ( $spec['class'] ?? '' ),
+			'Soort'          => MDO_Filter::class_label( $spec['class'] ?? '' ),
 			'Verpakking'     => (string) ( $spec['packaging'] ?? '' ),
 			'Herkomst'       => (string) ( $spec['origin'] ?? '' ),
 			'Per doos'       => (string) ( $spec['outer_qty'] ?? '' ),
