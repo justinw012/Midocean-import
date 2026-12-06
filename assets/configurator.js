@@ -554,12 +554,7 @@
         (fs.logo ? esc(fs.logo.name) : 'Upload je logo (PDF, EPS, AI, SVG, PNG, JPG) – of later aanleveren') + '</span></label>' +
         '<button type="button" class="mdo-info" data-act="logoinfo" aria-label="Welk logo werkt goed?">i</button></div>';
       h += lfHtml(face, fs);
-      h += '<div class="mdo-field"><span class="mdo-lbl">Kleuren in je logo</span><div class="mdo-grid mdo-grid-col">' + COLOUR_OPTS.map(function (k) {
-        return '<button type="button" data-act="colours" data-v="' + k + '" class="mdo-pill' + (fs.colours === k ? ' is-on' : '') + '">' + (k === 'fc' ? 'Full colour' : k) + '</button>';
-      }).join('') + '</div></div>';
-      if (fs.colours !== 'fc') {
-        h += '<input type="text" class="mdo-input" data-act="pms" maxlength="60" placeholder="Pantone-kleuren van je logo (optioneel), bijv. 485 C, Black" value="' + esc(fs.pms) + '" aria-label="Pantone-kleuren van je logo">';
-      }
+      h += colourHtml(fs, sel);
     } else {
       h += '<input type="text" class="mdo-input" data-act="text" maxlength="60" placeholder="Jouw tekst, bijv. je bedrijfsnaam" value="' + esc(fs.text) + '">';
       // Eigen keuzelijst: een gewone <select> toont op telefoons alle opties in het systeemlettertype.
@@ -599,6 +594,7 @@
         '<span><i style="background:var(--pf-purple,#6123E0)"></i>' + esc(cfg.techniques[sel.opt.tech.id].name) + '</span>' +
         (big.max > sel.d.max ? '<span><i class="is-more"></i>Groter, tot ' + big.max + ' mm, met andere techniek</span>' : '') + '</div>';
     }
+    h += techMarks(face, fs, big, pct);
     var offer = null, offerUp = true;
     if (fs.grow && fs.grow > sel.d.max) offer = growOffer(sel, fs, fs.grow, true);
     else if (fs.offerDown && !fs.noDown && big.cheap > 5 && sel.d.len <= big.cheap) { offer = growOffer(sel, fs, sel.d.len, false); offerUp = false; }
@@ -610,6 +606,7 @@
         '<div class="mdo-row"><button type="button" class="button mdo-pill is-on" data-act="growyes" data-v="' + esc(offer.opt.key) + '">' + (offerUp ? 'Overstappen' : 'Ja, goedkoper') + '</button>' +
         '<button type="button" class="mdo-pill" data-act="growno">' + (offerUp ? 'Nee, houd ' + sel.w + ' × ' + sel.h + ' mm' : 'Nee, houd ' + esc(cfg.techniques[sel.opt.tech.id].name.toLowerCase())) + '</button></div></div>';
     }
+    h += techCardsHtml(face, fs, sel);
     // Tip: in een smal, hoog vlak past een breed logo veel groter als het gedraaid wordt (en andersom).
     var pNow = sel.opt.pos, curD = dims(pNow, fs), altRot = ((fs.rot || 0) % 180) ? 0 : 90;
     var altD = dims(pNow, { mode: fs.mode, logo: fs.logo, text: fs.text, font: fs.font, rot: altRot, size: 0 });
@@ -632,11 +629,6 @@
         return '<button type="button" data-act="va" data-v="' + a[0] + '" class="mdo-pill' + (sel.va === a[0] ? ' is-on' : '') + '">' + a[1] + '</button>';
       }).join('') + '</div></div>';
     }
-    var cur = sel.opt, more = sel.opts.length - 1;
-    h += '<div class="mdo-field"><span class="mdo-lbl">Techniek</span>' +
-      '<button type="button" class="mdo-input mdo-techbtn" data-act="techinfo" aria-haspopup="dialog">' +
-      '<span class="mdo-techbtn-name">' + esc(cfg.techniques[cur.tech.id].name) + (cur.pos.id !== face.positions[0].id ? ' (' + cur.pos.w + ' × ' + cur.pos.h + ' mm)' : '') + (cur.key === sel.opts[0].key && more ? ' – voordeligst' : '') + '</span>' +
-      '<span class="mdo-techbtn-more">' + (more ? more + (more === 1 ? ' andere optie' : ' andere opties') : '') + '</span></button></div>';
     return h;
   }
 
@@ -814,13 +806,161 @@
 
   // Hoofdfoto van het thema laten meewisselen met de gekozen kleur.
 
+  // ---------- kleuren en technieken als kaarten ----------
+  var COLOUR_WORD = { '1': 'Eén kleur', '2': '2 kleuren', '3': '3 kleuren', '4': '4 kleuren', 'fc': 'Foto of veel kleuren' };
+  function techFull(t) { return t.max === 0; }
+  /** Blok "Kleuren in je logo": wat de site zag, met keuzes in klantentaal als override. */
+  function colourHtml(fs, sel) {
+    var an = fs.lf && fs.lf.an, tech = sel && sel.opt.tech, eff = tech && effectOf(tech.id);
+    var h = '<div class="mdo-field mdo-cols"><span class="mdo-lbl">Kleuren in je logo</span>';
+    var det = '';
+    if (an && fs.logo && !fs.logo.orig) {
+      det = an.photo || an.colors.length > 4 ? 'fc' : String(Math.max(1, an.colors.length));
+      h += '<p class="mdo-cols-seen">' + (an.photo ? '<span class="mdo-cols-grad"></span>' : an.colors.slice(0, 4).map(function (c) { return '<span class="mdo-cols-dot" style="background:' + esc(c) + '"></span>'; }).join('')) +
+        '<span>' + (an.photo ? 'Je logo heeft veel kleuren of een kleurverloop.' : 'We zien ' + (an.colors.length === 1 ? '1 kleur' : an.colors.length + ' kleuren') + ' in je logo.') + '</span></p>';
+    }
+    var keys = det ? [det].concat(['1', '2', '3', '4', 'fc'].filter(function (k) { return k !== det; })) : ['1', '2', '3', '4', 'fc'];
+    h += '<div class="mdo-cols-pills">' + keys.map(function (k) {
+      var lbl = k === det ? 'Zoals mijn logo' + (k === 'fc' ? '' : ' (' + k + ')') : (det && k === '1' ? 'In 1 kleur' : COLOUR_WORD[k]);
+      return '<button type="button" data-act="colours" data-v="' + k + '" class="mdo-pill' + (fs.colours === k ? ' is-on' : '') + '">' + esc(lbl) + '</button>';
+    }).join('') + '</div>';
+    if (tech) {
+      var txt = eff ? (eff === 'engrave' ? 'Gravure heeft geen inkt: je logo wordt in één tint in het materiaal gebrand.' : 'Blinddruk heeft geen inkt: je logo wordt in het materiaal geperst.')
+        : techFull(tech) ? 'Met ' + esc(cfg.techniques[tech.id].name.toLowerCase()) + ' kunnen alle kleuren, ook foto\'s en kleurverlopen.'
+        : 'Bij ' + esc(cfg.techniques[tech.id].name.toLowerCase()) + ' betaal je per kleur.';
+      h += '<p class="mdo-muted mdo-cols-note">' + txt + '</p>';
+      if (!eff && !techFull(tech)) {
+        h += '<input type="text" class="mdo-input" data-act="pms" maxlength="60" placeholder="Weet je de Pantone-kleuren? (optioneel), bijv. 485 C, Black" value="' + esc(fs.pms) + '" aria-label="Pantone-kleuren van je logo">';
+      }
+    }
+    return h + '</div>';
+  }
+  /** Alle (positie, techniek)-combinaties, ook die nu niet passen (te veel kleuren). */
+  function allOpts(face, fs) {
+    var out = [];
+    face.positions.forEach(function (p) { p.techs.forEach(function (t) { if (cfg.techniques[t.id]) out.push({ key: p.id + '|' + t.id, pos: p, tech: t }); }); });
+    return out;
+  }
+  /** Per techniek één kaart: past hij nu, en zo niet, waarom niet. */
+  function techCards(face, fs, sel) {
+    var want = sel.d.len, by = {}, order = [];
+    allOpts(face, fs).forEach(function (o) {
+      var d = dims(o.pos, fs), fitSize = d.max >= want - 0.5, fitCol = allowed(o.tech, fs);
+      var cost = fitCol ? quote(cfg.colors[st.color], st.qty, [{ tech: o.tech.id, colours: nColours(fs), w: d.w, h: d.h }]).perPc : null;
+      var c = { opt: o, d: d, fit: fitSize && fitCol, fitSize: fitSize, fitCol: fitCol, cost: cost, max: d.max };
+      var id = o.tech.id, cur = by[id];
+      if (!cur) { by[id] = c; order.push(id); return; }
+      // Beste vertegenwoordiger: de gekozen, anders een die past (goedkoopst), anders de grootste.
+      if (cur.opt.key === sel.opt.key) return;
+      if (c.opt.key === sel.opt.key || (c.fit && (!cur.fit || c.cost < cur.cost)) || (!c.fit && !cur.fit && c.max > cur.max)) by[id] = c;
+    });
+    var cards = order.map(function (id) { return by[id]; });
+    var cheapest = null;
+    cards.forEach(function (c) { if (c.fit && (!cheapest || c.cost < cheapest.cost - 0.004)) cheapest = c; });
+    cards.forEach(function (c) { c.cheapest = cheapest && c === cheapest && cards.filter(function (x) { return x.fit; }).length > 1; });
+    // Passend eerst (goedkoopst voorop), dan de rest.
+    cards.sort(function (a, b) { return (b.fit - a.fit) || ((a.cost || 0) - (b.cost || 0)) || (b.max - a.max); });
+    return cards;
+  }
+  function techWhy(c, fs) {
+    if (!c.fitCol) {
+      var t = c.opt.tech, eff = effectOf(t.id);
+      if (eff) return eff === 'engrave' ? 'Eén tint, zonder inkt' : 'Zonder inkt, in het materiaal geperst';
+      return fs.colours === 'fc' ? 'Geen foto\'s of kleurverlopen, max. ' + t.max + (t.max === 1 ? ' kleur' : ' kleuren') : 'Max. ' + t.max + (t.max === 1 ? ' kleur' : ' kleuren');
+    }
+    if (!c.fitSize) return 'Kan tot ' + (c.max >= 100 ? Math.round(c.max / 10) + ' cm' : c.max + ' mm');
+    return '';
+  }
+  function techShort(id) {
+    var inf = infoFor(id);
+    var pl = inf[1][0] || inf[0] || '';
+    return pl.length > 46 ? pl.slice(0, 44).replace(/\s+\S*$/, '') + '…' : pl;
+  }
+  function techCardsHtml(face, fs, sel) {
+    var cards = techCards(face, fs, sel), cur = sel.opt;
+    var curCost = quote(cfg.colors[st.color], st.qty, [{ tech: cur.tech.id, colours: nColours(fs), w: sel.w, h: sel.h }]).perPc;
+    var h = '<div class="mdo-field"><span class="mdo-lbl">Zo kunnen we het drukken</span><div class="mdo-tcards">';
+    cards.forEach(function (c) {
+      var on = c.opt.tech.id === cur.tech.id, why = techWhy(c, fs), name = cfg.techniques[c.opt.tech.id].name;
+      var price = '';
+      if (!why) {
+        if (on) price = eur(curCost) + ' p.st.';
+        else { var d = c.cost - curCost; price = Math.abs(d) < 0.005 ? 'zelfde prijs' : (d < 0 ? eur(-d) + ' goedkoper' : eur(d) + ' duurder'); }
+      }
+      h += '<div class="mdo-tcard' + (on ? ' is-on' : '') + (why ? ' is-off' : '') + '">' +
+        '<button type="button" class="mdo-tcard-main" data-act="tcard" data-v="' + esc(c.opt.key) + '" aria-pressed="' + on + '">' +
+        (c.cheapest ? '<span class="mdo-tcard-tag">Voordeligst</span>' : '') +
+        '<span class="mdo-tcard-name">' + esc(name) + '</span>' +
+        '<span class="mdo-tcard-price' + (!on && !why && c.cost < curCost - 0.004 ? ' is-less' : '') + '">' + (price || '&nbsp;') + '</span>' +
+        '<span class="mdo-tcard-what">' + esc(why || techShort(c.opt.tech.id)) + '</span></button>' +
+        '<button type="button" class="mdo-info mdo-tcard-i" data-act="tinfo" data-v="' + esc(c.opt.tech.id) + '" aria-label="Meer over ' + esc(name) + '">i</button></div>';
+    });
+    h += '</div>';
+    if (fs.tnote) h += '<p class="mdo-tnote" role="status">' + esc(fs.tnote) + '</p>';
+    h += '<p class="mdo-muted mdo-tcards-note">Prijzen per stuk bij ' + st.qty.toLocaleString('nl-NL') + ' stuks, instelkosten inbegrepen. Grijs = kan niet met je huidige keuze; klik om het passend te maken.</p></div>';
+    return h;
+  }
+  /** Klik op een kaart. Past hij niet, dan maken we het passend en zeggen we wat er veranderde. */
+  function techCardPick(face, fs, key) {
+    var sel = selection(face, fs); if (!sel) return;
+    var c = techCards(face, fs, sel).filter(function (x) { return x.opt.key === key; })[0]; if (!c) return;
+    var name = cfg.techniques[c.opt.tech.id].name, t = c.opt.tech, notes = [];
+    if (!c.fitCol) {
+      if (fs.mode !== 'text' && t.max > 0) {
+        var was = fs.colours;
+        var an = fs.lf && fs.lf.an, det = an && !an.photo ? an.colors.length : 0;
+        fs.colours = String(Math.min(4, t.max, det || t.max)); fs.colOwn = true;
+        notes.push(effectOf(t.id) ? name + ' drukt zonder inkt, in één tint.' : 'Je logo wordt in ' + (fs.colours === '1' ? '1 kleur' : fs.colours + ' kleuren') + ' gedrukt' + (was === 'fc' ? ', zonder kleurverlopen' : '') + '. Pas het aantal kleuren hierboven aan als dat niet klopt.');
+      }
+    }
+    fs.pick = key; fs.grow = null; fs.offerDown = false;
+    var d = dims(c.opt.pos, fs);
+    if (d.max < sel.d.len - 0.5) {
+      fs.size = d.max;
+      notes.push('Je ' + (fs.mode === 'text' ? 'tekst' : 'logo') + ' is verkleind naar ' + d.max + ' mm, want ' + name.toLowerCase() + ' kan tot die maat.');
+    }
+    fs.tnote = notes.length ? notes.join(' ') : '';
+  }
+  /** Streepjes onder de schuifbalk waar een techniek ophoudt. */
+  function techMarks(face, fs, big, pct) {
+    var sel = selection(face, fs); if (!sel) return '';
+    var seen = {}, marks = [];
+    techCards(face, fs, sel).forEach(function (c) {
+      if (!c.fitCol || c.opt.tech.id === sel.opt.tech.id || c.max >= big.max - 2 || c.max < 10 || seen[c.max]) return;
+      seen[c.max] = 1; marks.push(c);
+    });
+    if (!marks.length) return '';
+    marks.sort(function (a, b) { return a.max - b.max; });
+    var last = -100;
+    return '<div class="mdo-tmarks" aria-hidden="true">' + marks.map(function (c) {
+      var p = parseFloat(pct(c.max)), show = p - last > 22;
+      if (show) last = p;
+      return '<span class="mdo-tmark' + (p > 60 ? ' is-r' : '') + '" style="left:' + p + '%" title="' + esc(cfg.techniques[c.opt.tech.id].name) + ' tot ' + c.max + ' mm">' + (show ? esc(cfg.techniques[c.opt.tech.id].name) + ' tot ' + (c.max >= 100 ? Math.round(c.max / 10) + ' cm' : c.max + ' mm') : '') + '</span>';
+    }).join('') + '</div>';
+  }
+  /** i-knop op een kaart: uitleg van die ene techniek. */
+  function openOneTech(id) {
+    var t = cfg.techniques[id]; if (!t) return;
+    var inf = infoFor(id), mx = null;
+    cfg.faces.forEach(function (f) { f.positions.forEach(function (p) { p.techs.forEach(function (x) { if (x.id === id && mx === null) mx = x.max; }); }); });
+    var ov = document.createElement('div');
+    ov.className = 'mdo-sheet';
+    ov.innerHTML = '<div class="mdo-sheet-in" role="dialog" aria-modal="true" aria-label="' + esc(t.name) + '"><div class="mdo-row-between"><strong style="font-size:17px">' + esc(t.name) + '</strong><button type="button" class="mdo-sheet-x" aria-label="Sluiten">×</button></div>' +
+      (inf[0] ? '<p>' + esc(inf[0]) + '</p>' : '') +
+      '<ul class="mdo-ti-list">' + inf[1].map(function (x) { return '<li class="plus">' + esc(x) + '</li>'; }).join('') + inf[2].map(function (x) { return '<li class="min">' + esc(x) + '</li>'; }).join('') + '</ul>' +
+      '<p class="mdo-muted">' + (effectOf(id) ? 'Zonder inkt: de kleur komt van het materiaal.' : mx === 0 ? 'Alle kleuren mogelijk, ook foto\'s en kleurverlopen.' : 'Max. ' + mx + (mx === 1 ? ' kleur' : ' kleuren') + '; elke kleur kost extra.') + '</p></div>';
+    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.mdo-sheet-x')) ov.remove(); });
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') ov.remove(); });
+    document.body.appendChild(ov);
+  }
+
   // ---------- uitleg technieken (i-knop) ----------
   var INFO = [
     [/zeefdruk|screen/i, 'Inkt wordt door een fijn gaas op het product gedrukt.', ['Felle, egale kleuren', 'Voordelig bij grotere aantallen'], ['Elke extra kleur kost extra', 'Geen kleurverlopen of foto\'s']],
     [/tampon|pad/i, 'Een zachte stempel brengt de inkt over, ook op gebogen vlakken.', ['Geschikt voor kleine en gebogen oppervlakken', 'Scherpe details'], ['Klein drukvlak', 'Beperkt aantal kleuren']],
     [/laser|graveer|gravure|engrav/i, 'Het ontwerp wordt met een laser in het materiaal gegraveerd.', ['Permanent, slijt niet', 'Strak en chique'], ['Eén tint; de kleur hangt af van het materiaal']],
     [/blind|deboss/i, 'Het ontwerp wordt in het materiaal geperst, zonder inkt.', ['Subtiel en luxe'], ['Geen kleur, minder opvallend']],
-    [/borduur|embroid/i, 'Het ontwerp wordt met garen in de stof geborduurd.', ['Luxe en duurzaam'], ['Geen fijne details of kleurverlopen']],
+    [/borduur|bordur|embroid/i, 'Het ontwerp wordt met garen in de stof geborduurd.', ['Luxe en duurzaam'], ['Geen fijne details of kleurverlopen']],
     [/doming/i, 'Een full colour sticker met een glanzende, bolle laag erover.', ['Full colour met 3D-effect'], ['Alleen op kleine, vlakke oppervlakken']],
     [/label|sticker/i, 'Een full colour label dat op het product wordt aangebracht.', ['Full colour, ook foto\'s'], ['Opgeplakt, niet direct op het materiaal gedrukt']],
     [/sublim/i, 'De inkt trekt in het materiaal.', ['Full colour', 'Slijtvast'], ['Alleen op geschikte, lichte materialen']],
@@ -1084,8 +1224,8 @@
     }
     else if (a === 'qtyown') { st.qtyOwn = true; st.qtyBig = false; if (st.qty >= cfg.tiers[cfg.tiers.length - 1]) st.qty = cfg.tiers[cfg.tiers.length - 2] || st.qty; focusQty = 'select'; }
     else if (a === 'face') st.face = v;
-    else if (a === 'mode') { fs.mode = v; fs.pick = null; }
-    else if (a === 'colours') { fs.colours = v; fs.pick = null; }
+    else if (a === 'mode') { fs.mode = v; fs.pick = null; fs.tnote = ''; }
+    else if (a === 'colours') { fs.colours = v; fs.colOwn = true; fs.pick = null; fs.tnote = ''; }
     else if (a === 'font') { fs.font = v; st.fontOpen = false; loadFont(v); }
     else if (a === 'fontopen') { st.fontOpen = !st.fontOpen; if (st.fontOpen) Object.keys(FONTS).forEach(loadFont); }
     else if (a === 'ink') fs.ink = v;
@@ -1097,6 +1237,8 @@
     else if (a === 'va') fs.va = v;
     else if (a === 'noteinfo') { openNoteInfo(); return; }
     else if (a === 'logoinfo') { openLogoInfo(); return; }
+    else if (a === 'tcard') techCardPick(faceByKey(st.face), fs, v);
+    else if (a === 'tinfo') { openOneTech(v); return; }
     else if (a === 'lf') { lfSuggest(fs, v); return; }
     else if (a === 'lfno') { if (fs.lf) fs.lf.no[v] = 1; }
     else if (a === 'lforig') lfOrig(fs);
@@ -1147,6 +1289,7 @@
       // Bij een grens (einde goedkopere techniek, einde huidige techniek) blijft de knop even "hangen":
       // pas wie duidelijk verder schuift, gaat er overheen.
       var v = parseInt(t.value, 10), lim = parseInt(t.getAttribute('data-lim'), 10) || v, cheap = parseInt(t.getAttribute('data-cheap'), 10) || 0;
+      fs.tnote = '';
       var zone = Math.max(2, Math.round((parseInt(t.max, 10) - 5) * 0.06));
       if (v > lim && v <= lim + zone) { v = lim; t.value = v; }
       if (cheap > 5 && v > cheap && v <= cheap + zone && cheap < lim) { v = cheap; t.value = v; }
@@ -1205,6 +1348,7 @@
       var an; try { an = LF.analyze(img); } catch (e) { return; }
       if (an.blank) return;
       fs.lf = { img: img, an: an, opts: null, no: {}, cache: {} };
+      if (!fs.colOwn) { fs.colours = (an.photo || an.colors.length > 4) ? 'fc' : String(Math.max(1, an.colors.length)); fs.pick = null; }
       lfAuto(fs);
       render();
     };

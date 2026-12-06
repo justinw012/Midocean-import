@@ -48,13 +48,54 @@
       }
     }
     var used = cnt ? ((maxX - minX + 1) * (maxY - minY + 1)) / (p.width * p.height) : 1;
+    var col = colours(pd, p.width, p.height);
     return {
+      colors: col.colors,             // de duidelijke kleuren in het logo (hex), grootste eerst
+      photo: col.photo,               // foto of kleurverloop: geen telbaar aantal kleuren
       w: img.naturalWidth || img.width, h: img.naturalHeight || img.height,
       bg: bg ? (white ? 'white' : 'colour') : '',
       light: cnt ? sum / cnt : 0.5,   // gemiddelde helderheid van het logo (0 = zwart, 1 = wit)
       empty: cnt ? 1 - used : 0,      // aandeel lege rand
       blank: !cnt
     };
+  }
+
+  /** Kleuren tellen: groeperen in vakjes, randpixels (anti-aliasing) en kleine stukjes negeren. */
+  function colours(pd, w, h) {
+    var buckets = {}, total = 0, i, k;
+    // Alleen pixels midden in een vlak tellen: randpixels zijn mengkleuren (anti-aliasing, JPG-ruis).
+    var same = function (a, b) { return pd[b + 3] >= 200 && Math.abs(pd[a] - pd[b]) + Math.abs(pd[a + 1] - pd[b + 1]) + Math.abs(pd[a + 2] - pd[b + 2]) < 40; };
+    for (i = 0; i < pd.length; i += 4) {
+      if (pd[i + 3] < 200) continue;
+      var px = (i / 4) % w, py = Math.floor(i / 4 / w);
+      if (px < 1 || py < 1 || px >= w - 1 || py >= h - 1) continue;
+      if (!same(i, i - 4) || !same(i, i + 4) || !same(i, i - 4 * w) || !same(i, i + 4 * w)) continue;
+      k = ((pd[i] >> 4) << 8) | ((pd[i + 1] >> 4) << 4) | (pd[i + 2] >> 4);
+      var b = buckets[k] || (buckets[k] = { n: 0, r: 0, g: 0, b: 0 });
+      b.n++; b.r += pd[i]; b.g += pd[i + 1]; b.b += pd[i + 2]; total++;
+    }
+    if (!total) return { colors: [], photo: false };
+    var list = Object.keys(buckets).map(function (key) { return buckets[key]; }).sort(function (a, b) { return b.n - a.n; });
+    var cl = [];
+    list.forEach(function (b) {
+      var r = b.r / b.n, g = b.g / b.n, bl = b.b / b.n, hit = null;
+      for (var j = 0; j < cl.length; j++) {
+        var c = cl[j];
+        if (Math.abs(c.r / c.n - r) + Math.abs(c.g / c.n - g) + Math.abs(c.b / c.n - bl) < 90) { hit = c; break; }
+      }
+      if (hit) { hit.n += b.n; hit.r += b.r; hit.g += b.g; hit.b += b.b; }
+      else cl.push({ n: b.n, r: b.r, g: b.g, b: b.b });
+    });
+    cl.sort(function (a, b) { return b.n - a.n; });
+    var sig = cl.filter(function (c) { return c.n / total >= 0.02; });
+    var covered = sig.reduce(function (s, c) { return s + c.n; }, 0) / total;
+    // Kleurverloop of foto: veel verschillende tinten nodig om het grootste deel van het logo te dekken.
+    var acc = 0, spread = 0;
+    for (var q = 0; q < list.length && acc < 0.8 * total; q++) { acc += list[q].n; spread++; }
+    var hex = function (c) {
+      return '#' + [c.r / c.n, c.g / c.n, c.b / c.n].map(function (v) { var x = Math.round(v).toString(16); return x.length < 2 ? '0' + x : x; }).join('').toUpperCase();
+    };
+    return { colors: sig.slice(0, 6).map(hex), photo: sig.length > 5 || spread >= 14 || covered < 0.8 };
   }
 
   /** Afstand tot de dichtstbijzijnde logo-pixel (chamfer 3-4), voor de rand. */

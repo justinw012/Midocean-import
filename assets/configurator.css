@@ -360,3 +360,38 @@ html:has(body.mdo-configured),body.mdo-configured{overflow-x:clip!important;over
 .mdo-lfe input[type=color]{width:48px;height:32px;border:0;padding:0;background:none;margin-top:4px}
 .mdo-lfe-range{display:flex;align-items:center;gap:10px;font-size:14px}
 .mdo-lfe-range input{flex:1}
+
+/* Kleuren in je logo */
+.mdo-cols-seen{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:14px}
+.mdo-cols-dot{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.15);flex:none}
+.mdo-cols-grad{width:54px;height:18px;border-radius:999px;background:linear-gradient(90deg,#E8473C,#F2C230,#2E8B57,#2F6DB5,#6A3D9A);flex:none}
+.mdo-cols-seen span:last-child{margin-left:4px}
+.mdo-cols-pills{display:flex;flex-wrap:wrap;gap:8px}
+#mdo-configurator .mdo-cols-pills .mdo-pill{border-radius:999px;padding:8px 14px;min-height:0}
+.mdo-cols-note{margin:8px 0 6px}
+
+/* Technieken als kaarten */
+.mdo-tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mdo-tcard{position:relative;background:#fff;border:1.5px solid var(--mdo-line,#E3E3E3);border-radius:14px;display:flex}
+.mdo-tcard.is-on{border:2px solid var(--pf-purple,#6123E0)}
+.mdo-tcard.is-off{background:#F7F7F7;border-style:dashed}
+.mdo-tcard-main{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:none;border:0;padding:12px 38px 12px 12px;cursor:pointer;font:inherit;color:#121212;min-width:0;border-radius:14px}
+.mdo-tcard-main:focus-visible{outline:2px solid var(--pf-purple,#6123E0);outline-offset:2px}
+.mdo-tcard.is-off .mdo-tcard-main{color:#8A8A86}
+.mdo-tcard-tag{font-size:11.5px;font-weight:700;color:#1F7A45;background:#E3F4E8;border-radius:999px;padding:2px 8px;margin-bottom:4px}
+.mdo-tcard-name{font-weight:700;font-size:15px}
+.mdo-tcard-price{font-size:13.5px;font-weight:600}
+.mdo-tcard-price.is-less{color:#1F7A45}
+.mdo-tcard-what{font-size:12.5px;line-height:1.35;color:#6B6880;margin-top:4px}
+.mdo-tcard.is-off .mdo-tcard-what{color:#9A5A00}
+#mdo-configurator .mdo-tcard-i{position:absolute;top:10px;right:10px;width:24px;height:24px;min-width:24px;font-size:13px}
+.mdo-tnote{margin:10px 0 0;background:#F3EDFD;border-radius:12px;padding:10px 12px;font-size:14px}
+.mdo-tcards-note{margin:8px 0 0}
+.mdo-ti-list{margin:0;padding-left:18px}
+.mdo-ti-list li.plus::marker{content:'+  ';color:#1F7A45}
+.mdo-ti-list li.min::marker{content:'−  ';color:#B42318}
+
+/* Streepjes onder de schuifbalk */
+.mdo-tmarks{position:relative;height:20px;margin:0 9px 6px;font-size:11.5px;color:#6B6880}
+.mdo-tmark{position:absolute;top:0;white-space:nowrap;border-left:2px solid #B9AEE0;padding-left:4px;line-height:16px}
+.mdo-tmark.is-r{border-left:0;border-right:2px solid #B9AEE0;padding:0 4px 0 0;transform:translateX(-100%)}
