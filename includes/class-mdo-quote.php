@@ -379,10 +379,11 @@ class MDO_Quote {
 		set_transient( $key, (int) get_transient( $key ) + 1, HOUR_IN_SECONDS );
 
 		// Melding aan de winkel en bevestiging aan de klant, in de opmaak van de WooCommerce-mails.
-		$mails = WC()->mailer()->get_emails();
-		if ( ! empty( $mails['MDO_Email_Quote_New'] ) && ! empty( $mails['MDO_Email_Quote_Received'] ) ) {
-			$mails['MDO_Email_Quote_New']->trigger( $order );
-			$mails['MDO_Email_Quote_Received']->trigger( $order );
+		$m_new = self::quote_mail( 'MDO_Email_Quote_New' );
+		$m_rec = self::quote_mail( 'MDO_Email_Quote_Received' );
+		if ( $m_new && $m_rec ) {
+			$m_new->trigger( $order );
+			$m_rec->trigger( $order );
 		} else {
 			$to  = sanitize_email( (string) MDO_Settings::get( 'footer_email' ) );
 			$to  = $to ? $to : get_option( 'admin_email' );
@@ -392,6 +393,22 @@ class MDO_Quote {
 		}
 
 		wp_send_json_success( array( 'msg' => 'Bedankt! We hebben je aanvraag ontvangen (nummer ' . $order->get_order_number() . ') en sturen je zo snel mogelijk de offerte.' ) );
+	}
+
+	/**
+	 * Offertemail ophalen. Heeft een andere plugin de WooCommerce-mails al opgebouwd vóórdat wij ons
+	 * hebben aangemeld, dan staan ze niet in de lijst: maak ze dan zelf aan (anders kwam de kale tekstmail).
+	 */
+	private static function quote_mail( $cls ) {
+		WC()->mailer(); // laadt WC_Email
+		$mails = WC()->mailer()->get_emails();
+		if ( ! empty( $mails[ $cls ] ) ) {
+			return $mails[ $cls ];
+		}
+		if ( class_exists( 'WC_Email' ) ) {
+			require_once MDO_DIR . 'includes/class-mdo-quote-mails.php';
+		}
+		return class_exists( $cls ) ? new $cls() : null;
 	}
 
 	public static function email_classes( $classes ) {

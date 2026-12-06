@@ -23,6 +23,23 @@ class MDO_Mail {
 		add_action( 'wp_mail_failed', array( __CLASS__, 'log_fail' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 40 );
 		add_action( 'admin_post_mdo_smtp', array( __CLASS__, 'save' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'notice' ) );
+	}
+
+	/** Melding in het beheer zolang de mail niet via de SMTP-server van PromoFun gaat. */
+	public static function notice() {
+		if ( self::active() || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$scr = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$id  = $scr ? (string) $scr->id : '';
+		if ( false === strpos( $id, 'shop_order' ) && false === strpos( $id, 'wc-orders' ) && false === strpos( $id, 'promofun' ) && 'dashboard' !== $id ) {
+			return;
+		}
+		if ( false !== strpos( $id, self::SLUG ) ) {
+			return;
+		}
+		echo '<div class="notice notice-warning"><p><strong>Mail gaat nog niet via de mailserver van PromoFun.</strong> Offertes en bestelmails worden nu door de webserver verstuurd (als <code>wordpress@…</code>) en komen vaak niet aan. <a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ) . '">Stel de SMTP-server in</a>.</p></div>';
 	}
 
 	public static function opt() {
@@ -75,6 +92,16 @@ class MDO_Mail {
 	public static function from( $v ) {
 		$o = self::opt();
 		if ( ! self::active( $o ) ) {
+			// Zonder SMTP: liever het eigen winkeladres dan wordpress@…, als dat op het eigen domein staat.
+			if ( 0 === strpos( (string) $v, 'wordpress@' ) ) {
+				$host = strtolower( preg_replace( '/^www\./', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
+				foreach ( array( $o['from'], get_option( 'woocommerce_email_from_address' ), class_exists( 'MDO_Settings' ) ? MDO_Settings::get( 'footer_email' ) : '' ) as $c ) {
+					$c = sanitize_email( (string) $c );
+					if ( is_email( $c ) && $host && strtolower( substr( strrchr( $c, '@' ), 1 ) ) === $host ) {
+						return $c;
+					}
+				}
+			}
 			return $v;
 		}
 		if ( is_email( $o['from'] ) ) {
@@ -85,7 +112,10 @@ class MDO_Mail {
 
 	public static function from_name( $v ) {
 		$o = self::opt();
-		return self::active( $o ) && '' !== trim( $o['from_name'] ) ? $o['from_name'] : $v;
+		if ( '' !== trim( $o['from_name'] ) && ( self::active( $o ) || 'WordPress' === $v ) ) {
+			return $o['from_name'];
+		}
+		return $v;
 	}
 
 	// ---------- logboek (geanonimiseerd) ----------
