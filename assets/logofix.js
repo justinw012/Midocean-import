@@ -79,7 +79,7 @@
   function hexRgb(hex) { return [parseInt(hex.substr(1, 2), 16), parseInt(hex.substr(3, 2), 16), parseInt(hex.substr(5, 2), 16)]; }
 
   /**
-   * opts: bg (vlak weghalen), tol (0-120), mono (#hex of ''), outline ('' | 'thin' | 'thick'), outlineColor (#hex), trim (bool)
+   * opts: bg (vlak weghalen), inner (ook vlakkleur binnen het logo, standaard aan), tol (0-120), mono (#hex of ''), outline ('' | 'thin' | 'thick'), outlineColor (#hex), trim (bool)
    * Geeft een canvas terug.
    */
   function process(img, opts, max) {
@@ -106,9 +106,9 @@
         }
       }
     }
-    // 2. Eén kleur. Delen in de kleur van het weggehaalde vlak (de binnenkant van een "O") worden dan ook doorzichtig,
-    //    anders wordt het één dichte vorm.
-    if (opts.mono) {
+    // 1b. Ook het wit (de vlakkleur) binnen het logo weghalen: tussen lijnen, in een "O". Standaard aan; uit te zetten
+    //     voor logo's met bewust wit erin (witte tekst in een donker vlak). Bij één kleur altijd, anders wordt het een dichte vorm.
+    if (opts.mono || opts.inner !== false) {
       if (opts.bg && bc) {
         var t2 = Math.max(5, opts.tol || 40), s2 = t2 * 1.8;
         for (i = 0; i < d.length; i += 4) {
@@ -117,6 +117,8 @@
           else if (df2 < s2) d[i + 3] = Math.min(d[i + 3], Math.round(255 * (df2 - t2) / (s2 - t2)));
         }
       }
+    }
+    if (opts.mono) {
       var m = hexRgb(opts.mono);
       for (i = 0; i < d.length; i += 4) { d[i] = m[0]; d[i + 1] = m[1]; d[i + 2] = m[2]; }
     }

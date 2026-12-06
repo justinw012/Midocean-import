@@ -1219,7 +1219,7 @@
   function lfColourWord(hex) { return hex === '#FFFFFF' ? 'wit' : hex === '#000000' ? 'zwart' : hex; }
   function lfText(o, lf) {
     var t = [];
-    if (o.bg) t.push(lf.an.bg === 'white' ? 'wit vlak weggehaald' : 'achtergrondvlak weggehaald');
+    if (o.bg) t.push((lf.an.bg === 'white' ? 'wit vlak weggehaald' : 'achtergrondvlak weggehaald') + (o.inner === false && !o.mono ? ' (alleen rondom)' : ''));
     if (o.mono) t.push('logo in ' + lfColourWord(o.mono));
     if (o.outline) {
       var w = lfColourWord(o.outlineColor || '#FFFFFF');
@@ -1328,6 +1328,7 @@
     ov.innerHTML = '<div class="mdo-sheet-in mdo-lfe" role="dialog" aria-modal="true" aria-label="Logo aanpassen"><div class="mdo-row-between"><strong style="font-size:17px">Logo aanpassen</strong><button type="button" class="mdo-sheet-x" aria-label="Sluiten">×</button></div>' +
       '<div class="mdo-lfe-prev" style="background-color:' + esc(bg) + '"><img alt="Voorbeeld"></div>' +
       '<label class="mdo-check"><input type="checkbox" data-k="bg"' + (o.bg ? ' checked' : '') + (lf.an.bg ? '' : ' disabled') + '> Achtergrondvlak weghalen' + (lf.an.bg ? '' : ' <span class="mdo-cq-opt">(geen vlak gevonden)</span>') + '</label>' +
+      '<label class="mdo-check mdo-lfe-inner"' + (lf.an.bg ? '' : ' hidden') + '><input type="checkbox" data-k="inner"' + (o.inner !== false ? ' checked' : '') + '> Ook ' + (lf.an.bg === 'white' ? 'het wit' : 'die kleur') + ' binnen het logo weghalen <span class="mdo-cq-opt">(uit als je logo bewust ' + (lf.an.bg === 'white' ? 'wit' : 'die kleur') + ' bevat)</span></label>' +
       '<label class="mdo-lfe-range"' + (lf.an.bg ? '' : ' hidden') + '>Hoe streng <input type="range" min="10" max="120" step="5" data-k="tol" value="' + o.tol + '"></label>' +
       '<div><span class="mdo-lbl">Kleur van het logo</span>' + seg('mono', [['', 'Origineel'], ['#FFFFFF', 'Wit'], ['#000000', 'Zwart'], ['own', 'Eigen kleur']], col(o.mono)) +
       '<input type="color" data-k="monoc" value="' + (o.mono && col(o.mono) === 'own' ? o.mono : '#DF3550') + '"' + (col(o.mono) === 'own' ? '' : ' hidden') + '></div>' +
@@ -1359,7 +1360,7 @@
     });
     ov.addEventListener('input', function (e) {
       var k = e.target.getAttribute('data-k');
-      if (k === 'bg' || k === 'trim') o[k] = e.target.checked;
+      if (k === 'bg' || k === 'trim' || k === 'inner') o[k] = e.target.checked;
       else if (k === 'tol') o.tol = parseInt(e.target.value, 10);
       else if (k === 'monoc') o.mono = e.target.value.toUpperCase();
       else if (k === 'ringc') o.outlineColor = e.target.value.toUpperCase();
