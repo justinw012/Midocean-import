@@ -1182,7 +1182,7 @@
     lfStart(fs, /^image\/(png|jpe?g|gif|webp)$/.test(file.type) ? local : '');
     render();
     fetch(cfg.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
-      if (r && r.success) { fs.logo = { name: r.data.name, token: r.data.token, preview: local || r.data.preview }; lfAuto(fs); }
+      if (r && r.success) { fs.logo = { name: r.data.name, token: r.data.token, preview: local || r.data.preview }; if (!local && r.data.preview) lfStart(fs, r.data.preview); else lfAuto(fs); }
       else { fs.logo = null; fs.lf = null; alert((r && r.data) || 'Upload mislukt.'); }
       render();
     }).catch(function () { fs.logo = null; alert('Upload mislukt.'); render(); });

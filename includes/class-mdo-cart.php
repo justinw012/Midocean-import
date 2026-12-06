@@ -753,7 +753,49 @@ class MDO_Cart {
 			wp_send_json_error( 'Upload mislukt.' );
 		}
 		$preview = in_array( $ext, array( 'png', 'jpg', 'jpeg' ), true ) ? MDO_Settings::upload_dir()['url'] . 'logos/' . $token : '';
+		// PDF, EPS en AI: met Imagick een PNG-voorbeeld maken (het originele bestand blijft voor de drukker).
+		if ( in_array( $ext, array( 'pdf', 'eps', 'ai' ), true ) && self::vector_preview( MDO_Settings::upload_dir()['base'] . 'logos/' . $token ) ) {
+			$preview = MDO_Settings::upload_dir()['url'] . 'logos/' . $token . '.png';
+		}
 		wp_send_json_success( array( 'token' => $token, 'name' => $name, 'preview' => $preview ) );
+	}
+
+	/** Eerste pagina van een PDF/EPS/AI als PNG met doorzichtige achtergrond, lege rand eraf, max. 1600 px. */
+	private static function vector_preview( $file ) {
+		if ( ! class_exists( 'Imagick' ) ) {
+			return false;
+		}
+		$out = $file . '.png';
+		try {
+			$im = new Imagick();
+			$im->setResolution( 300, 300 );
+			$im->setBackgroundColor( new ImagickPixel( 'transparent' ) );
+			$im->readImage( $file . '[0]' );
+			if ( Imagick::COLORSPACE_CMYK === $im->getImageColorspace() ) {
+				$im->transformImageColorspace( Imagick::COLORSPACE_SRGB );
+			}
+			$im->setImageBackgroundColor( new ImagickPixel( 'transparent' ) );
+			$im = $im->mergeImageLayers( Imagick::LAYERMETHOD_MERGE );
+			$im->trimImage( 0 );
+			$im->setImagePage( 0, 0, 0, 0 );
+			if ( max( $im->getImageWidth(), $im->getImageHeight() ) > 1600 ) {
+				$im->thumbnailImage( 1600, 1600, true );
+			}
+			if ( $im->getImageWidth() < 2 || $im->getImageHeight() < 2 ) {
+				$im->clear();
+				return false;
+			}
+			$im->setImageFormat( 'png32' );
+			$ok = $im->writeImage( $out );
+			$im->clear();
+			return $ok && file_exists( $out ) && filesize( $out ) > 0;
+		} catch ( \Throwable $e ) {
+			MDO_Log::error( 'Logo-voorbeeld maken lukte niet (' . strtoupper( pathinfo( $file, PATHINFO_EXTENSION ) ) . '): ' . $e->getMessage() );
+			if ( file_exists( $out ) ) {
+				wp_delete_file( $out );
+			}
+			return false;
+		}
 	}
 
 	/** "uitgelijnd links boven", of leeg bij midden. */
