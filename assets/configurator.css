@@ -335,3 +335,28 @@ html:has(body.mdo-configured),body.mdo-configured{overflow-x:clip!important;over
 .mdo-vat th,.mdo-vat td{padding:3px 0;border:0!important;background:none!important;font-weight:400;text-align:left}
 .mdo-vat td{text-align:right;font-variant-numeric:tabular-nums}
 .mdo-vat tr.is-total th,.mdo-vat tr.is-total td{font-weight:700;border-top:1px solid #E3DDF3!important;padding-top:6px}
+
+/* Logo nakijken en verbeteren */
+.mdo-lfix{display:flex;flex-direction:column;gap:10px;margin:8px 0 12px}
+.mdo-lfix-card{background:#F3EDFD;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.mdo-lfix-card p{margin:0}
+.mdo-lfix-ba{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mdo-lfix-fig{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:#121212;background:none;border:0;padding:0;font:inherit}
+.mdo-lfix-fig.is-btn{cursor:pointer;border:2px solid transparent;border-radius:12px;padding:4px;background:#fff}
+.mdo-lfix-fig.is-btn:hover,.mdo-lfix-fig.is-btn:focus-visible{border-color:#6123E0;outline:0}
+.mdo-lfix-img{width:104px;height:72px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;border:1px solid rgba(0,0,0,.08)}
+.mdo-lfix-img img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.mdo-lfix-cap{font-weight:600}
+.mdo-lfix-arrow{font-size:20px;color:#6123E0}
+.mdo-lfix-btns{display:flex;gap:8px;flex-wrap:wrap}
+#mdo-configurator .mdo-lfix-btns .mdo-pill,.mdo-lfe .mdo-lfix-btns .mdo-pill{border-radius:999px;font-weight:600}
+.mdo-lfix-warn{margin:0;background:#FFF4E5;color:#7A4A00;border-radius:12px;padding:10px 12px;font-size:14px}
+.mdo-lfix-foot{font-size:13px;color:#555}
+.mdo-lfix-link{background:none;border:0;padding:0;color:#6123E0;text-decoration:underline;cursor:pointer;font:inherit}
+.mdo-lfix-busy{margin:0;font-size:14px;color:#555}
+.mdo-lfe-prev{border-radius:12px;height:200px;display:flex;align-items:center;justify-content:center;padding:16px;border:1px solid rgba(0,0,0,.08)}
+.mdo-lfe-prev img{max-width:100%;max-height:100%;object-fit:contain}
+.mdo-lfe .mdo-seg{margin:6px 0}
+.mdo-lfe input[type=color]{width:48px;height:32px;border:0;padding:0;background:none;margin-top:4px}
+.mdo-lfe-range{display:flex;align-items:center;gap:10px;font-size:14px}
+.mdo-lfe-range input{flex:1}

@@ -553,6 +553,7 @@
       h += '<div class="mdo-upwrap"><label class="mdo-upload"><input type="file" data-act="logo" accept=".pdf,.eps,.ai,.svg,.png,.jpg,.jpeg"><span>' +
         (fs.logo ? esc(fs.logo.name) : 'Upload je logo (PDF, EPS, AI, SVG, PNG, JPG) – of later aanleveren') + '</span></label>' +
         '<button type="button" class="mdo-info" data-act="logoinfo" aria-label="Welk logo werkt goed?">i</button></div>';
+      h += lfHtml(face, fs);
       h += '<div class="mdo-field"><span class="mdo-lbl">Kleuren in je logo</span><div class="mdo-grid mdo-grid-col">' + COLOUR_OPTS.map(function (k) {
         return '<button type="button" data-act="colours" data-v="' + k + '" class="mdo-pill' + (fs.colours === k ? ' is-on' : '') + '">' + (k === 'fc' ? 'Full colour' : k) + '</button>';
       }).join('') + '</div></div>';
@@ -1096,6 +1097,10 @@
     else if (a === 'va') fs.va = v;
     else if (a === 'noteinfo') { openNoteInfo(); return; }
     else if (a === 'logoinfo') { openLogoInfo(); return; }
+    else if (a === 'lf') { lfSuggest(fs, v); return; }
+    else if (a === 'lfno') { if (fs.lf) fs.lf.no[v] = 1; }
+    else if (a === 'lforig') lfOrig(fs);
+    else if (a === 'lfedit') { lfEditor(fs); return; }
     else if (a === 'rot') { fs.rot = parseInt(v, 10); fs.size = null; }
     else if (a === 'goto') { st.step = parseInt(v, 10); render(); return; }
     else if (a === 'next') { st.step = Math.min(2, st.step + 1); render(); root.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -1174,12 +1179,195 @@
     // Direct een voorbeeld tonen van het eigen bestand; het uploaden loopt op de achtergrond.
     var local = fromMine ? myLogo : (/^image\/(png|jpe?g|gif|webp|svg\+xml)$/.test(file.type) && window.URL && URL.createObjectURL ? URL.createObjectURL(file) : '');
     fs.logo = { name: file.name + ' (uploaden…)', token: '', preview: local };
+    lfStart(fs, /^image\/(png|jpe?g|gif|webp)$/.test(file.type) ? local : '');
     render();
     fetch(cfg.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
-      if (r && r.success) { fs.logo = { name: r.data.name, token: r.data.token, preview: local || r.data.preview }; }
-      else { fs.logo = null; alert((r && r.data) || 'Upload mislukt.'); }
+      if (r && r.success) { fs.logo = { name: r.data.name, token: r.data.token, preview: local || r.data.preview }; lfAuto(fs); }
+      else { fs.logo = null; fs.lf = null; alert((r && r.data) || 'Upload mislukt.'); }
       render();
     }).catch(function () { fs.logo = null; alert('Upload mislukt.'); render(); });
+  }
+
+  // ---------- logo nakijken en verbeteren (assets/logofix.js) ----------
+  // De site kijkt zelf of er iets aan het logo te verbeteren valt en stelt het voor, met een voorbeeld ervoor en erna.
+  // Het origineel blijft altijd bewaard; de klant kan terug met "Origineel gebruiken".
+  var LF = window.MDO_LOGOFIX;
+  function prodHex() {
+    var name = String(cfg.colors[st.color].name).toLowerCase().split(/\s*[,/]\s*/)[0].trim(), h = NAMED[name];
+    return /^#[0-9a-f]{6}$/i.test(h || '') ? h : (isDark() ? '#2A2A2A' : '#F2F2F2');
+  }
+  function lfStart(fs, local) {
+    fs.lf = null;
+    if (!LF || !local) return;
+    var img = new Image();
+    img.onload = function () {
+      if (!fs.logo || fs.logo.preview !== local) return; // intussen een ander logo gekozen
+      var an; try { an = LF.analyze(img); } catch (e) { return; }
+      if (an.blank) return;
+      fs.lf = { img: img, an: an, opts: null, no: {}, cache: {} };
+      lfAuto(fs);
+      render();
+    };
+    img.src = local;
+  }
+  /** Alleen lege rand en verder niets mis? Dan stil bijsnijden, daar heeft niemand een mening over. */
+  function lfAuto(fs) {
+    var lf = fs.lf;
+    if (!lf || lf.opts || lf.no.trim || !fs.logo || !fs.logo.token || fs.logo.orig) return;
+    if (!lf.an.bg && lf.an.empty > 0.15) { lf.no.trim = 1; lfApply(fs, { trim: true }); }
+  }
+  function lfColourWord(hex) { return hex === '#FFFFFF' ? 'wit' : hex === '#000000' ? 'zwart' : hex; }
+  function lfText(o, lf) {
+    var t = [];
+    if (o.bg) t.push(lf.an.bg === 'white' ? 'wit vlak weggehaald' : 'achtergrondvlak weggehaald');
+    if (o.mono) t.push('logo in ' + lfColourWord(o.mono));
+    if (o.outline) {
+      var w = lfColourWord(o.outlineColor || '#FFFFFF');
+      t.push((w === 'wit' ? 'witte rand' : w === 'zwart' ? 'zwarte rand' : 'rand in ' + w) + ' (' + (o.outline === 'thick' ? 'dik' : 'dun') + ')');
+    }
+    if (o.trim) t.push('lege rand bijgesneden');
+    return t.join(', ');
+  }
+  function lfApply(fs, opts) {
+    var lf = fs.lf; if (!lf || !fs.logo) return;
+    var orig = fs.logo.orig || { token: fs.logo.token, name: fs.logo.name, preview: fs.logo.preview };
+    if (!orig.token) { alert('Je logo wordt nog geüpload. Probeer het over een paar seconden opnieuw.'); return; }
+    var edits = lfText(opts, lf);
+    if (!edits) { lfOrig(fs); render(); return; }
+    lf.busy = true; render();
+    setTimeout(function () { // eerst "bezig" tonen, dan rekenen
+      var c; try { c = LF.process(lf.img, opts); } catch (e) { lf.busy = false; render(); return; }
+      c.toBlob(function (blob) {
+        lf.busy = false;
+        if (!blob) { render(); return; }
+        var name = String(orig.name).replace(/\.[a-z0-9]+$/i, '') + '-aangepast.png';
+        var local = URL.createObjectURL(blob);
+        fs.logo = { name: name + ' (uploaden…)', token: '', preview: local, orig: orig, edits: edits };
+        lf.opts = opts;
+        render();
+        var fd = new FormData();
+        fd.append('action', 'mdo_logo'); fd.append('nonce', cfg.nonce); fd.append('file', new File([blob], name, { type: 'image/png' }));
+        fetch(cfg.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
+          if (!fs.logo || fs.logo.preview !== local) return;
+          if (r && r.success) fs.logo = { name: name, token: r.data.token, preview: local, orig: orig, edits: edits };
+          else { lfOrig(fs); alert((r && r.data) || 'Opslaan van het aangepaste logo lukte niet.'); }
+          render();
+        }).catch(function () { if (fs.logo && fs.logo.preview === local) { lfOrig(fs); alert('Opslaan van het aangepaste logo lukte niet.'); render(); } });
+      }, 'image/png');
+    }, 30);
+  }
+  function lfOrig(fs) {
+    if (fs.logo && fs.logo.orig) fs.logo = fs.logo.orig;
+    if (fs.lf) { fs.lf.opts = null; fs.lf.no = { bg: 1, contrast: 1, trim: 1 }; }
+  }
+  function lfSuggest(fs, v) {
+    var lf = fs.lf; if (!lf) return;
+    var o = {}, cur = lf.opts || {}, ink = isDark() ? '#FFFFFF' : '#000000';
+    Object.keys(cur).forEach(function (k) { o[k] = cur[k]; });
+    if (v === 'bg') { o.bg = true; o.tol = 40; o.trim = true; }
+    else if (v === 'mono') { o.mono = ink; o.trim = true; }
+    else if (v === 'ring') { o.outline = 'thin'; o.outlineColor = ink; o.trim = true; }
+    lfApply(fs, o);
+  }
+  function lfThumb(lf, key, opts) {
+    if (!(key in lf.cache)) { try { lf.cache[key] = LF.process(lf.img, opts, 220).toDataURL('image/png'); } catch (e) { lf.cache[key] = ''; } }
+    return lf.cache[key];
+  }
+  function lfFig(src, cap, bg, act, v) {
+    var inner = '<span class="mdo-lfix-img" style="background-color:' + esc(bg) + '">' + (src ? '<img src="' + esc(src) + '" alt="">' : '') + '</span><span class="mdo-lfix-cap">' + esc(cap) + '</span>';
+    return act ? '<button type="button" class="mdo-lfix-fig is-btn" data-act="' + act + '" data-v="' + esc(v) + '">' + inner + '</button>' : '<span class="mdo-lfix-fig">' + inner + '</span>';
+  }
+  function lfHtml(face, fs) {
+    var lf = fs.lf;
+    if (!lf || !fs.logo || fs.mode !== 'logo') return '';
+    if (lf.busy) return '<div class="mdo-lfix"><p class="mdo-lfix-busy">Logo aanpassen…</p></div>';
+    var cur = lf.opts || {}, h = '', bg = prodHex() === 'transparent' ? '#F2F2F2' : prodHex();
+    var cname = String(cfg.colors[st.color].name).toLowerCase();
+    if (lf.an.bg && !cur.bg && !lf.no.bg) {
+      h += '<div class="mdo-lfix-card"><p><strong>' + (lf.an.bg === 'white' ? 'Er staat een wit vlak om je logo.' : 'Er staat een gekleurd vlak om je logo.') + '</strong> Dat wordt meegedrukt. Zo ziet het eruit zonder:</p>' +
+        '<div class="mdo-lfix-ba">' + lfFig(lfThumb(lf, 'orig', {}), 'Nu', bg) + '<span class="mdo-lfix-arrow" aria-hidden="true">→</span>' + lfFig(lfThumb(lf, 'bg', { bg: true, tol: 40, trim: true }), 'Zonder vlak', bg) + '</div>' +
+        '<div class="mdo-lfix-btns"><button type="button" class="mdo-pill is-on" data-act="lf" data-v="bg">Ja, weghalen</button><button type="button" class="mdo-pill" data-act="lfno" data-v="bg">Laat zo</button></div></div>';
+    } else {
+      var free = cur.bg || !lf.an.bg, dark = isDark();
+      var bad = !cur.mono && !cur.outline && (dark ? lf.an.light < 0.3 : lf.an.light > 0.85);
+      if (free && bad && !lf.no.contrast) {
+        var ink = dark ? '#FFFFFF' : '#000000', base = { bg: !!cur.bg, tol: 40, trim: true };
+        var mono = {}, ring = {};
+        Object.keys(base).forEach(function (k) { mono[k] = base[k]; ring[k] = base[k]; });
+        mono.mono = ink; ring.outline = 'thin'; ring.outlineColor = ink;
+        h += '<div class="mdo-lfix-card"><p><strong>Je logo valt weg op ' + esc(cname) + '.</strong> Kies wat je mooier vindt:</p>' +
+          '<div class="mdo-lfix-ba">' + lfFig(lfThumb(lf, 'mono' + ink + base.bg, mono), dark ? 'Wit maken' : 'Zwart maken', bg, 'lf', 'mono') +
+          lfFig(lfThumb(lf, 'ring' + ink + base.bg, ring), dark ? 'Witte rand' : 'Zwarte rand', bg, 'lf', 'ring') + '</div>' +
+          '<div class="mdo-lfix-btns"><button type="button" class="mdo-pill" data-act="lfno" data-v="contrast">Laat zo</button></div></div>';
+      }
+    }
+    var sel = selection(face, fs);
+    if (sel && !fs.logo.orig && lf.an.w / sel.w < 5) {
+      h += '<p class="mdo-lfix-warn">Dit logo is klein (' + lf.an.w + ' × ' + lf.an.h + ' pixels). Op ' + sel.w + ' mm breed kan het wazig worden. Heb je een groter bestand of een PDF?</p>';
+    }
+    var foot = fs.logo.orig
+      ? '<span>Aangepast: ' + esc(fs.logo.edits) + '.</span> <button type="button" class="mdo-lfix-link" data-act="lfedit">Zelf aanpassen</button> · <button type="button" class="mdo-lfix-link" data-act="lforig">Origineel gebruiken</button>'
+      : '<button type="button" class="mdo-lfix-link" data-act="lfedit">Logo zelf aanpassen</button>';
+    return '<div class="mdo-lfix">' + h + '<div class="mdo-lfix-foot">' + foot + '</div></div>';
+  }
+  /** "Zelf aanpassen": dezelfde mogelijkheden als schakelaars, met een groot voorbeeld. */
+  function lfEditor(fs) {
+    var lf = fs.lf; if (!lf) return;
+    var o = {}, cur = lf.opts || { trim: true };
+    Object.keys(cur).forEach(function (k) { o[k] = cur[k]; });
+    if (!o.tol) o.tol = 40;
+    var bg = prodHex() === 'transparent' ? '#F2F2F2' : prodHex();
+    var seg = function (name, items, val) {
+      return '<div class="mdo-seg mdo-lfe-seg" data-name="' + name + '">' + items.map(function (it) {
+        return '<button type="button" data-v="' + it[0] + '" class="' + (val === it[0] ? 'is-on' : '') + '">' + it[1] + '</button>';
+      }).join('') + '</div>';
+    };
+    var col = function (v) { return v === '#FFFFFF' || v === '#000000' || !v ? (v || '') : 'own'; };
+    var ov = document.createElement('div');
+    ov.className = 'mdo-sheet';
+    ov.innerHTML = '<div class="mdo-sheet-in mdo-lfe" role="dialog" aria-modal="true" aria-label="Logo aanpassen"><div class="mdo-row-between"><strong style="font-size:17px">Logo aanpassen</strong><button type="button" class="mdo-sheet-x" aria-label="Sluiten">×</button></div>' +
+      '<div class="mdo-lfe-prev" style="background-color:' + esc(bg) + '"><img alt="Voorbeeld"></div>' +
+      '<label class="mdo-check"><input type="checkbox" data-k="bg"' + (o.bg ? ' checked' : '') + (lf.an.bg ? '' : ' disabled') + '> Achtergrondvlak weghalen' + (lf.an.bg ? '' : ' <span class="mdo-cq-opt">(geen vlak gevonden)</span>') + '</label>' +
+      '<label class="mdo-lfe-range"' + (lf.an.bg ? '' : ' hidden') + '>Hoe streng <input type="range" min="10" max="120" step="5" data-k="tol" value="' + o.tol + '"></label>' +
+      '<div><span class="mdo-lbl">Kleur van het logo</span>' + seg('mono', [['', 'Origineel'], ['#FFFFFF', 'Wit'], ['#000000', 'Zwart'], ['own', 'Eigen kleur']], col(o.mono)) +
+      '<input type="color" data-k="monoc" value="' + (o.mono && col(o.mono) === 'own' ? o.mono : '#DF3550') + '"' + (col(o.mono) === 'own' ? '' : ' hidden') + '></div>' +
+      '<div><span class="mdo-lbl">Rand eromheen</span>' + seg('outline', [['', 'Geen'], ['thin', 'Dun'], ['thick', 'Dik']], o.outline || '') +
+      seg('outlineColor', [['#FFFFFF', 'Wit'], ['#000000', 'Zwart'], ['own', 'Eigen kleur']], col(o.outlineColor || '#FFFFFF')) +
+      '<input type="color" data-k="ringc" value="' + (o.outlineColor && col(o.outlineColor) === 'own' ? o.outlineColor : '#DF3550') + '"' + (col(o.outlineColor || '#FFFFFF') === 'own' ? '' : ' hidden') + '></div>' +
+      '<label class="mdo-check"><input type="checkbox" data-k="trim"' + (o.trim ? ' checked' : '') + '> Lege rand eraf</label>' +
+      '<div class="mdo-lfix-btns"><button type="button" class="button alt" data-x="apply">Toepassen</button><button type="button" class="mdo-pill" data-x="cancel">Annuleren</button></div></div>';
+    var prev = ov.querySelector('.mdo-lfe-prev img'), timer = null;
+    var ownMono = ov.querySelector('[data-k="monoc"]'), ownRing = ov.querySelector('[data-k="ringc"]');
+    var ringSeg = ov.querySelector('[data-name="outlineColor"]');
+    function sync() {
+      ringSeg.hidden = !o.outline;
+      ownRing.hidden = !o.outline || col(o.outlineColor) !== 'own';
+      ownMono.hidden = col(o.mono) !== 'own';
+      clearTimeout(timer);
+      timer = setTimeout(function () { try { prev.src = LF.process(lf.img, o, 600).toDataURL('image/png'); } catch (e) {} }, 60);
+    }
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov || e.target.closest('.mdo-sheet-x') || e.target.closest('[data-x="cancel"]')) { ov.remove(); return; }
+      if (e.target.closest('[data-x="apply"]')) { ov.remove(); lfApply(fs, o); return; }
+      var b = e.target.closest('.mdo-lfe-seg button'); if (!b) return;
+      var grp = b.parentNode, name = grp.getAttribute('data-name'), v = b.getAttribute('data-v');
+      grp.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+      if (name === 'mono') o.mono = v === 'own' ? ownMono.value.toUpperCase() : v;
+      else if (name === 'outline') { o.outline = v; if (v && !o.outlineColor) o.outlineColor = '#FFFFFF'; }
+      else if (name === 'outlineColor') o.outlineColor = v === 'own' ? ownRing.value.toUpperCase() : v;
+      sync();
+    });
+    ov.addEventListener('input', function (e) {
+      var k = e.target.getAttribute('data-k');
+      if (k === 'bg' || k === 'trim') o[k] = e.target.checked;
+      else if (k === 'tol') o.tol = parseInt(e.target.value, 10);
+      else if (k === 'monoc') o.mono = e.target.value.toUpperCase();
+      else if (k === 'ringc') o.outlineColor = e.target.value.toUpperCase();
+      sync();
+    });
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') ov.remove(); });
+    document.body.appendChild(ov);
+    sync();
   }
 
   // ---------- bestellen ----------
@@ -1188,6 +1376,8 @@
       return {
         position: s.opt.pos.id, tech: s.opt.tech.id, colours: s.colours, mode: s.fs.mode, w: s.w, h: s.h,
         logo: s.fs.logo ? s.fs.logo.token : '', logoname: s.fs.logo ? s.fs.logo.name : '',
+        logo_orig: s.fs.logo && s.fs.logo.orig ? s.fs.logo.orig.token : '', logo_orig_name: s.fs.logo && s.fs.logo.orig ? s.fs.logo.orig.name : '',
+        logo_edits: s.fs.logo && s.fs.logo.orig ? s.fs.logo.edits : '',
         text: s.fs.text, font: s.fs.font, ink: inkOf(s.fs), pms: s.fs.pms, rot: s.rot, al: s.al, va: s.va
       };
     });
@@ -1350,6 +1540,10 @@
           fs.ink = p.ink || null; fs.pms = p.pms || ''; fs.rot = p.rot | 0; fs.al = p.al || 'c'; fs.va = p.va || 'm';
           fs.size = Math.round(((p.rot | 0) % 180 ? p.h : p.w)) || null;
           if (p.logo) fs.logo = { name: p.logoname || 'logo', token: p.logo, preview: /\.(png|jpe?g)$/i.test(p.logo) ? E.logoBase + p.logo : '' };
+          if (p.logo && p.logo_orig) {
+            fs.logo.orig = { name: p.logo_orig_name || 'logo', token: p.logo_orig, preview: /\.(png|jpe?g|gif|webp)$/i.test(p.logo_orig) ? E.logoBase + p.logo_orig : '' };
+            fs.logo.edits = p.logo_edits || 'aangepast';
+          }
           if (fs.mode === 'text') loadFont(fs.font);
           if (!firstFace) firstFace = f.key;
         });

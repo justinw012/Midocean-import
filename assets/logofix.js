@@ -1,0 +1,160 @@
+/* Logo nakijken en verbeteren in de browser (PNG/JPG/WEBP/GIF): achtergrond weghalen, bijsnijden, één kleur, rand.
+ * Alles gebeurt lokaal op een canvas; het origineel blijft ongewijzigd. Gebruikt door configurator.js. */
+(function () {
+  'use strict';
+  var MAX = 1600; // langste zijde voor bewerken; grotere logo's worden verkleind (ruim genoeg voor voorbeeld en controle)
+
+  function canvasOf(img, max) {
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    var f = Math.min(1, (max || MAX) / Math.max(w, h));
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * f)); c.height = Math.max(1, Math.round(h * f));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+  function lum(r, g, b) { return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+
+  /** Randkleur: als de rand (vrijwel) één dekkende kleur is, is dat waarschijnlijk een achtergrondvlak. */
+  function borderColor(d, w, h) {
+    var n = 0, opaque = 0, r = 0, g = 0, b = 0, pts = [];
+    function at(x, y) { var i = (y * w + x) * 4; pts.push(i); }
+    var step = Math.max(1, Math.round((w + h) / 400));
+    for (var x = 0; x < w; x += step) { at(x, 0); at(x, h - 1); }
+    for (var y = 0; y < h; y += step) { at(0, y); at(w - 1, y); }
+    pts.forEach(function (i) { n++; if (d[i + 3] > 200) { opaque++; r += d[i]; g += d[i + 1]; b += d[i + 2]; } });
+    if (!n || opaque / n < 0.9) return null; // rand is al (deels) transparant
+    r /= opaque; g /= opaque; b /= opaque;
+    var close = 0;
+    pts.forEach(function (i) { if (Math.abs(d[i] - r) + Math.abs(d[i + 1] - g) + Math.abs(d[i + 2] - b) < 60) close++; });
+    if (close / n < 0.85) return null; // rand is geen egaal vlak (bijv. een foto)
+    return [Math.round(r), Math.round(g), Math.round(b)];
+  }
+
+  /** Wat valt er op aan dit logo? */
+  function analyze(img) {
+    var c = canvasOf(img, 400), ctx = c.getContext('2d'), w = c.width, h = c.height;
+    var d = ctx.getImageData(0, 0, w, h).data;
+    var bg = borderColor(d, w, h);
+    var white = bg && bg[0] > 225 && bg[1] > 225 && bg[2] > 225;
+    // Na het weghalen van het vlak: hoe licht is het logo zelf, en hoeveel lege rand is er?
+    var p = process(img, { bg: !!bg, tol: 40, trim: false }, 400);
+    var pd = p.getContext('2d').getImageData(0, 0, p.width, p.height).data;
+    var sum = 0, cnt = 0, minX = p.width, minY = p.height, maxX = -1, maxY = -1;
+    for (var y = 0; y < p.height; y++) for (var x = 0; x < p.width; x++) {
+      var i = (y * p.width + x) * 4;
+      if (pd[i + 3] > 128) {
+        sum += lum(pd[i], pd[i + 1], pd[i + 2]); cnt++;
+        if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+    var used = cnt ? ((maxX - minX + 1) * (maxY - minY + 1)) / (p.width * p.height) : 1;
+    return {
+      w: img.naturalWidth || img.width, h: img.naturalHeight || img.height,
+      bg: bg ? (white ? 'white' : 'colour') : '',
+      light: cnt ? sum / cnt : 0.5,   // gemiddelde helderheid van het logo (0 = zwart, 1 = wit)
+      empty: cnt ? 1 - used : 0,      // aandeel lege rand
+      blank: !cnt
+    };
+  }
+
+  /** Afstand tot de dichtstbijzijnde logo-pixel (chamfer 3-4), voor de rand. */
+  function distance(alpha, w, h) {
+    var INF = 1e9, D = new Float32Array(w * h), x, y, i;
+    for (i = 0; i < w * h; i++) D[i] = alpha[i] > 128 ? 0 : INF;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = y * w + x; var v = D[i];
+      if (x > 0) v = Math.min(v, D[i - 1] + 3);
+      if (y > 0) { v = Math.min(v, D[i - w] + 3); if (x > 0) v = Math.min(v, D[i - w - 1] + 4); if (x < w - 1) v = Math.min(v, D[i - w + 1] + 4); }
+      D[i] = v;
+    }
+    for (y = h - 1; y >= 0; y--) for (x = w - 1; x >= 0; x--) {
+      i = y * w + x; var u = D[i];
+      if (x < w - 1) u = Math.min(u, D[i + 1] + 3);
+      if (y < h - 1) { u = Math.min(u, D[i + w] + 3); if (x < w - 1) u = Math.min(u, D[i + w + 1] + 4); if (x > 0) u = Math.min(u, D[i + w - 1] + 4); }
+      D[i] = u;
+    }
+    return D; // in derde pixels
+  }
+
+  function hexRgb(hex) { return [parseInt(hex.substr(1, 2), 16), parseInt(hex.substr(3, 2), 16), parseInt(hex.substr(5, 2), 16)]; }
+
+  /**
+   * opts: bg (vlak weghalen), tol (0-120), mono (#hex of ''), outline ('' | 'thin' | 'thick'), outlineColor (#hex), trim (bool)
+   * Geeft een canvas terug.
+   */
+  function process(img, opts, max) {
+    var src = canvasOf(img, max || MAX), w = src.width, h = src.height;
+    var ctx = src.getContext('2d'), id = ctx.getImageData(0, 0, w, h), d = id.data, i, x, y;
+
+    // 1. Achtergrondvlak weghalen: alleen wat aan de rand vastzit (de binnenkant van een "O" blijft).
+    var bc = opts.bg ? borderColor(d, w, h) : null;
+    if (opts.bg) {
+      if (bc) {
+        var tol = Math.max(5, opts.tol || 40), soft = tol * 1.8, seen = new Uint8Array(w * h), stack = [];
+        var diff = function (k) { return Math.abs(d[k] - bc[0]) + Math.abs(d[k + 1] - bc[1]) + Math.abs(d[k + 2] - bc[2]); };
+        var push = function (px, py) { var k = py * w + px; if (!seen[k]) { seen[k] = 1; stack.push(k); } };
+        for (x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+        for (y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+        while (stack.length) {
+          var k = stack.pop(), o = k * 4, df = diff(o);
+          if (df > soft) continue;
+          if (df <= tol) d[o + 3] = 0;
+          else { d[o + 3] = Math.min(d[o + 3], Math.round(255 * (df - tol) / (soft - tol))); continue; } // zachte overgang, niet verder vullen
+          var px = k % w, py = (k - px) / w;
+          if (px > 0) push(px - 1, py); if (px < w - 1) push(px + 1, py);
+          if (py > 0) push(px, py - 1); if (py < h - 1) push(px, py + 1);
+        }
+      }
+    }
+    // 2. Eén kleur. Delen in de kleur van het weggehaalde vlak (de binnenkant van een "O") worden dan ook doorzichtig,
+    //    anders wordt het één dichte vorm.
+    if (opts.mono) {
+      if (opts.bg && bc) {
+        var t2 = Math.max(5, opts.tol || 40), s2 = t2 * 1.8;
+        for (i = 0; i < d.length; i += 4) {
+          var df2 = Math.abs(d[i] - bc[0]) + Math.abs(d[i + 1] - bc[1]) + Math.abs(d[i + 2] - bc[2]);
+          if (df2 <= t2) d[i + 3] = 0;
+          else if (df2 < s2) d[i + 3] = Math.min(d[i + 3], Math.round(255 * (df2 - t2) / (s2 - t2)));
+        }
+      }
+      var m = hexRgb(opts.mono);
+      for (i = 0; i < d.length; i += 4) { d[i] = m[0]; d[i + 1] = m[1]; d[i + 2] = m[2]; }
+    }
+    ctx.putImageData(id, 0, 0);
+
+    // 3. Rand eromheen (dikte naar verhouding van het logo).
+    var out = src;
+    if (opts.outline) {
+      var r = Math.max(2, Math.round(Math.max(w, h) * (opts.outline === 'thick' ? 0.035 : 0.018)));
+      var W = w + 2 * r, H = h + 2 * r, big = document.createElement('canvas');
+      big.width = W; big.height = H;
+      var bctx = big.getContext('2d');
+      var alpha = new Uint8Array(W * H);
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) alpha[(y + r) * W + x + r] = d[(y * w + x) * 4 + 3];
+      var D = distance(alpha, W, H), ring = bctx.createImageData(W, H), rd = ring.data, oc = hexRgb(opts.outlineColor || '#FFFFFF');
+      for (i = 0; i < W * H; i++) {
+        var dist = D[i] / 3, a = dist <= r ? 255 : dist <= r + 1 ? Math.round(255 * (r + 1 - dist)) : 0;
+        if (a) { rd[i * 4] = oc[0]; rd[i * 4 + 1] = oc[1]; rd[i * 4 + 2] = oc[2]; rd[i * 4 + 3] = a; }
+      }
+      bctx.putImageData(ring, 0, 0);
+      bctx.drawImage(src, r, r);
+      out = big;
+    }
+    // 4. Lege rand eraf.
+    if (opts.trim) {
+      var oc2 = out.getContext('2d'), od = oc2.getImageData(0, 0, out.width, out.height).data;
+      var minX = out.width, minY = out.height, maxX = -1, maxY = -1;
+      for (y = 0; y < out.height; y++) for (x = 0; x < out.width; x++) {
+        if (od[(y * out.width + x) * 4 + 3] > 8) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+      }
+      if (maxX >= 0 && (minX > 0 || minY > 0 || maxX < out.width - 1 || maxY < out.height - 1)) {
+        var tw = maxX - minX + 1, th = maxY - minY + 1, t = document.createElement('canvas');
+        t.width = tw; t.height = th; t.getContext('2d').drawImage(out, minX, minY, tw, th, 0, 0, tw, th);
+        out = t;
+      }
+    }
+    return out;
+  }
+
+  window.MDO_LOGOFIX = { analyze: analyze, process: process };
+})();

@@ -132,6 +132,11 @@ class MDO_Cart {
 			if ( 'logo' === $mode && ! empty( $p['logo'] ) && preg_match( '#^\d{6}/[a-f0-9]{32}\.[a-z]{2,4}$#', $p['logo'] ) ) {
 				$logo = file_exists( MDO_Settings::upload_dir()['base'] . 'logos/' . $p['logo'] ) ? $p['logo'] : '';
 			}
+			// Door de klant aangepast logo: het origineel en wat er is veranderd gaan mee.
+			$orig = '';
+			if ( $logo && ! empty( $p['logo_orig'] ) && preg_match( '#^\d{6}/[a-f0-9]{32}\.[a-z]{2,4}$#', $p['logo_orig'] ) ) {
+				$orig = file_exists( MDO_Settings::upload_dir()['base'] . 'logos/' . $p['logo_orig'] ) ? $p['logo_orig'] : '';
+			}
 			$sels[] = array(
 				'face'     => $face['label'],
 				'position' => $pos['id'],
@@ -147,6 +152,9 @@ class MDO_Cart {
 				'va'       => in_array( $p['va'] ?? 'm', array( 't', 'm', 'b' ), true ) ? $p['va'] : 'm',
 				'logo'     => $logo,
 				'logoname' => $logo ? sanitize_file_name( (string) ( $p['logoname'] ?? '' ) ) : '',
+				'logo_orig'      => $orig,
+				'logo_orig_name' => $orig ? sanitize_file_name( (string) ( $p['logo_orig_name'] ?? '' ) ) : '',
+				'logo_edits'     => $orig ? mb_substr( sanitize_text_field( (string) ( $p['logo_edits'] ?? '' ) ), 0, 160 ) : '',
 				'text'     => 'text' === $mode ? mb_substr( sanitize_text_field( (string) ( $p['text'] ?? '' ) ), 0, 60 ) : '',
 				'font'     => isset( self::FONTS[ $p['font'] ?? '' ] ) ? $p['font'] : 'poppins',
 				'ink'      => preg_match( '/^#[0-9a-fA-F]{6}$/', (string) ( $p['ink'] ?? '' ) ) ? strtoupper( $p['ink'] ) : '',
@@ -289,6 +297,9 @@ class MDO_Cart {
 				$what  = '“' . $p['text'] . '” (' . $font . ( $kleur ? ', ' . $kleur : '' ) . ')';
 			} else {
 				$what = ( $p['logo'] ? 'logo: ' . ( $p['logoname'] ? $p['logoname'] : 'bestand' ) : 'logo volgt later' ) . ( $pms ? ' (' . $pms . ')' : '' );
+				if ( ! empty( $p['logo_orig'] ) ) {
+					$what .= ' (aangepast: ' . ( $p['logo_edits'] ? $p['logo_edits'] : 'ja' ) . ')';
+				}
 			}
 			$cols  = $p['full'] ? 'full colour' : ( $p['colours'] . ( 1 === $p['colours'] ? ' kleur' : ' kleuren' ) );
 			$out[] = array(
@@ -440,12 +451,15 @@ class MDO_Cart {
 	/** Beheer: "_mdo_logo_front" wordt "Logobestand (front)". */
 	public static function meta_key_label( $key, $meta ) {
 		$k = is_object( $meta ) ? (string) $meta->key : '';
+		if ( 0 === strpos( $k, '_mdo_logoorig_' ) ) {
+			return 'Origineel logo (' . esc_html( substr( $k, 14 ) ) . ')';
+		}
 		return 0 === strpos( $k, '_mdo_logo_' ) ? 'Logobestand (' . esc_html( substr( $k, 10 ) ) . ')' : $key;
 	}
 
 	public static function meta_value_label( $value, $meta ) {
 		$k = is_object( $meta ) ? (string) $meta->key : '';
-		if ( 0 !== strpos( $k, '_mdo_logo_' ) ) {
+		if ( 0 !== strpos( $k, '_mdo_logo_' ) && 0 !== strpos( $k, '_mdo_logoorig_' ) ) {
 			return $value;
 		}
 		$url = (string) $meta->value;
@@ -684,6 +698,7 @@ class MDO_Cart {
 			}
 			foreach ( (array) ( $old['prints'] ?? array() ) as $p ) {
 				$item->delete_meta_data( '_mdo_logo_' . sanitize_key( $p['position'] ) );
+				$item->delete_meta_data( '_mdo_logoorig_' . sanitize_key( $p['position'] ) );
 			}
 			$item->delete_meta_data( '_mdo_config' );
 		}
@@ -704,6 +719,9 @@ class MDO_Cart {
 		foreach ( $mdo['prints'] as $p ) {
 			if ( $p['logo'] ) {
 				$item->add_meta_data( '_mdo_logo_' . sanitize_key( $p['position'] ), $base . $p['logo'] );
+				if ( ! empty( $p['logo_orig'] ) ) {
+					$item->add_meta_data( '_mdo_logoorig_' . sanitize_key( $p['position'] ), $base . $p['logo_orig'] );
+				}
 			}
 		}
 		$item->add_meta_data( '_mdo_config', $mdo );

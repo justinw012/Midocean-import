@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Midocean Import & Configurator
  * Description:       Synchroniseert Midocean-producten, prijzen, voorraad en printdata naar WooCommerce en voegt een bedrukkingsconfigurator toe aan de productpagina.
- * Version:           0.38.2
+ * Version:           0.39.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            PromoFun
@@ -14,11 +14,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MDO_VERSION', '0.38.2' );
+define( 'MDO_VERSION', '0.39.0' );
 define( 'MDO_FILE', __FILE__ );
 define( 'MDO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MDO_URL', plugin_dir_url( __FILE__ ) );
 
+require_once MDO_DIR . 'includes/compat-mbstring.php';
 require_once MDO_DIR . 'includes/class-mdo-log.php';
 require_once MDO_DIR . 'includes/class-mdo-settings.php';
 require_once MDO_DIR . 'includes/class-mdo-api.php';

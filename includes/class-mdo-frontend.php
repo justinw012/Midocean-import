@@ -71,7 +71,8 @@ class MDO_Frontend {
 		remove_all_actions( 'woocommerce_before_single_product_summary', 20 );
 		add_action( 'woocommerce_before_single_product_summary', array( __CLASS__, 'render_gallery' ), 20 );
 		wp_enqueue_style( 'mdo-configurator', MDO_URL . 'assets/configurator.css', array(), MDO_VERSION );
-		wp_enqueue_script( 'mdo-configurator', MDO_URL . 'assets/configurator.js', array(), MDO_VERSION, true );
+		wp_enqueue_script( 'mdo-logofix', MDO_URL . 'assets/logofix.js', array(), MDO_VERSION, true );
+		wp_enqueue_script( 'mdo-configurator', MDO_URL . 'assets/configurator.js', array( 'mdo-logofix' ), MDO_VERSION, true );
 	}
 
 	/** Verkoopprijzen (al met opslag) van de technieken die dit product gebruikt. */
