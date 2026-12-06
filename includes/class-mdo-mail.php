@@ -24,6 +24,24 @@ class MDO_Mail {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 40 );
 		add_action( 'admin_post_mdo_smtp', array( __CLASS__, 'save' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notice' ) );
+		add_action( 'admin_bar_menu', array( __CLASS__, 'webmail_bar' ), 90 );
+	}
+
+	/** Webmail (Roundcube van de hosting) op het eigen domein. */
+	public static function webmail_url() {
+		return home_url( '/webmail/' );
+	}
+
+	public static function webmail_bar( $bar ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$bar->add_node( array(
+			'id'    => 'mdo-webmail',
+			'title' => '<span class="ab-icon dashicons dashicons-email-alt" style="margin-top:2px"></span><span class="ab-label">Webmail</span>',
+			'href'  => self::webmail_url(),
+			'meta'  => array( 'target' => '_blank', 'rel' => 'noopener', 'title' => 'Je PromoFun-mailbox openen' ),
+		) );
 	}
 
 	/** Melding in het beheer zolang de mail niet via de SMTP-server van PromoFun gaat. */
@@ -155,6 +173,10 @@ class MDO_Mail {
 
 	public static function menu() {
 		add_submenu_page( MDO_Dashboard::SLUG, 'E-mail', 'E-mail', 'manage_options', self::SLUG, array( __CLASS__, 'page' ) );
+		global $submenu;
+		if ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'manage_options' ) ) {
+			$submenu[ MDO_Dashboard::SLUG ][] = array( 'Webmail ↗', 'manage_woocommerce', self::webmail_url() ); // phpcs:ignore
+		}
 	}
 
 	public static function save() {
@@ -237,6 +259,10 @@ class MDO_Mail {
 					<button class="button" name="test" value="1">Opslaan en testmail sturen</button>
 				</p>
 			</form>
+
+			<h2>Mail lezen</h2>
+			<p style="max-width:820px">Webmail: <a href="<?php echo esc_url( self::webmail_url() ); ?>" target="_blank" rel="noopener"><?php echo esc_html( self::webmail_url() ); ?></a> (inloggen met je volledige e-mailadres en het wachtwoord van de mailbox; staat ook bovenin de beheerbalk).<br>
+			Op iPad of iPhone: Instellingen → Apps → Mail → Mailaccounts → Nieuwe account → Andere → E-mailaccount. Kies IMAP, en gebruik voor inkomend én uitgaand <code>mail.promofun.nl</code> met je volledige e-mailadres als gebruikersnaam.</p>
 
 			<h2>Laatst verstuurde mails</h2>
 			<p class="description">Zonder adressen, namen of inhoud: alleen het soort mail en of het versturen lukte. "Gelukt" betekent dat de mailserver hem heeft aangenomen; niet dat hij niet in de spam belandde.</p>
