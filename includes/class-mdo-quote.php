@@ -388,7 +388,9 @@ class MDO_Quote {
 			$to  = sanitize_email( (string) MDO_Settings::get( 'footer_email' ) );
 			$to  = $to ? $to : get_option( 'admin_email' );
 			$sum = self::summary( $order );
+			MDO_Mail::set_kind( 'mdo_quote_new' );
 			wp_mail( $to, 'Offerteaanvraag #' . $order->get_order_number() . ': ' . ( 1 === $lines ? $first . ', ' . number_format_i18n( $pcs ) . ' stuks' : $lines . ' producten' ), "Nieuwe offerteaanvraag via de website.\n\n" . $sum . "\n\nOpenen in WooCommerce: " . $order->get_edit_order_url(), array( 'Reply-To: ' . $name . ' <' . $email . '>' ) );
+			MDO_Mail::set_kind( 'mdo_quote_received' );
 			wp_mail( $email, 'We hebben je offerteaanvraag ontvangen (#' . $order->get_order_number() . ')', 'Hallo ' . $parts[0] . ",\n\nBedankt voor je aanvraag. We bekijken hem en sturen je zo snel mogelijk de offerte.\n\n" . $sum . "\n\nMet vriendelijke groet,\n" . get_bloginfo( 'name' ) );
 		}
 

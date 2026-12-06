@@ -371,6 +371,7 @@ class MDO_Pages {
 		$to   = sanitize_email( (string) MDO_Settings::get( 'footer_email' ) );
 		$to   = $to ? $to : get_option( 'admin_email' );
 		$body = "Nieuw bericht via het contactformulier.\n\nNaam: " . $name . ( $company ? "\nBedrijf: " . $company : '' ) . "\nE-mail: " . $email . ( $phone ? "\nTelefoon: " . $phone : '' ) . "\n\nBericht:\n" . $message;
+		MDO_Mail::set_kind( 'contact' );
 		$ok   = wp_mail( $to, 'Contactformulier: ' . $name . ( $company ? ' (' . $company . ')' : '' ), $body, array( 'Reply-To: ' . $name . ' <' . $email . '>' ) );
 		if ( ! $ok ) {
 			wp_send_json_error( array( 'msg' => 'Versturen lukte niet. Mail of bel ons gerust direct.' ) );

@@ -267,6 +267,7 @@ class MDO_Orderedit {
 	private static function notify( $order, $what ) {
 		$to = sanitize_email( (string) MDO_Settings::get( 'footer_email' ) );
 		$to = $to ? $to : get_option( 'admin_email' );
+		MDO_Mail::set_kind( 'mdo_order_change' );
 		wp_mail( $to, 'Bestelling #' . $order->get_order_number() . ': ' . $what, $what . "\n\nBekijk de bestelling: " . $order->get_edit_order_url() );
 	}
 }
