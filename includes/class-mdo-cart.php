@@ -48,6 +48,9 @@ class MDO_Cart {
 		add_filter( 'woocommerce_store_api_cart_item_images', array( __CLASS__, 'block_images' ), 10, 3 );
 		add_filter( 'woocommerce_admin_order_item_thumbnail', array( __CLASS__, 'order_thumb' ), 10, 3 );
 		add_filter( 'woocommerce_order_item_thumbnail', array( __CLASS__, 'mail_thumb' ), 10, 2 );
+		add_filter( 'woocommerce_hidden_order_itemmeta', array( __CLASS__, 'hidden_meta' ) );
+		add_filter( 'woocommerce_order_item_display_meta_key', array( __CLASS__, 'meta_key_label' ), 10, 2 );
+		add_filter( 'woocommerce_order_item_display_meta_value', array( __CLASS__, 'meta_value_label' ), 10, 2 );
 		add_filter( 'woocommerce_cart_item_price', array( __CLASS__, 'item_price' ), 10, 3 );
 		add_filter( 'woocommerce_cart_item_subtotal', array( __CLASS__, 'item_subtotal' ), 10, 3 );
 		add_action( 'woocommerce_add_to_cart', array( __CLASS__, 'replace' ), 10, 1 );
@@ -427,6 +430,26 @@ class MDO_Cart {
 	public static function mail_thumb( $html, $item ) {
 		$url = is_object( $item ) ? (string) $item->get_meta( '_mdo_thumb' ) : '';
 		return $url ? '<div style="margin-bottom:5px"><img src="' . esc_url( $url ) . '" alt="Ontwerp" width="64" height="64" style="vertical-align:middle;margin-right:10px"></div>' : $html;
+	}
+
+	/** Beheer: interne gegevens niet tonen bij de bestelregel. */
+	public static function hidden_meta( $keys ) {
+		return array_merge( (array) $keys, array( '_mdo_short', '_mdo_thumb', '_mdo_config', '_mdo_setup' ) );
+	}
+
+	/** Beheer: "_mdo_logo_front" wordt "Logobestand (front)". */
+	public static function meta_key_label( $key, $meta ) {
+		$k = is_object( $meta ) ? (string) $meta->key : '';
+		return 0 === strpos( $k, '_mdo_logo_' ) ? 'Logobestand (' . esc_html( substr( $k, 10 ) ) . ')' : $key;
+	}
+
+	public static function meta_value_label( $value, $meta ) {
+		$k = is_object( $meta ) ? (string) $meta->key : '';
+		if ( 0 !== strpos( $k, '_mdo_logo_' ) ) {
+			return $value;
+		}
+		$url = (string) $meta->value;
+		return '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">Downloaden (' . esc_html( strtoupper( (string) pathinfo( (string) wp_parse_url( $url, PHP_URL_PATH ), PATHINFO_EXTENSION ) ) ) . ')</a>';
 	}
 
 	/**

@@ -25,6 +25,7 @@ class MDO_Quote {
 		add_filter( 'woocommerce_email_subject_customer_invoice', array( __CLASS__, 'mail_subject' ), 10, 2 );
 		add_filter( 'woocommerce_email_heading_customer_invoice', array( __CLASS__, 'mail_heading' ), 10, 2 );
 		add_action( 'woocommerce_email_before_order_table', array( __CLASS__, 'mail_intro' ), 5, 4 );
+		add_filter( 'woocommerce_email_classes', array( __CLASS__, 'email_classes' ) );
 		add_action( 'wp_ajax_mdo_quote', array( __CLASS__, 'submit' ) );
 		add_action( 'wp_ajax_nopriv_mdo_quote', array( __CLASS__, 'submit' ) );
 		add_action( 'woocommerce_proceed_to_checkout', array( __CLASS__, 'cart_button' ), 30 );
@@ -200,8 +201,16 @@ class MDO_Quote {
 		$order->save();
 		$mails = WC()->mailer()->get_emails();
 		if ( ! empty( $mails['WC_Email_Customer_Invoice'] ) ) {
+			$err = '';
+			$cb  = function ( $e ) use ( &$err ) {
+				$err = is_wp_error( $e ) ? $e->get_error_message() : 'onbekende fout';
+			};
+			add_action( 'wp_mail_failed', $cb );
 			$mails['WC_Email_Customer_Invoice']->trigger( $order->get_id(), $order );
-			$order->add_order_note( 'Offerte met betaallink gemaild naar ' . $order->get_billing_email() . '.' );
+			remove_action( 'wp_mail_failed', $cb );
+			$order->add_order_note( '' === $err
+				? 'Offerte met betaallink gemaild naar ' . $order->get_billing_email() . '.'
+				: 'Offerte mailen is MISLUKT (' . $err . '). Controleer PromoFun → E-mail.' );
 		}
 	}
 
@@ -369,24 +378,29 @@ class MDO_Quote {
 		}
 		set_transient( $key, (int) get_transient( $key ) + 1, HOUR_IN_SECONDS );
 
-		// Melding aan de winkel en bevestiging aan de klant.
-		$to  = sanitize_email( (string) MDO_Settings::get( 'footer_email' ) );
-		$to  = $to ? $to : get_option( 'admin_email' );
-		$sum = self::summary( $order );
-		wp_mail(
-			$to,
-			'Offerteaanvraag #' . $order->get_order_number() . ': ' . ( 1 === $lines ? $first . ', ' . number_format_i18n( $pcs ) . ' stuks' : $lines . ' producten' ),
-			"Nieuwe offerteaanvraag via de website.\n\n" . $sum . "\n\nOpenen in WooCommerce: " . $order->get_edit_order_url() .
-			"\n\nPas eventueel de prijs aan en zet de status op \"Offerte verstuurd\": de klant krijgt dan de offerte met betaallink.",
-			array( 'Reply-To: ' . $name . ' <' . $email . '>' )
-		);
-		wp_mail(
-			$email,
-			'We hebben je offerteaanvraag ontvangen (#' . $order->get_order_number() . ')',
-			'Hallo ' . $parts[0] . ",\n\nBedankt voor je aanvraag. We bekijken hem en sturen je zo snel mogelijk de offerte.\n\n" . $sum . "\n\nMet vriendelijke groet,\n" . get_bloginfo( 'name' )
-		);
+		// Melding aan de winkel en bevestiging aan de klant, in de opmaak van de WooCommerce-mails.
+		$mails = WC()->mailer()->get_emails();
+		if ( ! empty( $mails['MDO_Email_Quote_New'] ) && ! empty( $mails['MDO_Email_Quote_Received'] ) ) {
+			$mails['MDO_Email_Quote_New']->trigger( $order );
+			$mails['MDO_Email_Quote_Received']->trigger( $order );
+		} else {
+			$to  = sanitize_email( (string) MDO_Settings::get( 'footer_email' ) );
+			$to  = $to ? $to : get_option( 'admin_email' );
+			$sum = self::summary( $order );
+			wp_mail( $to, 'Offerteaanvraag #' . $order->get_order_number() . ': ' . ( 1 === $lines ? $first . ', ' . number_format_i18n( $pcs ) . ' stuks' : $lines . ' producten' ), "Nieuwe offerteaanvraag via de website.\n\n" . $sum . "\n\nOpenen in WooCommerce: " . $order->get_edit_order_url(), array( 'Reply-To: ' . $name . ' <' . $email . '>' ) );
+			wp_mail( $email, 'We hebben je offerteaanvraag ontvangen (#' . $order->get_order_number() . ')', 'Hallo ' . $parts[0] . ",\n\nBedankt voor je aanvraag. We bekijken hem en sturen je zo snel mogelijk de offerte.\n\n" . $sum . "\n\nMet vriendelijke groet,\n" . get_bloginfo( 'name' ) );
+		}
 
 		wp_send_json_success( array( 'msg' => 'Bedankt! We hebben je aanvraag ontvangen (nummer ' . $order->get_order_number() . ') en sturen je zo snel mogelijk de offerte.' ) );
+	}
+
+	public static function email_classes( $classes ) {
+		require_once MDO_DIR . 'includes/class-mdo-quote-mails.php';
+		if ( class_exists( 'MDO_Email_Quote_Received' ) ) {
+			$classes['MDO_Email_Quote_Received'] = new MDO_Email_Quote_Received();
+			$classes['MDO_Email_Quote_New']      = new MDO_Email_Quote_New();
+		}
+		return $classes;
 	}
 
 	private static function summary( $order ) {
@@ -399,7 +413,7 @@ class MDO_Quote {
 		foreach ( $order->get_items() as $it ) {
 			$out .= "\n" . $it->get_name() . ' – ' . number_format_i18n( $it->get_quantity() ) . " stuks\n";
 			foreach ( $it->get_formatted_meta_data( '_', true ) as $m ) {
-				$out .= wp_strip_all_tags( $m->display_key . ': ' . $m->display_value ) . "\n";
+				$out .= html_entity_decode( wp_strip_all_tags( $m->display_key . ': ' . $m->display_value ), ENT_QUOTES, 'UTF-8' ) . "\n";
 			}
 		}
 		$out .= "\nTotaal: " . html_entity_decode( wp_strip_all_tags( wc_price( $order->get_total() ) ) ) . ' (excl. eventuele verzendkosten)';
