@@ -904,12 +904,19 @@
   function techCardPick(face, fs, key) {
     var sel = selection(face, fs); if (!sel) return;
     var c = techCards(face, fs, sel).filter(function (x) { return x.opt.key === key; })[0]; if (!c) return;
-    var name = cfg.techniques[c.opt.tech.id].name, t = c.opt.tech, notes = [];
-    if (!c.fitCol) {
+    var name = cfg.techniques[c.opt.tech.id].name, t = c.opt.tech, notes = [], fitCol = c.fitCol;
+    // Eerder automatisch teruggebracht aantal kleuren (bijv. voor reflecterende transfer)? Kan deze techniek
+    // het oorspronkelijke aantal weer aan, dan zetten we dat terug.
+    if (fs.colPrev && fs.colPrev !== fs.colours && allowed(t, { mode: fs.mode, colours: fs.colPrev })) {
+      fs.colours = fs.colPrev; fs.colPrev = null; fitCol = true;
+      notes.push('Je logo staat weer op ' + (fs.colours === 'fc' ? 'alle kleuren' : fs.colours === '1' ? '1 kleur' : fs.colours + ' kleuren') + '.');
+    }
+    if (!fitCol) {
       if (fs.mode !== 'text' && t.max > 0) {
         var was = fs.colours;
-        var an = fs.lf && fs.lf.an, det = an && !an.photo ? an.colors.length : 0;
-        fs.colours = String(Math.min(4, t.max, det || t.max)); fs.colOwn = true;
+        var an = fs.lf && (fs.logo && fs.logo.orig && fs.lf.anEdit ? fs.lf.anEdit : fs.lf.an), det = an && !an.photo ? an.colors.length : 0;
+        if (!fs.colPrev) fs.colPrev = was;
+        fs.colours = String(Math.min(4, t.max, det || t.max));
         notes.push(effectOf(t.id) ? name + ' drukt zonder inkt, in één tint.' : 'Je logo wordt in ' + (fs.colours === '1' ? '1 kleur' : fs.colours + ' kleuren') + ' gedrukt' + (was === 'fc' ? ', zonder kleurverlopen' : '') + '. Pas het aantal kleuren hierboven aan als dat niet klopt.');
       }
     }
@@ -1225,7 +1232,7 @@
     else if (a === 'qtyown') { st.qtyOwn = true; st.qtyBig = false; if (st.qty >= cfg.tiers[cfg.tiers.length - 1]) st.qty = cfg.tiers[cfg.tiers.length - 2] || st.qty; focusQty = 'select'; }
     else if (a === 'face') st.face = v;
     else if (a === 'mode') { fs.mode = v; fs.pick = null; fs.tnote = ''; }
-    else if (a === 'colours') { fs.colours = v; fs.colOwn = true; fs.pick = null; fs.tnote = ''; }
+    else if (a === 'colours') { fs.colours = v; fs.colOwn = true; fs.colPrev = null; fs.pick = null; fs.tnote = ''; }
     else if (a === 'font') { fs.font = v; st.fontOpen = false; loadFont(v); }
     else if (a === 'fontopen') { st.fontOpen = !st.fontOpen; if (st.fontOpen) Object.keys(FONTS).forEach(loadFont); }
     else if (a === 'ink') fs.ink = v;
