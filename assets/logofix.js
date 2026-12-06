@@ -87,7 +87,7 @@
       else cl.push({ n: b.n, r: b.r, g: b.g, b: b.b });
     });
     cl.sort(function (a, b) { return b.n - a.n; });
-    var sig = cl.filter(function (c) { return c.n / total >= 0.02; });
+    var sig = cl.filter(function (c) { return c.n / total >= 0.006; }); // ook dunne lijnen in een eigen kleur tellen mee
     var covered = sig.reduce(function (s, c) { return s + c.n; }, 0) / total;
     // Kleurverloop of foto: veel verschillende tinten nodig om het grootste deel van het logo te dekken.
     var acc = 0, spread = 0;
