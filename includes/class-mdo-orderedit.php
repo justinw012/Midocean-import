@@ -18,6 +18,35 @@ class MDO_Orderedit {
 		add_action( 'wp_ajax_mdo_order_line', array( __CLASS__, 'ajax_line' ) );
 		add_action( 'wp_ajax_nopriv_mdo_order_line', array( __CLASS__, 'ajax_line' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ), 40 );
+		// Beheer: per regel "Product aanpassen" (beheerdersbewerking; prijs en aantal mogen dan altijd veranderen).
+		add_action( 'woocommerce_after_order_itemmeta', array( __CLASS__, 'admin_button' ), 20, 3 );
+		add_action( 'admin_notices', array( __CLASS__, 'admin_saved' ) );
+	}
+
+	public static function admin_saved() {
+		if ( isset( $_GET['mdo_saved'] ) && current_user_can( 'edit_shop_orders' ) ) { // phpcs:ignore
+			echo '<div class="notice notice-success is-dismissible"><p>Product aangepast. Prijs en totaal zijn opnieuw berekend; kijk ze even na. Wil je de klant een nieuwe offerte sturen, gebruik dan <strong>Opnieuw versturen</strong>.</p></div>';
+		}
+	}
+
+	/** Is dit een beheerder die via het beheer een regel bewerkt? */
+	public static function is_admin_edit() {
+		return ! empty( $_REQUEST['mdo_admin'] ) && current_user_can( 'edit_shop_orders' ); // phpcs:ignore
+	}
+
+	/** Knop onder een bestelregel in het beheer. */
+	public static function admin_button( $item_id, $item, $product ) {
+		if ( ! is_admin() || ! is_a( $item, 'WC_Order_Item_Product' ) || ! current_user_can( 'edit_shop_orders' ) || ! is_array( $item->get_meta( '_mdo_config' ) ) ) {
+			return;
+		}
+		$order = $item->get_order();
+		if ( ! $order || $order->has_status( array( 'cancelled', 'refunded', 'trash' ) ) ) {
+			return;
+		}
+		$url = self::edit_url( $order, $item );
+		if ( $url ) {
+			echo '<p style="margin:6px 0 0"><a class="button button-small mdo-admin-edit" href="' . esc_url( add_query_arg( 'mdo_admin', 1, $url ) ) . '">Product aanpassen</a></p>';
+		}
 	}
 
 	/** Mag de klant aan deze bestelling nog iets aanleveren/aanpassen? */
@@ -40,7 +69,7 @@ class MDO_Orderedit {
 		if ( ! $item || ! is_a( $item, 'WC_Order_Item_Product' ) ) {
 			return new WP_Error( 'mdo', 'Deze regel kunnen we niet vinden.' );
 		}
-		if ( ! self::editable( $order ) ) {
+		if ( ! self::editable( $order ) && ! ( self::is_admin_edit() && ! $order->has_status( array( 'cancelled', 'refunded', 'trash' ) ) ) ) {
 			return new WP_Error( 'mdo', 'Deze bestelling is al afgerond. Neem contact met ons op.' );
 		}
 		return array( $order, $item );
@@ -76,9 +105,10 @@ class MDO_Orderedit {
 				'id'    => $order->get_id(),
 				'item'  => $item->get_id(),
 				'key'   => $order->get_order_key(),
-				'free'  => self::price_free( $order ),
+				'free'  => self::is_admin_edit() || self::price_free( $order ),
+				'admin' => self::is_admin_edit(),
 				'num'   => $order->get_order_number(),
-				'back'  => self::back_url( $order ),
+				'back'  => self::is_admin_edit() ? $order->get_edit_order_url() : self::back_url( $order ),
 				'ajax'  => admin_url( 'admin-ajax.php' ),
 				'nonce' => wp_create_nonce( 'mdo_order_edit' ),
 			),
@@ -195,7 +225,8 @@ class MDO_Orderedit {
 		}
 		$new_total = round( $q['per_pc'] * $qty, 2 );
 		$old_total = round( (float) $item->get_total(), 2 );
-		$free      = self::price_free( $order );
+		$admin     = self::is_admin_edit();
+		$free      = $admin || self::price_free( $order );
 		if ( ! $free ) {
 			// Vergelijk met wat de oude configuratie volgens de prijslijst kost (een eventuele korting van ons blijft zo staan).
 			$old_calc = $old_total;
@@ -238,6 +269,12 @@ class MDO_Orderedit {
 		$item->save();
 		if ( $free ) {
 			$order->calculate_totals( true );
+		}
+		if ( $admin ) {
+			$who = wp_get_current_user();
+			$order->add_order_note( 'Ontwerp van "' . $item->get_name() . '" aangepast in het beheer door ' . ( $who && $who->display_name ? $who->display_name : 'een beheerder' ) . '.' );
+			$order->save();
+			wp_send_json_success( array( 'redirect' => add_query_arg( 'mdo_saved', 1, $order->get_edit_order_url() ) ) );
 		}
 		$order->add_order_note( 'Klant heeft het ontwerp van "' . $item->get_name() . '" aangepast.' );
 		$order->save();

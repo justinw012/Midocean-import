@@ -1593,6 +1593,7 @@
     var O = cfg.edit.order, fd = new FormData();
     fd.append('action', 'mdo_order_line'); fd.append('nonce', O.nonce);
     fd.append('order', O.id); fd.append('item', O.item); fd.append('key', O.key);
+    if (O.admin) fd.append('mdo_admin', '1');
     ['variation_id', 'quantity', 'mdo_config', 'mdo_thumb'].forEach(function (n) { var i = form.querySelector('[name="' + n + '"]'); if (i) fd.append(n, i.value); });
     var msg = root.querySelector('.mdo-oe-msg');
     if (!msg) { msg = document.createElement('p'); msg.className = 'mdo-oe-msg'; btn.parentNode.insertBefore(msg, btn.nextSibling); }
@@ -1604,7 +1605,9 @@
   }
   if (cfg.edit && cfg.edit.order && !document.querySelector('.mdo-oe-banner')) {
     var bn = document.createElement('div'); bn.className = 'mdo-oe-banner';
-    bn.innerHTML = '<strong>Je past het ontwerp aan van ' + (cfg.edit.order.free ? 'offerteaanvraag' : 'bestelling') + ' #' + esc(cfg.edit.order.num) + '</strong><span>' + (cfg.edit.order.free ? 'Je kunt alles aanpassen, ook aantal en techniek.' : 'Je kunt logo, positie, formaat en tekst aanpassen. Wijzigingen die de prijs veranderen gaan via ons.') + ' <a href="' + esc(cfg.edit.order.back) + '">Terug zonder opslaan</a></span>';
+    bn.innerHTML = cfg.edit.order.admin
+      ? '<strong>Beheer: je past regel aan van bestelling #' + esc(cfg.edit.order.num) + '</strong><span>Alles kan, ook aantal, kleur en techniek. Prijs en totaal worden opnieuw berekend; de klant krijgt hier geen mail van. <a href="' + esc(cfg.edit.order.back) + '">Terug zonder opslaan</a></span>'
+      : '<strong>Je past het ontwerp aan van ' + (cfg.edit.order.free ? 'offerteaanvraag' : 'bestelling') + ' #' + esc(cfg.edit.order.num) + '</strong><span>' + (cfg.edit.order.free ? 'Je kunt alles aanpassen, ook aantal en techniek.' : 'Je kunt logo, positie, formaat en tekst aanpassen. Wijzigingen die de prijs veranderen gaan via ons.') + ' <a href="' + esc(cfg.edit.order.back) + '">Terug zonder opslaan</a></span>';
     root.parentNode.insertBefore(bn, root);
   }
   function hidden(name, value) {
