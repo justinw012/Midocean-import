@@ -269,11 +269,8 @@ class MDO_Orderedit {
 				wp_send_json_error( 'Deze kleur kunnen we niet vinden.' );
 			}
 			$new = new WC_Order_Item_Product();
-			$new->set_product( $v );
+			$new->set_product( $v ); // zet ook de kleur (variatie-eigenschappen); niet nog eens toevoegen
 			$new->set_name( $v->get_name() );
-			foreach ( $v->get_attributes() as $k => $val ) {
-				$new->add_meta_data( $k, $val );
-			}
 			$new->set_quantity( $qty );
 			$new->set_subtotal( $new_total );
 			$new->set_total( $new_total );

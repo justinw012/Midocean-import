@@ -101,10 +101,12 @@ class MDO_Quote {
 		}
 		if ( $order->has_status( self::REQ ) ) {
 			echo '<p>Controleer de prijzen (pas ze eventueel aan en klik op <em>Opnieuw berekenen</em>). Daarna:</p>' .
+				( class_exists( 'MDO_Invoice' ) ? '<p><a class="button" style="width:100%;text-align:center" href="' . esc_url( MDO_Invoice::quote_url( $order ) ) . '">Offerte (pdf) bekijken</a></p>' : '' ) .
 				'<p><button type="submit" class="button button-primary button-large" name="mdo_send_quote" value="1" style="width:100%">Offerte versturen naar klant</button></p>' .
 				'<p class="description">De klant (' . esc_html( $order->get_billing_email() ) . ') krijgt de offerte met een betaallink. De status wordt "Offerte verstuurd".</p>';
 		} elseif ( $order->has_status( self::SENT ) ) {
 			echo '<p>Offerte verstuurd. Betaalt de klant, dan wordt het vanzelf een gewone bestelling.</p>' .
+				( class_exists( 'MDO_Invoice' ) ? '<p><a class="button" style="width:100%;text-align:center" href="' . esc_url( MDO_Invoice::quote_url( $order ) ) . '">Offerte (pdf) bekijken</a></p>' : '' ) .
 				'<p><button type="submit" class="button" name="mdo_send_quote" value="1" style="width:100%">Opnieuw versturen</button></p>';
 		} else {
 			echo '<p class="description">Dit is geen offerte.</p>';

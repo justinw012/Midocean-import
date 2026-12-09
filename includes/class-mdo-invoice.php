@@ -125,7 +125,7 @@ class MDO_Invoice {
 			echo '<p class="form-field form-field-wide"><input type="hidden" name="mdo_account_paid_shown" value="1"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="mdo_account_paid" value="1"' . checked( (bool) $order->get_meta( '_mdo_account_paid' ), true, false ) . '> <strong>Factuur betaald</strong> (op rekening' . ( $due ? ', vervalt ' . esc_html( date_i18n( 'j M Y', strtotime( $due ) ) ) : '' ) . ')</label></p>';
 		}
 		if ( self::quote_available( $order ) ) {
-			echo '<p class="form-field form-field-wide"><a class="button mdo-quote-pdf" target="_blank" href="' . esc_url( self::quote_url( $order ) ) . '">Offerte (pdf)</a></p>';
+			echo '<p class="form-field form-field-wide"><a class="button mdo-quote-pdf" href="' . esc_url( self::quote_url( $order ) ) . '">Offerte (pdf) bekijken</a></p>';
 			return;
 		}
 		if ( ! self::available( $order ) ) {
