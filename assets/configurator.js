@@ -1346,15 +1346,19 @@
     var name = String(cfg.colors[st.color].name).toLowerCase().split(/\s*[,/]\s*/)[0].trim(), h = NAMED[name];
     return /^#[0-9a-f]{6}$/i.test(h || '') ? h : (isDark() ? '#2A2A2A' : '#F2F2F2');
   }
-  function lfStart(fs, local) {
+  function lfStart(fs, local, restore) {
     fs.lf = null;
     if (!LF || !local) return;
     var img = new Image();
     img.onload = function () {
-      if (!fs.logo || fs.logo.preview !== local) return; // intussen een ander logo gekozen
+      var cur = fs.logo && (restore && fs.logo.orig ? fs.logo.orig.preview : fs.logo.preview);
+      if (!fs.logo || cur !== local) return; // intussen een ander logo gekozen
       var an; try { an = LF.analyze(img); } catch (e) { return; }
       if (an.blank) return;
-      fs.lf = { img: img, an: an, opts: null, no: {}, cache: {} };
+      // Bij bewerken van een bestaande regel: geen voorstellen opdringen en het aantal kleuren laten staan.
+      fs.lf = { img: img, an: an, opts: null, no: restore ? { bg: 1, contrast: 1, trim: 1 } : {}, cache: {} };
+      if (restore && fs.logo.orig) { try { var ei = new Image(); ei.onload = function () { try { fs.lf.anEdit = LF.analyze(ei); render(); } catch (e) {} }; ei.src = fs.logo.preview; } catch (e) {} }
+      if (restore) { render(); return; }
       if (!fs.colOwn) { fs.colours = (an.photo || an.colors.length > 4) ? 'fc' : String(Math.max(1, an.colors.length)); fs.pick = null; }
       lfAuto(fs);
       render();
@@ -1719,11 +1723,13 @@
           fs.colours = p.full ? 'fc' : String(p.colours || 1); fs.text = p.text || ''; fs.font = FONTS[p.font] ? p.font : 'poppins';
           fs.ink = p.ink || null; fs.pms = p.pms || ''; fs.rot = p.rot | 0; fs.al = p.al || 'c'; fs.va = p.va || 'm';
           fs.size = Math.round(((p.rot | 0) % 180 ? p.h : p.w)) || null;
-          if (p.logo) fs.logo = { name: p.logoname || 'logo', token: p.logo, preview: /\.(png|jpe?g)$/i.test(p.logo) ? E.logoBase + p.logo : '' };
+          var lb = String(E.logoBase || '').replace(/^https?:/, location.protocol); // zelfde schema als de pagina (anders geblokkeerd)
+          if (p.logo) fs.logo = { name: p.logoname || 'logo', token: p.logo, preview: /\.(png|jpe?g|gif|webp)$/i.test(p.logo) ? lb + p.logo : '' };
           if (p.logo && p.logo_orig) {
-            fs.logo.orig = { name: p.logo_orig_name || 'logo', token: p.logo_orig, preview: /\.(png|jpe?g|gif|webp)$/i.test(p.logo_orig) ? E.logoBase + p.logo_orig : '' };
+            fs.logo.orig = { name: p.logo_orig_name || 'logo', token: p.logo_orig, preview: /\.(png|jpe?g|gif|webp)$/i.test(p.logo_orig) ? lb + p.logo_orig : '' };
             fs.logo.edits = p.logo_edits || 'aangepast';
           }
+          if (fs.logo) { fs.colOwn = true; lfStart(fs, fs.logo.orig ? fs.logo.orig.preview : fs.logo.preview, true); }
           if (fs.mode === 'text') loadFont(fs.font);
           if (!firstFace) firstFace = f.key;
         });

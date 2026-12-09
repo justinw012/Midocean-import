@@ -506,13 +506,15 @@ class MDO_Invoice {
 				$sub = array_merge( $sub, MDO_Pdf::wrap( $s, 225, 8 ) );
 			}
 			$h = max( $r[6] ? 56 : 30, 12 + count( $name ) * 12 + count( $sub ) * 10.5 + 8 );
-			if ( $y + $h > MDO_Pdf::H - 120 ) {
+			$logos  = $quote ? array_slice( (array) ( $r[7] ?? array() ), 0, 3 ) : array();
+			$design = $quote && ( $logos || $r[6] ) ? 128 : 0; // ontwerp (groot voorbeeld + logo's) direct onder de regel
+			if ( $y + $h + $design > MDO_Pdf::H - 120 ) {
 				$footer();
 				$p->add_page();
 				self::decorate( $p, false );
 				$y = $head( 36 );
 			}
-			if ( $r[6] ) {
+			if ( $r[6] && ! $design ) {
 				$p->rrect( $cX['img'], $y + 6, 44, 44, 9, 'F3F1EC' );
 				$p->image( $r[6], $cX['img'], $y + 6, 44, 44, 9 );
 			}
@@ -532,59 +534,36 @@ class MDO_Invoice {
 			}
 			$p->text( $cX['tot'], $y + 18, self::eur( $r[4] ), 9.5, true, $ink, 'R' );
 			$y += $h;
-			$p->line( $L + 8, $y, $R - 8, $y, $line );
-		}
-
-		// Je ontwerp: groot voorbeeld van het product met logo, en de logo's zelf.
-		$designs = array_filter( $rows, function ( $r ) {
-			return ! empty( $r[7] ) || ! empty( $r[6] );
-		} );
-		if ( $designs && $quote ) {
-			if ( $y + 40 + 150 > MDO_Pdf::H - 70 ) {
-				$footer();
-				$p->add_page();
-				self::decorate( $p, false );
-				$y = 40;
-			}
-			$y += 22;
-			$p->text( $L + 2, $y, 'Je ontwerp', 11, true, $acc );
-			$y += 12;
-			foreach ( $designs as $r ) {
-				$logos = (array) ( $r[7] ?? array() );
-				$bh    = 150;
-				if ( $y + $bh > MDO_Pdf::H - 70 ) {
-					$footer();
-					$p->add_page();
-					self::decorate( $p, false );
-					$y = 40;
-				}
-				$p->text( $L + 2, $y + 12, MDO_Pdf::wrap( $r[0], $W - 20, 9.5, true )[0], 9.5, true, $ink );
-				$top = $y + 20;
+			if ( $design ) {
+				$top = $y - 2;
+				$lx  = $cX['desc'];
 				if ( $r[6] ) {
-					$p->rrect( $L + 2, $top, 120, 120, 12, 'F3F1EC' );
-					$p->image( $r[6], $L + 2, $top, 120, 120, 12 );
+					$p->rrect( $lx, $top, 116, 116, 12, 'F3F1EC' );
+					$p->image( $r[6], $lx, $top, 116, 116, 12 );
+					$lx += 128;
 				}
-				$lx = $L + 2 + ( $r[6] ? 136 : 0 );
-				foreach ( array_slice( $logos, 0, 3 ) as $lg ) {
-					$p->rrect( $lx, $top, 110, 80, 10, 'EFEDE8' );
+				foreach ( $logos as $lg ) {
+					if ( $lx + 106 > $R - 6 ) {
+						break;
+					}
+					$p->rrect( $lx, $top, 106, 80, 10, 'EFEDE8' );
 					if ( $lg[1] ) {
 						// Lichte achtergrond, zodat ook witte delen van een logo zichtbaar zijn.
-						$p->image( $lg[1], $lx + 6, $top + 6, 98, 68, 0, 'C', 'EFEDE8' );
+						$p->image( $lg[1], $lx + 6, $top + 6, 94, 68, 0, 'C', 'EFEDE8' );
 					} else {
-						$p->text( $lx + 55, $top + 44, $lg[2], 8.5, false, $mut, 'C' );
+						$p->text( $lx + 53, $top + 44, $lg[2], 8.5, false, $mut, 'C' );
 					}
-					$cy = $top + 94;
-					$p->text( $lx, $cy, MDO_Pdf::wrap( $lg[0], 110, 8, true )[0], 8, true, $ink );
-					foreach ( array_slice( MDO_Pdf::wrap( $lg[1] ? $lg[2] : '', 110, 7.5 ), 0, 2 ) as $wl ) {
-						$cy += 10;
-						$p->text( $lx, $cy, $wl, 7.5, false, $mut );
+					$cy = $top + 92;
+					$p->text( $lx, $cy, MDO_Pdf::wrap( $lg[0], 106, 7.5, true )[0], 7.5, true, $ink );
+					foreach ( array_slice( MDO_Pdf::wrap( $lg[1] ? $lg[2] : '', 106, 7 ), 0, 2 ) as $wl ) {
+						$cy += 9.5;
+						$p->text( $lx, $cy, $wl, 7, false, $mut );
 					}
-					$lx += 122;
+					$lx += 118;
 				}
-				$y += $bh;
-				$p->line( $L + 8, $y, $R - 8, $y, $line );
+				$y += $design;
 			}
-			$y += 6;
+			$p->line( $L + 8, $y, $R - 8, $y, $line );
 		}
 
 		// Totalen (rechts) + uitleg (links)
