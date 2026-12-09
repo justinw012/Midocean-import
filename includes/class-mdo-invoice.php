@@ -93,7 +93,9 @@ class MDO_Invoice {
 	}
 
 	public static function url( $order ) {
-		return add_query_arg( array( 'mdo_invoice' => $order->get_id(), 'key' => $order->get_order_key() ), home_url( '/' ) );
+		// Werkt de site via https, dan de link ook (anders mist de browser de inlog en kom je niet bij de pdf).
+		$home = is_ssl() || ( function_exists( 'wp_is_using_https' ) && wp_is_using_https() ) ? home_url( '/', 'https' ) : home_url( '/' );
+		return add_query_arg( array( 'mdo_invoice' => $order->get_id(), 'key' => $order->get_order_key() ), $home );
 	}
 
 	public static function list_action( $actions, $order ) {
@@ -280,8 +282,37 @@ class MDO_Invoice {
 		if ( ! class_exists( 'MDO_Account' ) || ! class_exists( 'MDO_Cart' ) ) {
 			return '';
 		}
+		// Nog geen plaatje met logo? Dan nu op de server maken.
+		if ( ! $item->get_meta( '_mdo_thumb' ) && method_exists( 'MDO_Cart', 'ensure_thumb' ) ) {
+			MDO_Cart::ensure_thumb( $item );
+		}
 		$src = MDO_Account::thumb_src( $item );
 		return $src ? MDO_Cart::image_bytes( $src ) : '';
+	}
+
+	/** Per regel: de logo's (als plaatje) met een onderschrift. */
+	private static function item_logos( $item ) {
+		$mdo = $item->get_meta( '_mdo_config' );
+		$out = array();
+		$dir = MDO_Settings::upload_dir()['base'] . 'logos/';
+		foreach ( is_array( $mdo ) ? (array) ( $mdo['prints'] ?? array() ) : array() as $pr ) {
+			if ( 'logo' !== ( $pr['mode'] ?? '' ) ) {
+				continue;
+			}
+			$cap = trim( ( $pr['face'] ?? '' ) . ( ! empty( $pr['techname'] ) ? ' · ' . $pr['techname'] : '' ) );
+			if ( empty( $pr['logo'] ) ) {
+				$out[] = array( $cap, '', 'Logo volgt nog' );
+				continue;
+			}
+			$f = $dir . $pr['logo'];
+			if ( preg_match( '/\.(pdf|eps|ai)$/i', $f ) && is_file( $f . '.png' ) ) {
+				$f .= '.png';
+			}
+			$bytes = preg_match( '/\.(png|jpe?g|gif|webp)$/i', $f ) && is_file( $f ) ? (string) file_get_contents( $f ) : ''; // phpcs:ignore
+			$name  = (string) ( $pr['logoname'] ?? '' );
+			$out[] = array( $cap, $bytes, ( $name ? $name : 'logo' ) . ( ! empty( $pr['logo_edits'] ) ? ' (aangepast: ' . $pr['logo_edits'] . ')' : '' ) );
+		}
+		return $out;
 	}
 
 	private static function logo_bytes() {
@@ -434,7 +465,7 @@ class MDO_Invoice {
 					$sub[] = $eta;
 				}
 			}
-			$rows[] = array( $item->get_name(), $sub, $qty, $net / $qty, $net, $net > 0 ? round( $tax / $net * 100 ) : 0, self::item_image( $item ) );
+			$rows[] = array( $item->get_name(), $sub, $qty, $net / $qty, $net, $net > 0 ? round( $tax / $net * 100 ) : 0, self::item_image( $item ), self::item_logos( $item ) );
 		}
 		foreach ( $order->get_fees() as $fee ) {
 			$net    = (float) $fee->get_total();
@@ -502,6 +533,58 @@ class MDO_Invoice {
 			$p->text( $cX['tot'], $y + 18, self::eur( $r[4] ), 9.5, true, $ink, 'R' );
 			$y += $h;
 			$p->line( $L + 8, $y, $R - 8, $y, $line );
+		}
+
+		// Je ontwerp: groot voorbeeld van het product met logo, en de logo's zelf.
+		$designs = array_filter( $rows, function ( $r ) {
+			return ! empty( $r[7] ) || ! empty( $r[6] );
+		} );
+		if ( $designs && $quote ) {
+			if ( $y + 40 + 150 > MDO_Pdf::H - 70 ) {
+				$footer();
+				$p->add_page();
+				self::decorate( $p, false );
+				$y = 40;
+			}
+			$y += 22;
+			$p->text( $L + 2, $y, 'Je ontwerp', 11, true, $acc );
+			$y += 12;
+			foreach ( $designs as $r ) {
+				$logos = (array) ( $r[7] ?? array() );
+				$bh    = 150;
+				if ( $y + $bh > MDO_Pdf::H - 70 ) {
+					$footer();
+					$p->add_page();
+					self::decorate( $p, false );
+					$y = 40;
+				}
+				$p->text( $L + 2, $y + 12, MDO_Pdf::wrap( $r[0], $W - 20, 9.5, true )[0], 9.5, true, $ink );
+				$top = $y + 20;
+				if ( $r[6] ) {
+					$p->rrect( $L + 2, $top, 120, 120, 12, 'F3F1EC' );
+					$p->image( $r[6], $L + 2, $top, 120, 120, 12 );
+				}
+				$lx = $L + 2 + ( $r[6] ? 136 : 0 );
+				foreach ( array_slice( $logos, 0, 3 ) as $lg ) {
+					$p->rrect( $lx, $top, 110, 80, 10, 'EFEDE8' );
+					if ( $lg[1] ) {
+						// Lichte achtergrond, zodat ook witte delen van een logo zichtbaar zijn.
+						$p->image( $lg[1], $lx + 6, $top + 6, 98, 68, 0, 'C', 'EFEDE8' );
+					} else {
+						$p->text( $lx + 55, $top + 44, $lg[2], 8.5, false, $mut, 'C' );
+					}
+					$cy = $top + 94;
+					$p->text( $lx, $cy, MDO_Pdf::wrap( $lg[0], 110, 8, true )[0], 8, true, $ink );
+					foreach ( array_slice( MDO_Pdf::wrap( $lg[1] ? $lg[2] : '', 110, 7.5 ), 0, 2 ) as $wl ) {
+						$cy += 10;
+						$p->text( $lx, $cy, $wl, 7.5, false, $mut );
+					}
+					$lx += 122;
+				}
+				$y += $bh;
+				$p->line( $L + 8, $y, $R - 8, $y, $line );
+			}
+			$y += 6;
 		}
 
 		// Totalen (rechts) + uitleg (links)

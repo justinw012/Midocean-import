@@ -199,6 +199,12 @@ class MDO_Quote {
 		$days = max( 1, (int) MDO_Settings::get( 'quote_days' ) );
 		$order->update_meta_data( '_mdo_quote_valid', gmdate( 'Y-m-d', strtotime( current_time( 'Y-m-d' ) . ' +' . $days . ' days' ) ) );
 		$order->save();
+		// Ontbreekt bij een regel het plaatje "product met logo", maak het dan nu (komt in de mail en in de pdf).
+		if ( method_exists( 'MDO_Cart', 'ensure_thumb' ) ) {
+			foreach ( $order->get_items() as $it ) {
+				MDO_Cart::ensure_thumb( $it );
+			}
+		}
 		$mails = WC()->mailer()->get_emails();
 		if ( ! empty( $mails['WC_Email_Customer_Invoice'] ) ) {
 			$err = '';
@@ -209,7 +215,7 @@ class MDO_Quote {
 			$mails['WC_Email_Customer_Invoice']->trigger( $order->get_id(), $order );
 			remove_action( 'wp_mail_failed', $cb );
 			$order->add_order_note( '' === $err
-				? 'Offerte met betaallink gemaild naar ' . $order->get_billing_email() . '.'
+				? 'Offerte met betaallink gemaild naar ' . $order->get_billing_email() . ', met de offerte-pdf (nieuw gemaakt, met de laatste wijzigingen).'
 				: 'Offerte mailen is MISLUKT (' . $err . '). Controleer PromoFun → E-mail.' );
 		}
 	}

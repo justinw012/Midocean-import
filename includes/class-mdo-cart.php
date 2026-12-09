@@ -530,6 +530,134 @@ class MDO_Cart {
 		return $ok ? $token : '';
 	}
 
+	/**
+	 * Plaatje "product met logo" maken zonder browser (voor regels waar het ontbreekt, bijv. oudere bestellingen).
+	 * Werkt voor logo's die als plaatje te lezen zijn (png/jpg/gif/webp, of het voorbeeld van een pdf/eps/ai).
+	 * Slaat de link op in de regel en geeft hem terug ('' als het niet lukt).
+	 */
+	public static function ensure_thumb( $item, $force = false ) {
+		if ( ! is_a( $item, 'WC_Order_Item_Product' ) ) {
+			return '';
+		}
+		$have = (string) $item->get_meta( '_mdo_thumb' );
+		if ( $have && ! $force ) {
+			return $have;
+		}
+		$mdo = $item->get_meta( '_mdo_config' );
+		$var = $item->get_product();
+		$prod = $var && $var->get_parent_id() ? wc_get_product( $var->get_parent_id() ) : $var;
+		if ( ! is_array( $mdo ) || ! $prod || ! class_exists( 'MDO_Frontend' ) || ! function_exists( 'imagecreatetruecolor' ) ) {
+			return $have;
+		}
+		$cfg   = MDO_Frontend::config( $prod );
+		$color = null;
+		foreach ( (array) ( $cfg['colors'] ?? array() ) as $c ) {
+			if ( (int) $c['id'] === (int) $item->get_variation_id() ) {
+				$color = $c;
+			}
+		}
+		if ( ! $color ) {
+			return $have;
+		}
+		$base = MDO_Settings::upload_dir()['base'] . 'logos/';
+		foreach ( (array) ( $mdo['prints'] ?? array() ) as $pr ) {
+			if ( 'logo' !== ( $pr['mode'] ?? '' ) || empty( $pr['logo'] ) ) {
+				continue;
+			}
+			$file = $base . $pr['logo'];
+			if ( preg_match( '/\.(pdf|eps|ai)$/i', $file ) ) {
+				$file .= '.png';
+			}
+			if ( ! preg_match( '/\.(png|jpe?g|gif|webp)$/i', $file ) || ! is_file( $file ) ) {
+				continue;
+			}
+			$pos = null;
+			foreach ( $cfg['faces'] as $f ) {
+				foreach ( $f['positions'] as $pp ) {
+					if ( $pp['id'] === $pr['position'] ) {
+						$pos = $pp;
+					}
+				}
+			}
+			$art = $pos ? self::art_from_logo( $pos, $pr, $file ) : '';
+			if ( ! $art ) {
+				continue;
+			}
+			$token = self::make_thumb( $cfg, $color, wp_json_encode( array( 'pos' => $pos['id'], 'art' => $art, 'blend' => 0 ) ) );
+			if ( $token ) {
+				$url = self::thumb_url( $token );
+				$item->update_meta_data( '_mdo_thumb', $url );
+				$item->save_meta_data();
+				return $url;
+			}
+		}
+		return $have;
+	}
+
+	/** Zelfde als artLayer() in de configurator: logo op ware grootte, uitlijning en draaiing, in het drukvlak. */
+	private static function art_from_logo( $pos, $pr, $file ) {
+		$b = array_map( 'floatval', (array) ( $pos['box'] ?? array() ) );
+		if ( count( $b ) < 4 ) {
+			return '';
+		}
+		$bw = $b[2] - $b[0];
+		$bh = $b[3] - $b[1];
+		if ( $bw <= 0 || $bh <= 0 || empty( $pos['w'] ) || empty( $pos['h'] ) ) {
+			return '';
+		}
+		$logo = @imagecreatefromstring( (string) file_get_contents( $file ) ); // phpcs:ignore
+		if ( ! $logo ) {
+			return '';
+		}
+		$k  = 600 / max( $bw, $bh );
+		$W  = max( 1, (int) round( $bw * $k ) );
+		$H  = max( 1, (int) round( $bh * $k ) );
+		$aw = $W * min( 1, (float) $pr['w'] / (float) $pos['w'] );
+		$ah = $H * min( 1, (float) $pr['h'] / (float) $pos['h'] );
+		$x0 = 'l' === $pr['al'] ? 0 : ( 'r' === $pr['al'] ? $W - $aw : ( $W - $aw ) / 2 );
+		$y0 = 't' === $pr['va'] ? 0 : ( 'b' === $pr['va'] ? $H - $ah : ( $H - $ah ) / 2 );
+		$rot  = (int) ( $pr['rot'] ?? 0 );
+		$vert = 90 === $rot || 270 === $rot;
+		$cw   = $vert ? $ah : $aw;
+		$ch   = $vert ? $aw : $ah;
+		$lw   = imagesx( $logo );
+		$lh   = imagesy( $logo );
+		$sc   = min( $cw / $lw, $ch / $lh );
+		$dw   = max( 1, (int) round( $lw * $sc ) );
+		$dh   = max( 1, (int) round( $lh * $sc ) );
+		$fit  = imagecreatetruecolor( $dw, $dh );
+		imagealphablending( $fit, false );
+		imagesavealpha( $fit, true );
+		imagefill( $fit, 0, 0, imagecolorallocatealpha( $fit, 0, 0, 0, 127 ) );
+		imagecopyresampled( $fit, $logo, 0, 0, 0, 0, $dw, $dh, $lw, $lh );
+		imagedestroy( $logo );
+		if ( $rot ) {
+			$r = imagerotate( $fit, 360 - $rot, imagecolorallocatealpha( $fit, 0, 0, 0, 127 ) );
+			if ( $r ) {
+				imagedestroy( $fit );
+				$fit = $r;
+				imagealphablending( $fit, false );
+				imagesavealpha( $fit, true );
+			}
+		}
+		$out = imagecreatetruecolor( $W, $H );
+		imagealphablending( $out, false );
+		imagesavealpha( $out, true );
+		imagefill( $out, 0, 0, imagecolorallocatealpha( $out, 0, 0, 0, 127 ) );
+		imagealphablending( $out, true );
+		$fx = (int) round( $x0 + $aw / 2 - imagesx( $fit ) / 2 );
+		$fy = (int) round( $y0 + $ah / 2 - imagesy( $fit ) / 2 );
+		imagecopy( $out, $fit, $fx, $fy, 0, 0, imagesx( $fit ), imagesy( $fit ) );
+		imagedestroy( $fit );
+		imagealphablending( $out, false );
+		imagesavealpha( $out, true );
+		ob_start();
+		imagepng( $out );
+		$png = ob_get_clean();
+		imagedestroy( $out );
+		return $png ? 'data:image/png;base64,' . base64_encode( $png ) : '';
+	}
+
 	/** Afbeelding geschaald op een plek zetten; met $multiply als "vermenigvuldigen" (glans en structuur blijven zichtbaar). */
 	private static function paste( $dst, $src, $x, $y, $w, $h, $multiply ) {
 		$tmp = imagecreatetruecolor( $w, $h );
@@ -594,9 +722,13 @@ class MDO_Cart {
 		if ( '' === $url ) {
 			return '';
 		}
-		$up = wp_upload_dir();
-		if ( 0 === strpos( $url, $up['baseurl'] ) ) {
-			$path = realpath( $up['basedir'] . substr( $url, strlen( $up['baseurl'] ) ) );
+		$up   = wp_upload_dir();
+		$bare = function ( $u ) {
+			return preg_replace( '#^https?://(www\.)?#i', '', (string) $u );
+		};
+		if ( 0 === strpos( $bare( $url ), $bare( $up['baseurl'] ) ) ) {
+			// Eigen bestand (ook als de link met http en de site met https werkt, of andersom).
+			$path = realpath( $up['basedir'] . substr( $bare( $url ), strlen( $bare( $up['baseurl'] ) ) ) );
 			return ( $path && 0 === strpos( $path, realpath( $up['basedir'] ) ) && is_file( $path ) ) ? (string) file_get_contents( $path ) : ''; // phpcs:ignore
 		}
 		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
