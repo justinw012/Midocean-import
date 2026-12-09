@@ -24,6 +24,10 @@ class MDO_Orderedit {
 	}
 
 	public static function admin_saved() {
+		if ( isset( $_GET['mdo_saved'] ) && 'copy' === $_GET['mdo_saved'] && current_user_can( 'edit_shop_orders' ) ) { // phpcs:ignore
+			echo '<div class="notice notice-success is-dismissible"><p>Nieuwe regel toegevoegd; de oorspronkelijke regel staat er nog. Totaal is opnieuw berekend. Klopt alles, verstuur de offerte dan (opnieuw).</p></div>';
+			return;
+		}
 		if ( isset( $_GET['mdo_saved'] ) && current_user_can( 'edit_shop_orders' ) ) { // phpcs:ignore
 			echo '<div class="notice notice-success is-dismissible"><p>Product aangepast. Prijs en totaal zijn opnieuw berekend; kijk ze even na. Wil je de klant een nieuwe offerte sturen, gebruik dan <strong>Opnieuw versturen</strong>.</p></div>';
 		}
@@ -32,6 +36,11 @@ class MDO_Orderedit {
 	/** Is dit een beheerder die via het beheer een regel bewerkt? */
 	public static function is_admin_edit() {
 		return ! empty( $_REQUEST['mdo_admin'] ) && current_user_can( 'edit_shop_orders' ); // phpcs:ignore
+	}
+
+	/** Beheerder maakt een kopie als nieuwe regel (de oorspronkelijke regel blijft staan). */
+	public static function is_copy() {
+		return self::is_admin_edit() && ! empty( $_REQUEST['mdo_copy'] ); // phpcs:ignore
 	}
 
 	/** Knop onder een bestelregel in het beheer. */
@@ -45,7 +54,8 @@ class MDO_Orderedit {
 		}
 		$url = self::edit_url( $order, $item );
 		if ( $url ) {
-			echo '<p style="margin:6px 0 0"><a class="button button-small mdo-admin-edit" href="' . esc_url( add_query_arg( 'mdo_admin', 1, $url ) ) . '">Product aanpassen</a></p>';
+			echo '<p style="margin:6px 0 0;display:flex;gap:6px;flex-wrap:wrap"><a class="button button-small mdo-admin-edit" href="' . esc_url( add_query_arg( 'mdo_admin', 1, $url ) ) . '">Product aanpassen</a>' .
+				'<a class="button button-small mdo-admin-copy" href="' . esc_url( add_query_arg( array( 'mdo_admin' => 1, 'mdo_copy' => 1 ), $url ) ) . '" title="Zelfde product als extra regel, bijv. in een andere kleur of met een andere opdruk">Kopie als nieuwe regel</a></p>';
 		}
 	}
 
@@ -107,6 +117,7 @@ class MDO_Orderedit {
 				'key'   => $order->get_order_key(),
 				'free'  => self::is_admin_edit() || self::price_free( $order ),
 				'admin' => self::is_admin_edit(),
+				'copy'  => self::is_copy(),
 				'num'   => $order->get_order_number(),
 				'back'  => self::is_admin_edit() ? $order->get_edit_order_url() : self::back_url( $order ),
 				'ajax'  => admin_url( 'admin-ajax.php' ),
@@ -252,6 +263,28 @@ class MDO_Orderedit {
 			$mdo['sizes'] = $p['sizes'];
 		}
 		$thumb = ! empty( $_POST['mdo_thumb'] ) ? MDO_Cart::make_thumb( $p['cfg'], $p['color'], wp_unslash( $_POST['mdo_thumb'] ) ) : ''; // phpcs:ignore
+		if ( self::is_copy() ) {
+			$v = wc_get_product( $vid );
+			if ( ! $v ) {
+				wp_send_json_error( 'Deze kleur kunnen we niet vinden.' );
+			}
+			$new = new WC_Order_Item_Product();
+			$new->set_product( $v );
+			$new->set_name( $v->get_name() );
+			foreach ( $v->get_attributes() as $k => $val ) {
+				$new->add_meta_data( $k, $val );
+			}
+			$new->set_quantity( $qty );
+			$new->set_subtotal( $new_total );
+			$new->set_total( $new_total );
+			MDO_Cart::apply_to_item( $new, $mdo, $q['setup'], $thumb );
+			$order->add_item( $new );
+			$order->calculate_totals( true );
+			$who = wp_get_current_user();
+			$order->add_order_note( 'Extra regel toegevoegd in het beheer (kopie van "' . $item->get_name() . '", aangepast) door ' . ( $who && $who->display_name ? $who->display_name : 'een beheerder' ) . ': "' . $new->get_name() . '".' );
+			$order->save();
+			wp_send_json_success( array( 'redirect' => add_query_arg( 'mdo_saved', 'copy', $order->get_edit_order_url() ) ) );
+		}
 		if ( $free ) {
 			$v = wc_get_product( $vid );
 			if ( $v && $vid !== (int) $item->get_variation_id() ) {

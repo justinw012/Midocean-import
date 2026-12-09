@@ -534,7 +534,7 @@
     return (cfg.btw ? '<div class="mdo-btw-row">Prijzen ' + cfg.btw + '</div>' : '') + '<div class="mdo-total"><span class="mdo-total-num">' + eur(q.total) + '</span><span class="mdo-muted">' + (n !== st.qty ? 'Voorbeeld bij ' + n + ' stuks: ' : '') + eur(q.perPc) + ' per stuk, alles inbegrepen' + (q.setup ? ', incl. ' + eur(q.setup) + ' instelkosten' : '') + (cfg.taxLabel ? ', ' + cfg.taxLabel : '') + '</span></div>' + vatSplit(q.total) +
       (next && (color.sizes || !cheaperMore(color, n, priceSels(sels))) ? '<p class="mdo-hint">Vanaf ' + nf(next) + ' stuks: ' + eur(quote(color, next, priceSels(sels)).perPc) + ' per stuk</p>' : '') +
       '<div class="mdo-tiers">' + tiers + '</div>' + stockMsg + deliveryHtml() + (cfg.qtyNote ? '<p class="mdo-qtynote">' + esc(cfg.qtyNote) + '</p>' : '') +
-      '<button type="button" class="mdo-buy button alt"' + (block ? ' disabled' : '') + '>' + (cfg.edit ? 'Wijziging opslaan' : 'In winkelwagen') + '</button>' +
+      '<button type="button" class="mdo-buy button alt"' + (block ? ' disabled' : '') + '>' + (cfg.edit ? (cfg.edit.order && cfg.edit.order.copy ? 'Als nieuwe regel toevoegen' : 'Wijziging opslaan') : 'In winkelwagen') + '</button>' +
       (cfg.edit ? '' : '<p class="mdo-quote-alt">Eerst een offerte nodig, ook voor meerdere producten? Leg alles in de winkelwagen en kies daar <strong>Offerte aanvragen</strong>. Je betaalt pas als je akkoord bent.</p>');
   }
 
@@ -1594,6 +1594,7 @@
     fd.append('action', 'mdo_order_line'); fd.append('nonce', O.nonce);
     fd.append('order', O.id); fd.append('item', O.item); fd.append('key', O.key);
     if (O.admin) fd.append('mdo_admin', '1');
+    if (O.copy) fd.append('mdo_copy', '1');
     ['variation_id', 'quantity', 'mdo_config', 'mdo_thumb'].forEach(function (n) { var i = form.querySelector('[name="' + n + '"]'); if (i) fd.append(n, i.value); });
     var msg = root.querySelector('.mdo-oe-msg');
     if (!msg) { msg = document.createElement('p'); msg.className = 'mdo-oe-msg'; btn.parentNode.insertBefore(msg, btn.nextSibling); }
@@ -1605,7 +1606,9 @@
   }
   if (cfg.edit && cfg.edit.order && !document.querySelector('.mdo-oe-banner')) {
     var bn = document.createElement('div'); bn.className = 'mdo-oe-banner';
-    bn.innerHTML = cfg.edit.order.admin
+    bn.innerHTML = cfg.edit.order.copy
+      ? '<strong>Beheer: nieuwe regel voor bestelling #' + esc(cfg.edit.order.num) + '</strong><span>Je begint met een kopie van de bestaande regel. Pas kleur, aantal, logo en opdruk aan; bij opslaan komt dit er als extra regel bij en blijft de oorspronkelijke staan. <a href="' + esc(cfg.edit.order.back) + '">Terug zonder opslaan</a></span>'
+      : cfg.edit.order.admin
       ? '<strong>Beheer: je past regel aan van bestelling #' + esc(cfg.edit.order.num) + '</strong><span>Alles kan, ook aantal, kleur en techniek. Prijs en totaal worden opnieuw berekend; de klant krijgt hier geen mail van. <a href="' + esc(cfg.edit.order.back) + '">Terug zonder opslaan</a></span>'
       : '<strong>Je past het ontwerp aan van ' + (cfg.edit.order.free ? 'offerteaanvraag' : 'bestelling') + ' #' + esc(cfg.edit.order.num) + '</strong><span>' + (cfg.edit.order.free ? 'Je kunt alles aanpassen, ook aantal en techniek.' : 'Je kunt logo, positie, formaat en tekst aanpassen. Wijzigingen die de prijs veranderen gaan via ons.') + ' <a href="' + esc(cfg.edit.order.back) + '">Terug zonder opslaan</a></span>';
     root.parentNode.insertBefore(bn, root);
