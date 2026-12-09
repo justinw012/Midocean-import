@@ -199,7 +199,7 @@ class MDO_Dashboard {
 		$card = 'background:#fff;border:1px solid #DCDCDE;border-radius:12px;padding:18px 20px;margin:0 0 18px;max-width:1100px';
 		?>
 		<div class="wrap" style="font-size:14px">
-			<h1 style="margin-bottom:14px">PromoFun</h1>
+			<h1 style="margin-bottom:14px">PromoFun <a class="page-title-action" href="<?php echo esc_url( MDO_Tour::reset_link() ); ?>">Rondleidingen opnieuw tonen</a></h1>
 			<?php if ( $msg ) : ?><div class="notice notice-success is-dismissible"><p><?php echo esc_html( $msg ); ?></p></div><?php endif; ?>
 
 			<div id="todo" style="<?php echo esc_attr( $card ); ?>">
