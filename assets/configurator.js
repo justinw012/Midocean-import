@@ -1342,6 +1342,8 @@
   // De site kijkt zelf of er iets aan het logo te verbeteren valt en stelt het voor, met een voorbeeld ervoor en erna.
   // Het origineel blijft altijd bewaard; de klant kan terug met "Origineel gebruiken".
   var LF = window.MDO_LOGOFIX;
+  // Logo aangepast via "Mijn logo" bovenin? Dan meteen de nieuwe versie gebruiken.
+  window.addEventListener('mdo:mylogo', function () { try { myLogo = localStorage.getItem('mdo_mylogo'); } catch (e) {} render(); });
   function prodHex() {
     var name = String(cfg.colors[st.color].name).toLowerCase().split(/\s*[,/]\s*/)[0].trim(), h = NAMED[name];
     return /^#[0-9a-f]{6}$/i.test(h || '') ? h : (isDark() ? '#2A2A2A' : '#F2F2F2');

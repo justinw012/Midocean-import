@@ -98,6 +98,42 @@
     return { colors: sig.slice(0, 6).map(hex), photo: sig.length > 5 || spread >= 14 || covered < 0.8 };
   }
 
+  /**
+   * Rand weghalen: zoek de kleur die het vaakst direct naast doorzichtig ligt (de rand), en haal vanaf de buitenkant
+   * pixels in die kleur weg tot een maximale dikte. strength: 1-10 (dikte in procenten van het logo).
+   */
+  function stripOutline(d, w, h, strength) {
+    var n = w * h, i, k, x, y;
+    var opaque = function (p) { return d[p * 4 + 3] > 128; };
+    var edge = function (p) {
+      x = p % w; y = (p - x) / w;
+      return (x > 0 && !opaque(p - 1)) || (x < w - 1 && !opaque(p + 1)) || (y > 0 && !opaque(p - w)) || (y < h - 1 && !opaque(p + w)) || x === 0 || y === 0 || x === w - 1 || y === h - 1;
+    };
+    var buckets = {}, best = null;
+    for (i = 0; i < n; i++) {
+      if (!opaque(i) || !edge(i)) continue;
+      k = ((d[i * 4] >> 4) << 8) | ((d[i * 4 + 1] >> 4) << 4) | (d[i * 4 + 2] >> 4);
+      var b = buckets[k] || (buckets[k] = { n: 0, r: 0, g: 0, b: 0 });
+      b.n++; b.r += d[i * 4]; b.g += d[i * 4 + 1]; b.b += d[i * 4 + 2];
+      if (!best || b.n > best.n) best = b;
+    }
+    if (!best) return;
+    var rc = [best.r / best.n, best.g / best.n, best.b / best.n];
+    var close = function (p) { var o = p * 4; return Math.abs(d[o] - rc[0]) + Math.abs(d[o + 1] - rc[1]) + Math.abs(d[o + 2] - rc[2]) < 80; };
+    var max = Math.max(2, Math.round(Math.max(w, h) * (Math.max(1, Math.min(10, strength)) / 100)));
+    var dist = new Int16Array(n), q = [], head = 0;
+    for (i = 0; i < n; i++) if (opaque(i) && close(i) && edge(i)) { dist[i] = 1; q.push(i); }
+    while (head < q.length) {
+      var p = q[head++]; if (dist[p] >= max) continue;
+      x = p % w; y = (p - x) / w;
+      var nb = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1];
+      for (var j = 0; j < 4; j++) { var t = nb[j]; if (t >= 0 && !dist[t] && opaque(t) && close(t)) { dist[t] = dist[p] + 1; q.push(t); } }
+    }
+    for (i = 0; i < q.length; i++) d[q[i] * 4 + 3] = 0;
+    // zachte overgang: halfdoorzichtige randpixels die nu los hangen ook weg
+    for (i = 0; i < n; i++) if (d[i * 4 + 3] > 0 && d[i * 4 + 3] <= 128 && edge(i)) d[i * 4 + 3] = 0;
+  }
+
   /** Afstand tot de dichtstbijzijnde logo-pixel (chamfer 3-4), voor de rand. */
   function distance(alpha, w, h) {
     var INF = 1e9, D = new Float32Array(w * h), x, y, i;
@@ -120,7 +156,7 @@
   function hexRgb(hex) { return [parseInt(hex.substr(1, 2), 16), parseInt(hex.substr(3, 2), 16), parseInt(hex.substr(5, 2), 16)]; }
 
   /**
-   * opts: bg (vlak weghalen), inner (ook vlakkleur binnen het logo, standaard aan), tol (0-120), mono (#hex of ''), outline ('' | 'thin' | 'thick'), outlineColor (#hex), trim (bool)
+   * opts: strip (bestaande rand weghalen, 1-10), bg (vlak weghalen), inner (ook vlakkleur binnen het logo, standaard aan), tol (0-120), mono (#hex of ''), outline ('' | 'thin' | 'thick'), outlineColor (#hex), trim (bool)
    * Geeft een canvas terug.
    */
   function process(img, opts, max) {
@@ -147,6 +183,9 @@
         }
       }
     }
+    // 1a. Bestaande rand om het logo weghalen: de buitenste laag in één kleur, gezien vanaf de doorzichtige kant.
+    if (opts.strip) stripOutline(d, w, h, opts.strip);
+
     // 1b. Ook het wit (de vlakkleur) binnen het logo weghalen: tussen lijnen, in een "O". Standaard aan; uit te zetten
     //     voor logo's met bewust wit erin (witte tekst in een donker vlak). Bij één kleur altijd, anders wordt het een dichte vorm.
     if (opts.mono || opts.inner !== false) {

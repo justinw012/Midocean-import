@@ -1,0 +1,317 @@
+/* PromoFun – logo voorbereiden (knop "Mijn logo" bovenin).
+ * Alles gebeurt in de browser van de bezoeker: achtergrond weg, bestaande rand weg, nieuwe rand, één kleur,
+ * bijsnijden en vectoriseren (overtrekken naar SVG). Het resultaat wordt "mijn logo" en staat daarna op alle producten
+ * en in de configurator ("Gebruik dit logo"). Gebruikt assets/logofix.js en (alleen bij vectoriseren) vendor/imagetracer.js. */
+(function () {
+  'use strict';
+  var C = window.MDO_LOGOEDITOR || {}, LF = window.MDO_LOGOFIX;
+  if (!LF) return;
+  var KEY = 'mdo_mylogo', KEY_SRC = 'mdo_mylogo_src', KEY_OPT = 'mdo_mylogo_opts';
+
+  function ls(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return v === undefined ? null : false; }
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  // ---------- knop bovenin ----------
+  function refreshButtons() {
+    var own = ls(KEY);
+    document.querySelectorAll('.mdo-hlogo').forEach(function (b) {
+      var im = b.querySelector('.mdo-hlogo-img');
+      if (im) im.innerHTML = own ? '<img src="' + esc(own) + '" alt="">' : '<i class="fa fa-magic" aria-hidden="true"></i>';
+      b.classList.toggle('has-logo', !!own);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mdo-logoeditor]');
+    if (b) { e.preventDefault(); open(); }
+  });
+  window.addEventListener('mdo:mylogo', refreshButtons);
+  if (document.readyState !== 'loading') refreshButtons(); else document.addEventListener('DOMContentLoaded', refreshButtons);
+
+  // ---------- editor ----------
+  var st = null, tracerLoading = null;
+
+  function loadTracer(cb) {
+    if (window.ImageTracer) { cb(); return; }
+    if (!tracerLoading) {
+      tracerLoading = [];
+      var s = document.createElement('script'); s.src = C.tracer; s.async = true;
+      s.onload = function () { var l = tracerLoading; tracerLoading = null; l.forEach(function (f) { f(); }); };
+      s.onerror = function () { tracerLoading = null; alert('Vectoriseren kon niet worden geladen. Probeer het later opnieuw.'); };
+      document.head.appendChild(s);
+    }
+    if (tracerLoading) tracerLoading.push(cb);
+  }
+
+  function open() {
+    var src = ls(KEY_SRC) || ls(KEY), opts = {};
+    try { opts = JSON.parse(ls(KEY_OPT) || '{}') || {}; } catch (e) {}
+    st = { img: null, an: null, name: '', o: { bg: false, inner: true, tol: 40, strip: 0, mono: '', outline: '', outlineColor: '#FFFFFF', trim: true, vector: false, vcol: 0 }, svg: '', out: null, bgView: 'check' };
+    if (ls(KEY_SRC)) Object.keys(opts).forEach(function (k) { if (k in st.o) st.o[k] = opts[k]; });
+    var ov = document.createElement('div');
+    ov.className = 'mdo-le';
+    ov.innerHTML = '<div class="mdo-le-in" role="dialog" aria-modal="true" aria-label="Logo voorbereiden">' +
+      '<div class="mdo-le-head"><strong>Logo voorbereiden</strong><button type="button" class="mdo-le-x" aria-label="Sluiten">&times;</button></div>' +
+      '<p class="mdo-le-intro">Maak je logo klaar voor bedrukking: achtergrond weg, rand erbij of eraf, in één kleur, of scherper maken. Daarna staat je logo op alle producten. Alles gebeurt op je eigen apparaat.</p>' +
+      '<div class="mdo-le-body">' +
+        '<div class="mdo-le-left">' +
+          '<div class="mdo-le-prev is-check"><div class="mdo-le-empty"><label class="mdo-le-pick"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden><span class="mdo-le-btn">Kies je logo</span></label><span>PNG, JPG, WEBP of SVG. Sleep het bestand er ook gewoon op.</span></div><img alt="Voorbeeld van je logo" hidden></div>' +
+          '<div class="mdo-le-bgs" role="group" aria-label="Achtergrond van het voorbeeld"><span>Bekijk op:</span>' +
+            '<button type="button" data-bgv="check" class="is-on" aria-label="Ruitjes (doorzichtig)"><i class="sw sw-check"></i></button>' +
+            '<button type="button" data-bgv="#FFFFFF" aria-label="Wit"><i class="sw" style="background:#fff"></i></button>' +
+            '<button type="button" data-bgv="#1E1E1E" aria-label="Zwart"><i class="sw" style="background:#1E1E1E"></i></button>' +
+            '<button type="button" data-bgv="#D9C7A5" aria-label="Beige"><i class="sw" style="background:#D9C7A5"></i></button>' +
+            '<button type="button" data-bgv="#1F3B73" aria-label="Donkerblauw"><i class="sw" style="background:#1F3B73"></i></button></div>' +
+          '<p class="mdo-le-info" aria-live="polite"></p>' +
+        '</div>' +
+        '<div class="mdo-le-right">' +
+          '<fieldset class="mdo-le-set" data-need="img"><legend>Achtergrond</legend>' +
+            '<label class="mdo-le-check"><input type="checkbox" data-k="bg"> Achtergrondvlak weghalen <span class="mdo-le-hint" data-h="bg"></span></label>' +
+            '<label class="mdo-le-check" data-show="bg"><input type="checkbox" data-k="inner"> Ook binnen het logo (tussen letters en lijnen)</label>' +
+            '<label class="mdo-le-range" data-show="bg">Hoe streng <input type="range" min="10" max="120" step="5" data-k="tol"></label>' +
+          '</fieldset>' +
+          '<fieldset class="mdo-le-set" data-need="img"><legend>Rand</legend>' +
+            '<label class="mdo-le-check"><input type="checkbox" data-k="stripOn"> Bestaande rand weghalen</label>' +
+            '<label class="mdo-le-range" data-show="strip">Hoe dik is die rand <input type="range" min="1" max="10" step="1" data-k="strip"></label>' +
+            '<div class="mdo-le-row"><span class="mdo-le-lbl">Nieuwe rand</span>' + seg('outline', [['', 'Geen'], ['thin', 'Dun'], ['thick', 'Dik']]) + '</div>' +
+            '<div class="mdo-le-row" data-show="outline"><span class="mdo-le-lbl">Kleur rand</span>' + seg('outlineColor', [['#FFFFFF', 'Wit'], ['#000000', 'Zwart'], ['own', 'Eigen']]) + '<input type="color" data-k="ringc" value="#DF3550"></div>' +
+          '</fieldset>' +
+          '<fieldset class="mdo-le-set" data-need="img"><legend>Kleur van het logo</legend>' +
+            '<div class="mdo-le-row">' + seg('mono', [['', 'Origineel'], ['#FFFFFF', 'Wit'], ['#000000', 'Zwart'], ['own', 'Eigen']]) + '<input type="color" data-k="monoc" value="#6123E0"></div>' +
+            '<label class="mdo-le-check"><input type="checkbox" data-k="trim"> Lege ruimte rondom weghalen</label>' +
+          '</fieldset>' +
+          '<fieldset class="mdo-le-set" data-need="img"><legend>Scherper maken</legend>' +
+            '<label class="mdo-le-check"><input type="checkbox" data-k="vector"> Vectoriseren (overtrekken naar lijnen en vlakken)</label>' +
+            '<label class="mdo-le-range" data-show="vector">Aantal kleuren <input type="range" min="2" max="16" step="1" data-k="vcol"><b data-out="vcol"></b></label>' +
+            '<p class="mdo-le-note">Werkt het best bij logo\'s met egale kleuren. Bij foto\'s of kleurverlopen kun je dit beter uit laten.</p>' +
+          '</fieldset>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mdo-le-foot">' +
+        '<label class="mdo-le-pick mdo-le-other" data-need="img"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden><span>Ander bestand</span></label>' +
+        '<button type="button" class="mdo-le-dl" data-dl="png" data-need="img">Download PNG</button>' +
+        '<button type="button" class="mdo-le-dl" data-dl="svg" data-need="svg">Download SVG</button>' +
+        (ls(KEY) ? '<button type="button" class="mdo-le-dl mdo-le-del">Mijn logo verwijderen</button>' : '') +
+        '<span class="mdo-le-sp"></span>' +
+        '<button type="button" class="mdo-le-cancel">Annuleren</button>' +
+        '<button type="button" class="mdo-le-save" data-need="img">Opslaan als mijn logo</button>' +
+      '</div></div>';
+    document.body.appendChild(ov);
+    document.documentElement.classList.add('mdo-le-open');
+    st.ov = ov;
+    wire(ov);
+    sync();
+    if (src) loadSrc(src, 'mijn logo', !ls(KEY_SRC));
+  }
+
+  function seg(name, items) {
+    return '<div class="mdo-le-seg" data-name="' + name + '">' + items.map(function (it) { return '<button type="button" data-v="' + it[0] + '">' + it[1] + '</button>'; }).join('') + '</div>';
+  }
+
+  function close() {
+    if (!st) return;
+    st.ov.remove(); st = null;
+    document.documentElement.classList.remove('mdo-le-open');
+  }
+
+  function loadFile(f) {
+    if (!f) return;
+    if (!/^image\/(png|jpe?g|webp|gif|svg\+xml)$/.test(f.type)) { alert('Kies een PNG, JPG, WEBP of SVG. Heb je een PDF of AI? Upload die dan gewoon bij het product; wij maken hem drukklaar.'); return; }
+    var r = new FileReader();
+    r.onload = function () { loadSrc(String(r.result), f.name, false, true); };
+    r.readAsDataURL(f);
+  }
+
+  /** fresh: nieuw bestand → instellingen opnieuw voorstellen. */
+  function loadSrc(url, name, already, fresh) {
+    var img = new Image();
+    img.onload = function () {
+      if (!st) return;
+      // Bronbestand verkleinen tot max. 1600 px (bewaren + rekenen).
+      var c = document.createElement('canvas'), k = Math.min(1, 1600 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      c.width = Math.max(1, Math.round((img.naturalWidth || 400) * k)); c.height = Math.max(1, Math.round((img.naturalHeight || 300) * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      var im2 = new Image();
+      im2.onload = function () {
+        if (!st) return;
+        st.img = im2; st.srcData = c.toDataURL('image/png'); st.name = name || 'logo';
+        st.realW = img.naturalWidth; st.realH = img.naturalHeight;
+        try { st.an = LF.analyze(im2); } catch (e) { st.an = null; }
+        if (fresh || already) {
+          // Voorstel: vlak weg als er een is; aantal kleuren voor vectoriseren uit wat we zien.
+          st.o.bg = !!(st.an && st.an.bg); st.o.inner = true; st.o.strip = 0; st.o.mono = ''; st.o.outline = ''; st.o.vector = false;
+        }
+        if (!st.o.vcol) st.o.vcol = st.an && !st.an.photo ? Math.min(16, Math.max(2, st.an.colors.length + 1)) : 8;
+        sync(); run();
+      };
+      im2.src = c.toDataURL('image/png');
+    };
+    img.onerror = function () { alert('Dit bestand kunnen we niet lezen.'); };
+    img.src = url;
+  }
+
+  var timer = null;
+  function run() {
+    clearTimeout(timer);
+    timer = setTimeout(doRun, 80);
+  }
+  function doRun() {
+    if (!st || !st.img) return;
+    var o = st.o, info = st.ov.querySelector('.mdo-le-info');
+    var c;
+    try { c = LF.process(st.img, { bg: o.bg, inner: o.inner, tol: o.tol, strip: o.strip, mono: o.mono, outline: o.outline, outlineColor: o.outlineColor, trim: o.trim }); } catch (e) { info.textContent = 'Bewerken lukte niet met dit bestand.'; return; }
+    st.out = c; st.svg = '';
+    if (!o.vector) { show(c.toDataURL('image/png')); report(c); return; }
+    info.textContent = 'Bezig met vectoriseren…';
+    loadTracer(function () {
+      if (!st) return;
+      setTimeout(function () {
+        try {
+          // Klein logo eerst opschalen: dan worden de lijnen vloeiender.
+          var k = Math.min(3, Math.max(1, 900 / Math.max(c.width, c.height)));
+          var t = document.createElement('canvas'); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k);
+          var tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(c, 0, 0, t.width, t.height);
+          var id = tx.getImageData(0, 0, t.width, t.height);
+          var topt = { colorsampling: 2, mincolorratio: 0, colorquantcycles: 3, ltres: 1, qtres: 1, pathomit: 6, rightangleenhance: true, blurradius: 0, strokewidth: 0, linefilter: true, roundcoords: 1, viewbox: true, desc: false };
+          // Logo met egale kleuren: precies die kleuren gebruiken (plus doorzichtig), anders verschuiven ze.
+          var an = null; try { an = LF.analyze(c); } catch (e) {}
+          if (an && !an.photo && an.colors.length) {
+            topt.pal = [{ r: 0, g: 0, b: 0, a: 0 }].concat(an.colors.map(function (h) { return { r: parseInt(h.substr(1, 2), 16), g: parseInt(h.substr(3, 2), 16), b: parseInt(h.substr(5, 2), 16), a: 255 }; }));
+            topt.numberofcolors = topt.pal.length; topt.colorquantcycles = 1;
+          } else {
+            topt.numberofcolors = o.vcol || 8;
+          }
+          st.vphoto = !(an && !an.photo && an.colors.length);
+          var svg = window.ImageTracer.imagedataToSVG(id, topt);
+          // Doorzichtige vlakken uit de tekening halen.
+          svg = svg.replace(/<path[^>]*opacity="0"[^>]*\/>/g, '');
+          st.svg = svg;
+          var u = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), vi = new Image();
+          vi.onload = function () {
+            if (!st) return;
+            var big = document.createElement('canvas'), kk = 1400 / Math.max(t.width, t.height);
+            big.width = Math.round(t.width * kk); big.height = Math.round(t.height * kk);
+            big.getContext('2d').drawImage(vi, 0, 0, big.width, big.height);
+            URL.revokeObjectURL(u);
+            st.out = big; show(big.toDataURL('image/png')); report(big, true);
+          };
+          vi.src = u;
+        } catch (e) { info.textContent = 'Vectoriseren lukte niet met dit logo.'; show(c.toDataURL('image/png')); }
+      }, 20);
+    });
+  }
+  function show(url) {
+    var im = st.ov.querySelector('.mdo-le-prev img'), em = st.ov.querySelector('.mdo-le-empty');
+    im.src = url; im.hidden = false; em.hidden = true;
+    sync();
+  }
+  function report(c, vec) {
+    var info = st.ov.querySelector('.mdo-le-info'), an = null;
+    try { an = LF.analyze(c); } catch (e) {}
+    var t = [];
+    if (vec) t.push('Gevectoriseerd: scherp op elk formaat.');
+    else {
+      t.push('Bestand: ' + st.realW + ' × ' + st.realH + ' pixels.');
+      if (Math.max(st.realW, st.realH) < 800) t.push('Dat is vrij klein voor grote bedrukking; vectoriseren kan helpen.');
+    }
+    if (an && !an.blank) t.push(an.photo ? 'Veel kleuren of een kleurverloop.' : (an.colors.length === 1 ? '1 kleur.' : an.colors.length + ' kleuren.'));
+    info.textContent = t.join(' ');
+  }
+
+  function sync() {
+    if (!st) return;
+    var ov = st.ov, o = st.o, has = !!st.img;
+    ov.querySelectorAll('[data-need="img"]').forEach(function (el) { el.classList.toggle('is-off', !has); if (el.tagName === 'BUTTON') el.disabled = !has; });
+    ov.querySelectorAll('[data-need="svg"]').forEach(function (el) { el.hidden = !st.svg; });
+    var set = function (k, v) { var el = ov.querySelector('[data-k="' + k + '"]'); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; };
+    set('bg', o.bg); set('inner', o.inner); set('tol', o.tol); set('stripOn', o.strip > 0); set('strip', o.strip || 3); set('trim', o.trim); set('vector', o.vector); set('vcol', o.vcol || 8);
+    var out = ov.querySelector('[data-out="vcol"]'); if (out) out.textContent = o.vcol || 8;
+    var hint = ov.querySelector('[data-h="bg"]'); if (hint) hint.textContent = st.an ? (st.an.bg ? (st.an.bg === 'white' ? '(wit vlak gevonden)' : '(gekleurd vlak gevonden)') : '(geen vlak gevonden)') : '';
+    var showIf = function (n, v) { ov.querySelectorAll('[data-show="' + n + '"]').forEach(function (el) { el.hidden = !v; }); };
+    showIf('bg', o.bg); showIf('strip', o.strip > 0); showIf('outline', !!o.outline); showIf('vector', o.vector && !!st.vphoto);
+    var segv = function (name, v) {
+      var g = ov.querySelector('.mdo-le-seg[data-name="' + name + '"]'); if (!g) return;
+      var own = v && !/^#(FFFFFF|000000)$/i.test(v);
+      g.querySelectorAll('button').forEach(function (b) { var bv = b.getAttribute('data-v'); b.classList.toggle('is-on', bv === 'own' ? own : bv === (v || '')); });
+    };
+    segv('outline', o.outline); segv('outlineColor', o.outlineColor); segv('mono', o.mono);
+    ov.querySelector('[data-k="ringc"]').hidden = !o.outline || /^#(FFFFFF|000000)$/i.test(o.outlineColor);
+    ov.querySelector('[data-k="monoc"]').hidden = !o.mono || /^#(FFFFFF|000000)$/i.test(o.mono);
+  }
+
+  function wire(ov) {
+    ov.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t === ov || t.closest('.mdo-le-x') || t.closest('.mdo-le-cancel')) { close(); return; }
+      var bg = t.closest('[data-bgv]');
+      if (bg) {
+        var v = bg.getAttribute('data-bgv'), pv = ov.querySelector('.mdo-le-prev');
+        ov.querySelectorAll('[data-bgv]').forEach(function (b) { b.classList.toggle('is-on', b === bg); });
+        pv.classList.toggle('is-check', v === 'check'); pv.style.backgroundColor = v === 'check' ? '' : v;
+        return;
+      }
+      var b = t.closest('.mdo-le-seg button');
+      if (b && st.img) {
+        var name = b.parentNode.getAttribute('data-name'), val = b.getAttribute('data-v');
+        if (val === 'own') val = (ov.querySelector(name === 'mono' ? '[data-k="monoc"]' : '[data-k="ringc"]').value || '#DF3550').toUpperCase();
+        st.o[name] = val;
+        // Een rand of één kleur om een vlak heen heeft geen zin: vlak dan mee weghalen.
+        if ((name === 'outline' && val) || (name === 'mono' && val)) { if (st.an && st.an.bg) st.o.bg = true; }
+        sync(); run(); return;
+      }
+      var dl = t.closest('[data-dl]');
+      if (dl && st.out) { download(dl.getAttribute('data-dl')); return; }
+      if (t.closest('.mdo-le-del')) {
+        ls(KEY, null); ls(KEY_SRC, null); ls(KEY_OPT, null);
+        if (window.MDO_LOGO && window.MDO_LOGO.clear) window.MDO_LOGO.clear();
+        window.dispatchEvent(new Event('mdo:mylogo')); close(); return;
+      }
+      if (t.closest('.mdo-le-save') && st.out) { save(); }
+    });
+    ov.addEventListener('change', function (e) {
+      if (e.target.type === 'file') { loadFile(e.target.files && e.target.files[0]); e.target.value = ''; return; }
+    });
+    ov.addEventListener('input', function (e) {
+      var k = e.target.getAttribute('data-k'); if (!k || !st) return;
+      var o = st.o;
+      if (k === 'stripOn') o.strip = e.target.checked ? (parseInt(ov.querySelector('[data-k="strip"]').value, 10) || 3) : 0;
+      else if (k === 'strip' || k === 'tol' || k === 'vcol') o[k] = parseInt(e.target.value, 10);
+      else if (k === 'ringc') o.outlineColor = e.target.value.toUpperCase();
+      else if (k === 'monoc') o.mono = e.target.value.toUpperCase();
+      else o[k] = e.target.checked;
+      sync(); run();
+    });
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    var pv = ov.querySelector('.mdo-le-prev');
+    pv.addEventListener('dragover', function (e) { e.preventDefault(); pv.classList.add('is-drop'); });
+    pv.addEventListener('dragleave', function () { pv.classList.remove('is-drop'); });
+    pv.addEventListener('drop', function (e) { e.preventDefault(); pv.classList.remove('is-drop'); loadFile(e.dataTransfer.files && e.dataTransfer.files[0]); });
+  }
+
+  function download(kind) {
+    var base = String(st.name || 'logo').replace(/\.[a-z0-9]+$/i, '') + '-promofun';
+    var a = document.createElement('a');
+    if (kind === 'svg' && st.svg) { a.href = URL.createObjectURL(new Blob([st.svg], { type: 'image/svg+xml' })); a.download = base + '.svg'; }
+    else { a.href = st.out.toDataURL('image/png'); a.download = base + '.png'; }
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  function save() {
+    // Bewaren op max. 1200 px (past in de browseropslag), het origineel apart om later verder te bewerken.
+    var c = st.out, k = Math.min(1, 1200 / Math.max(c.width, c.height)), t = c;
+    if (k < 1) { t = document.createElement('canvas'); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); }
+    var url = t.toDataURL('image/png'), ok;
+    if (window.MDO_LOGO && window.MDO_LOGO.set) ok = window.MDO_LOGO.set(url); else ok = ls(KEY, url);
+    ls(KEY_SRC, st.srcData); ls(KEY_OPT, JSON.stringify(st.o));
+    window.dispatchEvent(new Event('mdo:mylogo'));
+    close();
+    toast(ok ? 'Je logo is opgeslagen en staat nu op de producten.' : 'Je logo staat nu op de producten, maar je browser kon het niet bewaren voor een volgend bezoek.');
+  }
+  function toast(msg) {
+    var d = document.createElement('div'); d.className = 'mdo-le-toast'; d.setAttribute('role', 'status'); d.textContent = msg;
+    document.body.appendChild(d); setTimeout(function () { d.classList.add('is-out'); }, 3500); setTimeout(function () { d.remove(); }, 4200);
+  }
+
+  window.MDO_LOGOEDITOR_OPEN = open;
+})();

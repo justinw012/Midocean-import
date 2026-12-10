@@ -54,6 +54,7 @@ class MDO_Theme {
 		} );
 		add_action( 'wp_footer', array( __CLASS__, 'mobile_menu' ), 5 );
 		add_action( 'wp_footer', array( __CLASS__, 'mega_menu' ), 6 );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'logo_editor_assets' ), 30 );
 		add_action( 'wp', array( __CLASS__, 'related_setup' ), 20 );
 	}
 
@@ -63,7 +64,19 @@ class MDO_Theme {
 			'<div class="sm_search_form"><input type="text" value="' . esc_attr( get_search_query() ) . '" name="s" id="s" placeholder="Zoek een product…" autocomplete="off"/>' .
 			'<button type="submit" id="searchsubmit" aria-label="Zoeken"><i class="fa fa-search"></i></button>' .
 			'<input type="hidden" name="post_type" value="product" /><input type="hidden" name="taxonomy" value="product_cat" /></div>' .
-			'<div class="search-content"></div></div></form>';
+			'<div class="search-content"></div></div></form>' .
+			'<button type="button" class="mdo-hlogo" data-mdo-logoeditor aria-label="Mijn logo: voorbereiden en bewerken"><span class="mdo-hlogo-img"></span><span class="mdo-hlogo-txt">Mijn logo</span></button>';
+	}
+
+	/** Logo-editor (knop "Mijn logo" naast de zoekbalk) op alle pagina's van de winkel. */
+	public static function logo_editor_assets() {
+		if ( is_admin() ) {
+			return;
+		}
+		wp_enqueue_script( 'mdo-logofix', MDO_URL . 'assets/logofix.js', array(), MDO_VERSION, true );
+		wp_enqueue_script( 'mdo-logoeditor', MDO_URL . 'assets/logoeditor.js', array( 'mdo-logofix' ), MDO_VERSION, true );
+		wp_enqueue_style( 'mdo-logoeditor', MDO_URL . 'assets/logoeditor.css', array(), MDO_VERSION );
+		wp_localize_script( 'mdo-logoeditor', 'MDO_LOGOEDITOR', array( 'tracer' => MDO_URL . 'assets/vendor/imagetracer.js?ver=1.2.6' ) );
 	}
 
 	public static function browse() {
