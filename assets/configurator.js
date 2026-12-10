@@ -548,7 +548,14 @@
     }).join('') + '</div>';
     if (fs.mode === 'logo') {
       if (myLogo && !fs.logo) {
-        h += '<div class="mdo-mylogo"><img src="' + esc(myLogo) + '" alt=""><span>Je eigen logo staat al in het voorbeeld.</span><button type="button" data-act="usemylogo" class="mdo-pill">Gebruik dit logo</button></div>';
+        var libl = []; try { libl = window.MDO_LOGOLIB ? window.MDO_LOGOLIB.list() : []; } catch (x) {}
+        if (libl.length > 1) {
+          h += '<div class="mdo-mylogo mdo-mylogos"><span>Kies een van je logo\'s:</span><div class="mdo-mylogo-l">' + libl.map(function (v) {
+            return '<button type="button" data-act="usemylogo" data-id="' + esc(v.id) + '" class="mdo-mylogo-v"><img src="' + esc(v.png) + '" alt=""><span>' + esc(v.name || 'Logo') + '</span></button>';
+          }).join('') + '</div></div>';
+        } else {
+          h += '<div class="mdo-mylogo"><img src="' + esc(myLogo) + '" alt=""><span>Je eigen logo staat al in het voorbeeld.</span><button type="button" data-act="usemylogo" class="mdo-pill">Gebruik dit logo</button></div>';
+        }
       }
       h += '<div class="mdo-upwrap"><label class="mdo-upload"><input type="file" data-act="logo" accept=".pdf,.eps,.ai,.svg,.png,.jpg,.jpeg"><span>' +
         (fs.logo ? esc(fs.logo.name) : 'Upload je logo (PDF, EPS, AI, SVG, PNG, JPG) – of later aanleveren') + '</span></label>' +
@@ -1315,29 +1322,32 @@
     if (!b || !myLogo) return;
     e.preventDefault();
     try {
-      var parts = myLogo.split(','), bin = atob(parts[1]), arr = new Uint8Array(bin.length);
+      var vid = b.getAttribute('data-id'), vv = vid && window.MDO_LOGOLIB ? window.MDO_LOGOLIB.get(vid) : null;
+      var png = vv ? vv.png : myLogo, vname = vv && vv.name ? String(vv.name).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 50) : '';
+      var parts = png.split(','), bin = atob(parts[1]), arr = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      var file = new File([arr], 'mijn-logo.png', { type: 'image/png' }), fs0 = curFace();
-      upload(file, fs0, true);
+      var file = new File([arr], (vname || 'mijn-logo') + '.png', { type: 'image/png' }), fs0 = curFace();
+      upload(file, fs0, true, png);
       // Gevectoriseerd in "Mijn logo"? Dan het SVG-bestand ook meesturen voor de drukker.
       fs0.myVec = null;
-      var svg = null; try { svg = localStorage.getItem('mdo_mylogo_svg'); } catch (x2) {}
+      var svg = null; if (vv) svg = vv.svg || null; else { try { svg = localStorage.getItem('mdo_mylogo_svg'); } catch (x2) {} }
+      fs0.myVecFor = png;
       if (svg) {
         var fd2 = new FormData();
-        fd2.append('action', 'mdo_logo'); fd2.append('nonce', cfg.nonce); fd2.append('file', new File([svg], 'mijn-logo-vector.svg', { type: 'image/svg+xml' }));
+        fd2.append('action', 'mdo_logo'); fd2.append('nonce', cfg.nonce); fd2.append('file', new File([svg], (vname || 'mijn-logo') + '-vector.svg', { type: 'image/svg+xml' }));
         fetch(cfg.ajaxUrl, { method: 'POST', body: fd2, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
           if (r && r.success) { fs0.myVec = { token: r.data.token, name: r.data.name }; render(); }
         }).catch(function () {});
       }
     } catch (x) { alert('Dit lukt niet; upload je logo hieronder.'); }
   });
-  function upload(file, fs, fromMine) {
+  function upload(file, fs, fromMine, mineSrc) {
     // Logo ook gebruiken voor de voorbeelden in de shop en op de homepage (alleen in deze browser).
     if (!fromMine && window.MDO_LOGO && window.MDO_LOGO.fromFile) window.MDO_LOGO.fromFile(file, function (ok) { if (ok) { try { myLogo = localStorage.getItem('mdo_mylogo'); } catch (e) {} } });
     var fd = new FormData();
     fd.append('action', 'mdo_logo'); fd.append('nonce', cfg.nonce); fd.append('file', file);
     // Direct een voorbeeld tonen van het eigen bestand; het uploaden loopt op de achtergrond.
-    var local = fromMine ? myLogo : (/^image\/(png|jpe?g|gif|webp|svg\+xml)$/.test(file.type) && window.URL && URL.createObjectURL ? URL.createObjectURL(file) : '');
+    var local = fromMine ? (mineSrc || myLogo) : (/^image\/(png|jpe?g|gif|webp|svg\+xml)$/.test(file.type) && window.URL && URL.createObjectURL ? URL.createObjectURL(file) : '');
     fs.logo = { name: file.name + ' (uploaden…)', token: '', preview: local };
     lfStart(fs, /^image\/(png|jpe?g|gif|webp)$/.test(file.type) ? local : '');
     render();
@@ -1568,7 +1578,7 @@
         logo: s.fs.logo ? s.fs.logo.token : '', logoname: s.fs.logo ? s.fs.logo.name : '',
         logo_orig: s.fs.logo && s.fs.logo.orig ? s.fs.logo.orig.token : '', logo_orig_name: s.fs.logo && s.fs.logo.orig ? s.fs.logo.orig.name : '',
         logo_edits: s.fs.logo && s.fs.logo.orig ? s.fs.logo.edits : '',
-        logo_vec: s.fs.logo && s.fs.myVec && !s.fs.logo.orig && s.fs.logo.preview === myLogo ? s.fs.myVec.token : '',
+        logo_vec: s.fs.logo && s.fs.myVec && !s.fs.logo.orig && s.fs.logo.preview === s.fs.myVecFor ? s.fs.myVec.token : '',
         text: s.fs.text, font: s.fs.font, ink: inkOf(s.fs), pms: s.fs.pms, rot: s.rot, al: s.al, va: s.va
       };
     });
