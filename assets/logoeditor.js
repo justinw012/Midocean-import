@@ -168,21 +168,19 @@
       if (!st) return;
       setTimeout(function () {
         try {
-          // Klein logo eerst opschalen: dan worden de lijnen vloeiender.
-          var k = Math.min(3, Math.max(1, 900 / Math.max(c.width, c.height)));
-          var t = document.createElement('canvas'); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k);
-          var tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(c, 0, 0, t.width, t.height);
-          var id = tx.getImageData(0, 0, t.width, t.height);
-          var topt = { colorsampling: 2, mincolorratio: 0, colorquantcycles: 3, ltres: 1, qtres: 1, pathomit: 6, rightangleenhance: true, blurradius: 0, strokewidth: 0, linefilter: true, roundcoords: 1, viewbox: true, desc: false };
+          var topt = { colorsampling: 2, mincolorratio: 0, colorquantcycles: 3, ltres: 1, qtres: 1, pathomit: 8, rightangleenhance: true, blurradius: 0, strokewidth: 0, linefilter: true, roundcoords: 1, viewbox: true, desc: false };
           // Logo met egale kleuren: precies die kleuren gebruiken (plus doorzichtig), anders verschuiven ze.
           var an = null; try { an = LF.analyze(c); } catch (e) {}
-          if (an && !an.photo && an.colors.length) {
+          var flat = !!(an && !an.photo && an.colors.length);
+          // Opschalen, randen verzachten en elke pixel op een logokleur zetten: strakke lijnen, ook bij een klein bestand.
+          var id = LF.prepTrace(c, flat ? an.colors : null), t = { width: id.width, height: id.height };
+          if (flat) {
             topt.pal = [{ r: 0, g: 0, b: 0, a: 0 }].concat(an.colors.map(function (h) { return { r: parseInt(h.substr(1, 2), 16), g: parseInt(h.substr(3, 2), 16), b: parseInt(h.substr(5, 2), 16), a: 255 }; }));
             topt.numberofcolors = topt.pal.length; topt.colorquantcycles = 1;
           } else {
             topt.numberofcolors = o.vcol || 8;
           }
-          st.vphoto = !(an && !an.photo && an.colors.length);
+          st.vphoto = !flat;
           var svg = window.ImageTracer.imagedataToSVG(id, topt);
           // Doorzichtige vlakken uit de tekening halen.
           svg = svg.replace(/<path[^>]*opacity="0"[^>]*\/>/g, '');

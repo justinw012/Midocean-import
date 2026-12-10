@@ -134,6 +134,40 @@
     for (i = 0; i < n; i++) if (d[i * 4 + 3] > 0 && d[i * 4 + 3] <= 128 && edge(i)) d[i * 4 + 3] = 0;
   }
 
+  function cleanEdges(d, w, h, bc) {
+    var col = colours(d, w, h);
+    if (col.photo || !col.colors.length) return;
+    var pal = col.colors.map(hexRgb), n = w * h, i, j;
+    for (i = 0; i < n; i++) {
+      var o = i * 4; if (!d[o + 3]) continue;
+      var best = -1, bestA = 0, bestR = 1e9;
+      for (j = 0; j < pal.length; j++) {
+        var c = pal[j], cx = c[0] - bc[0], cy = c[1] - bc[1], cz = c[2] - bc[2], len = cx * cx + cy * cy + cz * cz;
+        if (len < 300) continue; // kleur gelijk aan de achtergrond: niet terug te rekenen
+        var px = d[o] - bc[0], py = d[o + 1] - bc[1], pz = d[o + 2] - bc[2];
+        var a = Math.max(0, Math.min(1, (px * cx + py * cy + pz * cz) / len));
+        var res = Math.abs(px - a * cx) + Math.abs(py - a * cy) + Math.abs(pz - a * cz);
+        if (res < bestR) { bestR = res; best = j; bestA = a; }
+      }
+      if (best < 0 || bestR > 90) continue; // echt een andere kleur: laten staan
+      var a2 = bestA < 0.4 ? 0 : Math.min(1, (bestA - 0.4) / 0.45);
+      d[o] = pal[best][0]; d[o + 1] = pal[best][1]; d[o + 2] = pal[best][2];
+      d[o + 3] = Math.round(Math.min(d[o + 3] / 255, 1) > 0 ? 255 * a2 : 0);
+    }
+    // Losse snippers (resten van een oude snijlijn, ruis) weg.
+    var seen = new Uint8Array(n), min = Math.max(6, Math.round(n * 0.00015)), stack = [], comp = [];
+    for (i = 0; i < n; i++) {
+      if (seen[i] || d[i * 4 + 3] < 128) continue;
+      stack.length = 0; comp.length = 0; stack.push(i); seen[i] = 1;
+      while (stack.length) {
+        var p = stack.pop(); comp.push(p);
+        var x = p % w, y = (p - x) / w, nb = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1];
+        for (j = 0; j < 4; j++) { var t = nb[j]; if (t >= 0 && !seen[t] && d[t * 4 + 3] >= 128) { seen[t] = 1; stack.push(t); } }
+      }
+      if (comp.length < min) for (j = 0; j < comp.length; j++) d[comp[j] * 4 + 3] = 0;
+    }
+  }
+
   /** Afstand tot de dichtstbijzijnde logo-pixel (chamfer 3-4), voor de rand. */
   function distance(alpha, w, h) {
     var INF = 1e9, D = new Float32Array(w * h), x, y, i;
@@ -198,6 +232,9 @@
         }
       }
     }
+    // 1c. Randen opschonen: mengpixels (logokleur + weggehaalde achtergrond, of een oude snijlijn) terugrekenen naar de
+    //     echte logokleur met de juiste doorzichtigheid. Zo blijft er geen grijze of donkere lijn om het logo hangen.
+    if (opts.bg && bc && opts.inner !== false && opts.clean !== false) cleanEdges(d, w, h, bc);
     if (opts.mono) {
       var m = hexRgb(opts.mono);
       for (i = 0; i < d.length; i += 4) { d[i] = m[0]; d[i + 1] = m[1]; d[i + 2] = m[2]; }
@@ -238,5 +275,27 @@
     return out;
   }
 
-  window.MDO_LOGOFIX = { analyze: analyze, process: process };
+  /**
+   * Klaarmaken voor vectoriseren: groot genoeg opschalen, licht verzachten (geen trapjes van kleine pixels) en elke pixel
+   * vastzetten op één logokleur of doorzichtig. pal: lijst #hex of leeg (dan alleen doorzichtig/dicht).
+   */
+  function prepTrace(c, pal) {
+    var k = Math.min(6, Math.max(1, 1400 / Math.max(c.width, c.height)));
+    var t = document.createElement('canvas'); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k);
+    var tx = t.getContext('2d'); tx.imageSmoothingEnabled = true; tx.imageSmoothingQuality = 'high';
+    if (k > 1.5 && 'filter' in tx) tx.filter = 'blur(' + (k * 0.45).toFixed(1) + 'px)';
+    tx.drawImage(c, 0, 0, t.width, t.height);
+    var id = tx.getImageData(0, 0, t.width, t.height), d = id.data, P = (pal || []).map(hexRgb), i, j;
+    for (i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) { d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; continue; }
+      d[i + 3] = 255;
+      if (!P.length) continue;
+      var best = 0, bd = 1e9;
+      for (j = 0; j < P.length; j++) { var df = Math.abs(d[i] - P[j][0]) + Math.abs(d[i + 1] - P[j][1]) + Math.abs(d[i + 2] - P[j][2]); if (df < bd) { bd = df; best = j; } }
+      d[i] = P[best][0]; d[i + 1] = P[best][1]; d[i + 2] = P[best][2];
+    }
+    return id;
+  }
+
+  window.MDO_LOGOFIX = { analyze: analyze, process: process, prepTrace: prepTrace };
 })();
