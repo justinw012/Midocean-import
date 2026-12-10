@@ -74,7 +74,7 @@
           '<fieldset class="mdo-le-set" data-need="img"><legend>Rand</legend>' +
             '<label class="mdo-le-check"><input type="checkbox" data-k="stripOn"> Bestaande rand weghalen</label>' +
             '<label class="mdo-le-range" data-show="strip">Hoe dik is die rand <input type="range" min="1" max="10" step="1" data-k="strip"></label>' +
-            '<div class="mdo-le-row"><span class="mdo-le-lbl">Nieuwe rand</span>' + seg('outline', [['', 'Geen'], ['thin', 'Dun'], ['thick', 'Dik']]) + '</div>' +
+            '<div class="mdo-le-row"><span class="mdo-le-lbl">Rand (outline) toevoegen</span>' + seg('outline', [['', 'Geen'], ['thin', 'Dun'], ['thick', 'Dik']]) + '</div>' +
             '<div class="mdo-le-row" data-show="outline"><span class="mdo-le-lbl">Kleur rand</span>' + seg('outlineColor', [['#FFFFFF', 'Wit'], ['#000000', 'Zwart'], ['own', 'Eigen']]) + '<input type="color" data-k="ringc" value="#DF3550"></div>' +
           '</fieldset>' +
           '<fieldset class="mdo-le-set" data-need="img"><legend>Kleur van het logo</legend>' +
