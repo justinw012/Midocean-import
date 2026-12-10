@@ -459,6 +459,13 @@ class MDO_Invoice {
 				}
 				$sub[] = $k . ': ' . trim( wp_strip_all_tags( $m->display_value ) );
 			}
+			// Afmetingen van het product (uit de specificaties).
+			$prod = $item->get_product();
+			$pp   = $prod && $prod->get_parent_id() ? wc_get_product( $prod->get_parent_id() ) : $prod;
+			$spec = $pp ? (array) $pp->get_meta( '_mdo_specs' ) : array();
+			if ( ! empty( $spec['dimensions'] ) ) {
+				$sub[] = 'Afmetingen: ' . strtoupper( trim( (string) $spec['dimensions'] ) );
+			}
 			if ( $quote ) {
 				$eta = self::eta( $item );
 				if ( $eta ) {
