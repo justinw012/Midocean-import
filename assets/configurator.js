@@ -1747,9 +1747,11 @@
           fs.ink = p.ink || null; fs.pms = p.pms || ''; fs.rot = p.rot | 0; fs.al = p.al || 'c'; fs.va = p.va || 'm';
           fs.size = Math.round(((p.rot | 0) % 180 ? p.h : p.w)) || null;
           var lb = String(E.logoBase || '').replace(/^https?:/, location.protocol); // zelfde schema als de pagina (anders geblokkeerd)
-          if (p.logo) fs.logo = { name: p.logoname || 'logo', token: p.logo, preview: /\.(png|jpe?g|gif|webp)$/i.test(p.logo) ? lb + p.logo : '' };
+          // Voorbeeld van het klantlogo: plaatje direct, SVG direct, PDF/EPS/AI via de omgezette .png die bij het uploaden is gemaakt.
+          var pv = function (t) { return /\.(png|jpe?g|gif|webp|svg)$/i.test(t) ? lb + t : /\.(pdf|eps|ai)$/i.test(t) ? lb + t + '.png' : ''; };
+          if (p.logo) fs.logo = { name: p.logoname || 'logo', token: p.logo, preview: pv(p.logo) };
           if (p.logo && p.logo_orig) {
-            fs.logo.orig = { name: p.logo_orig_name || 'logo', token: p.logo_orig, preview: /\.(png|jpe?g|gif|webp)$/i.test(p.logo_orig) ? lb + p.logo_orig : '' };
+            fs.logo.orig = { name: p.logo_orig_name || 'logo', token: p.logo_orig, preview: pv(p.logo_orig) };
             fs.logo.edits = p.logo_edits || 'aangepast';
           }
           if (fs.logo) { fs.colOwn = true; lfStart(fs, fs.logo.orig ? fs.logo.orig.preview : fs.logo.preview, true); }
