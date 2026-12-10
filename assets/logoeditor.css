@@ -56,3 +56,10 @@ html.mdo-le-open{overflow:hidden}
 .mdo-le-toast.is-out{opacity:0}
 *:has(> #searchform + .mdo-hlogo){display:flex;align-items:center}
 *:has(> #searchform + .mdo-hlogo) > #searchform{flex:1;min-width:0}
+
+.mdo-hlogo-mob{display:none}
+@media (max-width:767px){.mdo-hlogo-mob{display:inline-flex;height:40px;padding:0 4px;margin:0 6px 0 0;border:0}}
+.mdo-mm-logo{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0;padding:10px 12px;border:1.5px solid #E5DDF8;border-radius:14px;background:#F8F5FE;color:#2A1260;text-align:left;font:inherit;cursor:pointer}
+.mdo-mm-logo .mdo-hlogo-img{width:40px;height:40px;flex:none}
+.mdo-mm-logo strong{display:block;font-size:16px}
+.mdo-mm-logo small{display:block;font-size:13px;color:#6B5F87;margin-top:2px}

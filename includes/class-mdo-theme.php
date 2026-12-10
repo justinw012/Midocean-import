@@ -158,6 +158,7 @@ class MDO_Theme {
 		?>
 		<template id="mdo-mobmenu">
 			<div class="mdo-mobmenu">
+				<button type="button" class="mdo-mm-logo" data-mdo-logoeditor><span class="mdo-hlogo-img"></span><span><strong>Mijn logo</strong><small>Achtergrond weg, rand erom, vectoriseren</small></span></button>
 				<?php if ( $cats ) : ?>
 				<p class="mdo-mm-title">Categorieën</p>
 				<ul class="mdo-mm-cats">
@@ -175,8 +176,18 @@ class MDO_Theme {
 			var t = document.getElementById('mdo-mobmenu'), side = document.querySelector('.mob-side-nav-wrapp');
 			if (!t || !side || side.querySelector('.mdo-mobmenu')) return;
 			var at = side.querySelector('.menu-wrapp-outer');
+			// Ook in de kopregel op mobiel: rond knopje naast het account-icoon.
+			var acc = document.querySelector('header a[href*="my-account"], .site-header a[href*="my-account"], header a[href*="mijn-account"]');
+			if (acc && !document.querySelector('.mdo-hlogo-mob')) {
+				var b = document.createElement('button'); b.type = 'button'; b.className = 'mdo-hlogo mdo-hlogo-mob'; b.setAttribute('data-mdo-logoeditor', '');
+				b.setAttribute('aria-label', 'Mijn logo: voorbereiden en bewerken'); b.innerHTML = '<span class="mdo-hlogo-img"></span>';
+				acc.parentNode.insertBefore(b, acc);
+				window.dispatchEvent(new Event('mdo:mylogo'));
+			}
 			var node = t.content.cloneNode(true);
-			if (at && at.parentNode) at.parentNode.insertBefore(node, at.nextSibling); else side.appendChild(node);
+			var sf = side.querySelector('form');
+			if (sf && sf.parentNode) sf.parentNode.insertBefore(node, sf.nextSibling); else if (at && at.parentNode) at.parentNode.insertBefore(node, at.nextSibling); else side.appendChild(node);
+			window.dispatchEvent(new Event('mdo:mylogo'));
 		})();
 		</script>
 		<?php

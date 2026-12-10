@@ -16,7 +16,7 @@
   // ---------- knop bovenin ----------
   function refreshButtons() {
     var own = ls(KEY);
-    document.querySelectorAll('.mdo-hlogo').forEach(function (b) {
+    document.querySelectorAll('.mdo-hlogo, .mdo-mm-logo').forEach(function (b) {
       var im = b.querySelector('.mdo-hlogo-img');
       if (im) im.innerHTML = own ? '<img src="' + esc(own) + '" alt="">' : '<i class="fa fa-magic" aria-hidden="true"></i>';
       b.classList.toggle('has-logo', !!own);
