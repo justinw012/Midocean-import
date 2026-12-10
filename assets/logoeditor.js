@@ -47,7 +47,7 @@
   function open() {
     var src = ls(KEY_SRC) || ls(KEY), opts = {};
     try { opts = JSON.parse(ls(KEY_OPT) || '{}') || {}; } catch (e) {}
-    st = { img: null, an: null, name: '', o: { bg: false, inner: true, tol: 40, strip: 0, mono: '', outline: '', outlineColor: '#FFFFFF', trim: true, vector: false, vcol: 0 }, svg: '', out: null, bgView: 'check' };
+    st = { img: null, an: null, name: '', o: { bg: false, inner: true, tol: 40, strip: 0, mono: '', outline: '', outlineW: 4, outlineColor: '#FFFFFF', trim: true, vector: false, vcol: 0 }, svg: '', out: null, bgView: 'check' };
     if (ls(KEY_SRC)) Object.keys(opts).forEach(function (k) { if (k in st.o) st.o[k] = opts[k]; });
     var ov = document.createElement('div');
     ov.className = 'mdo-le';
@@ -74,7 +74,8 @@
           '<fieldset class="mdo-le-set" data-need="img"><legend>Rand</legend>' +
             '<label class="mdo-le-check"><input type="checkbox" data-k="stripOn"> Bestaande rand weghalen</label>' +
             '<label class="mdo-le-range" data-show="strip">Hoe dik is die rand <input type="range" min="1" max="10" step="1" data-k="strip"></label>' +
-            '<div class="mdo-le-row"><span class="mdo-le-lbl">Rand (outline) toevoegen</span>' + seg('outline', [['', 'Geen'], ['thin', 'Dun'], ['thick', 'Dik']]) + '</div>' +
+            '<label class="mdo-le-check"><input type="checkbox" data-k="ringOn"> Rand (outline) toevoegen</label>' +
+            '<label class="mdo-le-range" data-show="outline">Dikte rand <input type="range" min="1" max="12" step="1" data-k="outlineW" value="4"></label>' +
             '<div class="mdo-le-row" data-show="outline"><span class="mdo-le-lbl">Kleur rand</span>' + seg('outlineColor', [['#FFFFFF', 'Wit'], ['#000000', 'Zwart'], ['own', 'Eigen']]) + '<input type="color" data-k="ringc" value="#DF3550"></div>' +
           '</fieldset>' +
           '<fieldset class="mdo-le-set" data-need="img"><legend>Kleur van het logo</legend>' +
@@ -160,7 +161,7 @@
     if (!st || !st.img) return;
     var o = st.o, info = st.ov.querySelector('.mdo-le-info');
     var c;
-    try { c = LF.process(st.img, { bg: o.bg, inner: o.inner, tol: o.tol, strip: o.strip, mono: o.mono, outline: o.outline, outlineColor: o.outlineColor, trim: o.trim }); } catch (e) { info.textContent = 'Bewerken lukte niet met dit bestand.'; return; }
+    try { c = LF.process(st.img, { bg: o.bg, inner: o.inner, tol: o.tol, strip: o.strip, mono: o.mono, outline: o.outline, outlineW: o.outlineW || 4, outlineColor: o.outlineColor, trim: o.trim }); } catch (e) { info.textContent = 'Bewerken lukte niet met dit bestand.'; return; }
     st.out = c; st.svg = '';
     if (!o.vector) { show(c.toDataURL('image/png')); report(c); return; }
     info.textContent = 'Bezig met vectoriseren…';
@@ -223,7 +224,7 @@
     ov.querySelectorAll('[data-need="img"]').forEach(function (el) { el.classList.toggle('is-off', !has); if (el.tagName === 'BUTTON') el.disabled = !has; });
     ov.querySelectorAll('[data-need="svg"]').forEach(function (el) { el.hidden = !st.svg; });
     var set = function (k, v) { var el = ov.querySelector('[data-k="' + k + '"]'); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; };
-    set('bg', o.bg); set('inner', o.inner); set('tol', o.tol); set('stripOn', o.strip > 0); set('strip', o.strip || 3); set('trim', o.trim); set('vector', o.vector); set('vcol', o.vcol || 8);
+    set('bg', o.bg); set('inner', o.inner); set('tol', o.tol); set('stripOn', o.strip > 0); set('strip', o.strip || 3); set('trim', o.trim); set('ringOn', !!o.outline); set('outlineW', o.outlineW || 4); set('vector', o.vector); set('vcol', o.vcol || 8);
     var out = ov.querySelector('[data-out="vcol"]'); if (out) out.textContent = o.vcol || 8;
     var hint = ov.querySelector('[data-h="bg"]'); if (hint) hint.textContent = st.an ? (st.an.bg ? (st.an.bg === 'white' ? '(wit vlak gevonden)' : '(gekleurd vlak gevonden)') : '(geen vlak gevonden)') : '';
     var showIf = function (n, v) { ov.querySelectorAll('[data-show="' + n + '"]').forEach(function (el) { el.hidden = !v; }); };
@@ -273,7 +274,9 @@
     ov.addEventListener('input', function (e) {
       var k = e.target.getAttribute('data-k'); if (!k || !st) return;
       var o = st.o;
-      if (k === 'stripOn') o.strip = e.target.checked ? (parseInt(ov.querySelector('[data-k="strip"]').value, 10) || 3) : 0;
+      if (k === 'ringOn') { o.outline = e.target.checked ? 'w' : ''; if (o.outline && st.an && st.an.bg) o.bg = true; }
+      else if (k === 'outlineW') o.outlineW = parseInt(e.target.value, 10);
+      else if (k === 'stripOn') o.strip = e.target.checked ? (parseInt(ov.querySelector('[data-k="strip"]').value, 10) || 3) : 0;
       else if (k === 'strip' || k === 'tol' || k === 'vcol') o[k] = parseInt(e.target.value, 10);
       else if (k === 'ringc') o.outlineColor = e.target.value.toUpperCase();
       else if (k === 'monoc') o.mono = e.target.value.toUpperCase();

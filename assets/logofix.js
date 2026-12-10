@@ -243,8 +243,15 @@
 
     // 3. Rand eromheen (dikte naar verhouding van het logo).
     var out = src;
+    if (opts.outline && Math.max(w, h) < 1600 && !max) {
+      // Klein bestand: eerst vloeiend opschalen, anders krijgt de rand trapjes.
+      var kU = 1600 / Math.max(w, h), up = document.createElement('canvas');
+      up.width = Math.round(w * kU); up.height = Math.round(h * kU);
+      var ux = up.getContext('2d'); ux.imageSmoothingEnabled = true; ux.imageSmoothingQuality = 'high'; ux.drawImage(src, 0, 0, up.width, up.height);
+      src = up; w = up.width; h = up.height; d = ux.getImageData(0, 0, w, h).data;
+    }
     if (opts.outline) {
-      var r = Math.max(2, Math.round(Math.max(w, h) * (opts.outline === 'thick' ? 0.035 : 0.018)));
+      var r = Math.max(2, Math.round(Math.max(w, h) * (opts.outlineW ? opts.outlineW * 0.0045 : opts.outline === 'thick' ? 0.035 : 0.018)));
       var W = w + 2 * r, H = h + 2 * r, big = document.createElement('canvas');
       big.width = W; big.height = H;
       var bctx = big.getContext('2d');
