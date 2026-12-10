@@ -6,7 +6,7 @@
   'use strict';
   var C = window.MDO_LOGOEDITOR || {}, LF = window.MDO_LOGOFIX;
   if (!LF) return;
-  var KEY = 'mdo_mylogo', KEY_SRC = 'mdo_mylogo_src', KEY_OPT = 'mdo_mylogo_opts';
+  var KEY = 'mdo_mylogo', KEY_SRC = 'mdo_mylogo_src', KEY_OPT = 'mdo_mylogo_opts', KEY_SVG = 'mdo_mylogo_svg';
 
   function ls(k, v) {
     try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return v === undefined ? null : false; }
@@ -263,7 +263,7 @@
       var dl = t.closest('[data-dl]');
       if (dl && st.out) { download(dl.getAttribute('data-dl')); return; }
       if (t.closest('.mdo-le-del')) {
-        ls(KEY, null); ls(KEY_SRC, null); ls(KEY_OPT, null);
+        ls(KEY, null); ls(KEY_SRC, null); ls(KEY_OPT, null); ls(KEY_SVG, null);
         if (window.MDO_LOGO && window.MDO_LOGO.clear) window.MDO_LOGO.clear();
         window.dispatchEvent(new Event('mdo:mylogo')); close(); return;
       }
@@ -304,6 +304,8 @@
     var url = t.toDataURL('image/png'), ok;
     if (window.MDO_LOGO && window.MDO_LOGO.set) ok = window.MDO_LOGO.set(url); else ok = ls(KEY, url);
     ls(KEY_SRC, st.srcData); ls(KEY_OPT, JSON.stringify(st.o));
+    // Gevectoriseerd? Dan het SVG-bestand ook bewaren; het gaat mee in de bestelling (voor de drukker).
+    if (st.svg && !ls(KEY_SVG, st.svg)) ls(KEY_SVG, null); else if (!st.svg) ls(KEY_SVG, null);
     window.dispatchEvent(new Event('mdo:mylogo'));
     close();
     toast(ok ? 'Je logo is opgeslagen en staat nu op de producten.' : 'Je logo staat nu op de producten, maar je browser kon het niet bewaren voor een volgend bezoek.');

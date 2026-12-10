@@ -48,6 +48,7 @@ class MDO_Order {
 					'pms'      => $p['pms'] ?? '',
 					'logo'     => $item->get_meta( '_mdo_logo_' . sanitize_key( $p['position'] ) ),
 					'logo_orig' => $item->get_meta( '_mdo_logoorig_' . sanitize_key( $p['position'] ) ),
+					'logo_vec'  => $item->get_meta( '_mdo_logovec_' . sanitize_key( $p['position'] ) ),
 					'edits'     => (string) ( $p['logo_edits'] ?? '' ),
 					'logoname' => $p['logoname'] ?? '',
 				);
@@ -85,6 +86,9 @@ class MDO_Order {
 					$t[] = '    Tekst: "' . $p['text'] . '", lettertype ' . $p['font'] . ( $p['ink'] ? ', kleur ' . $p['ink'] : '' ) . ( $p['pms'] ? ', PMS ' . $p['pms'] : '' );
 				} else {
 					$t[] = '    Logo: ' . ( $p['logo'] ? $p['logo'] : 'nog niet aangeleverd' ) . ( $p['pms'] ? ', PMS ' . $p['pms'] : '' );
+					if ( ! empty( $p['logo_vec'] ) ) {
+						$t[] = '    Vectorbestand (SVG): ' . $p['logo_vec'];
+					}
 					if ( ! empty( $p['logo_orig'] ) ) {
 						$t[] = '    Aangepast door klant: ' . ( $p['edits'] ? $p['edits'] : 'ja' ) . '. Origineel: ' . $p['logo_orig'];
 					}
@@ -126,6 +130,9 @@ class MDO_Order {
 					echo '<div style="margin-bottom:6px">Tekst “' . esc_html( $p['text'] ) . '”, ' . esc_html( $p['font'] ) . ( $p['ink'] ? ', <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' . esc_attr( $p['ink'] ) . ';border:1px solid #ccc"></span> ' . esc_html( $p['ink'] ) : '' ) . ( $p['pms'] ? ', PMS ' . esc_html( $p['pms'] ) : '' ) . '</div>';
 				} elseif ( $p['logo'] ) {
 					echo '<div style="margin-bottom:6px"><a href="' . esc_url( $p['logo'] ) . '" target="_blank" rel="noopener">Logo downloaden</a>' . ( $p['pms'] ? ', PMS ' . esc_html( $p['pms'] ) : '' );
+					if ( ! empty( $p['logo_vec'] ) ) {
+						echo '<br><a href="' . esc_url( $p['logo_vec'] ) . '" target="_blank" rel="noopener" download>Vectorbestand (SVG) downloaden</a>';
+					}
 					if ( ! empty( $p['logo_orig'] ) ) {
 						echo '<br><span style="color:#6123E0">Aangepast door klant: ' . esc_html( $p['edits'] ? $p['edits'] : 'ja' ) . '</span> · <a href="' . esc_url( $p['logo_orig'] ) . '" target="_blank" rel="noopener">origineel downloaden</a>';
 					}

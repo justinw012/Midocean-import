@@ -133,6 +133,11 @@ class MDO_Cart {
 				$logo = file_exists( MDO_Settings::upload_dir()['base'] . 'logos/' . $p['logo'] ) ? $p['logo'] : '';
 			}
 			// Door de klant aangepast logo: het origineel en wat er is veranderd gaan mee.
+			// Vectorbestand (SVG) uit "Mijn logo", voor de drukker.
+			$vec = '';
+			if ( $logo && ! empty( $p['logo_vec'] ) && preg_match( '#^\d{6}/[a-f0-9]{32}\.svg$#', $p['logo_vec'] ) ) {
+				$vec = file_exists( MDO_Settings::upload_dir()['base'] . 'logos/' . $p['logo_vec'] ) ? $p['logo_vec'] : '';
+			}
 			$orig = '';
 			if ( $logo && ! empty( $p['logo_orig'] ) && preg_match( '#^\d{6}/[a-f0-9]{32}\.[a-z]{2,4}$#', $p['logo_orig'] ) ) {
 				$orig = file_exists( MDO_Settings::upload_dir()['base'] . 'logos/' . $p['logo_orig'] ) ? $p['logo_orig'] : '';
@@ -152,6 +157,7 @@ class MDO_Cart {
 				'va'       => in_array( $p['va'] ?? 'm', array( 't', 'm', 'b' ), true ) ? $p['va'] : 'm',
 				'logo'     => $logo,
 				'logoname' => $logo ? sanitize_file_name( (string) ( $p['logoname'] ?? '' ) ) : '',
+				'logo_vec'       => $vec,
 				'logo_orig'      => $orig,
 				'logo_orig_name' => $orig ? sanitize_file_name( (string) ( $p['logo_orig_name'] ?? '' ) ) : '',
 				'logo_edits'     => $orig ? mb_substr( sanitize_text_field( (string) ( $p['logo_edits'] ?? '' ) ), 0, 160 ) : '',
@@ -297,6 +303,9 @@ class MDO_Cart {
 				$what  = '“' . $p['text'] . '” (' . $font . ( $kleur ? ', ' . $kleur : '' ) . ')';
 			} else {
 				$what = ( $p['logo'] ? 'logo: ' . ( $p['logoname'] ? $p['logoname'] : 'bestand' ) : 'logo volgt later' ) . ( $pms ? ' (' . $pms . ')' : '' );
+				if ( ! empty( $p['logo_vec'] ) ) {
+					$what .= ' (vectorbestand bijgevoegd)';
+				}
 				if ( ! empty( $p['logo_orig'] ) ) {
 					$what .= ' (aangepast: ' . ( $p['logo_edits'] ? $p['logo_edits'] : 'ja' ) . ')';
 				}
@@ -451,6 +460,9 @@ class MDO_Cart {
 	/** Beheer: "_mdo_logo_front" wordt "Logobestand (front)". */
 	public static function meta_key_label( $key, $meta ) {
 		$k = is_object( $meta ) ? (string) $meta->key : '';
+		if ( 0 === strpos( $k, '_mdo_logovec_' ) ) {
+			return 'Vectorbestand (' . esc_html( substr( $k, 13 ) ) . ')';
+		}
 		if ( 0 === strpos( $k, '_mdo_logoorig_' ) ) {
 			return 'Origineel logo (' . esc_html( substr( $k, 14 ) ) . ')';
 		}
@@ -459,7 +471,7 @@ class MDO_Cart {
 
 	public static function meta_value_label( $value, $meta ) {
 		$k = is_object( $meta ) ? (string) $meta->key : '';
-		if ( 0 !== strpos( $k, '_mdo_logo_' ) && 0 !== strpos( $k, '_mdo_logoorig_' ) ) {
+		if ( 0 !== strpos( $k, '_mdo_logo_' ) && 0 !== strpos( $k, '_mdo_logoorig_' ) && 0 !== strpos( $k, '_mdo_logovec_' ) ) {
 			return $value;
 		}
 		$url = (string) $meta->value;
@@ -831,6 +843,7 @@ class MDO_Cart {
 			foreach ( (array) ( $old['prints'] ?? array() ) as $p ) {
 				$item->delete_meta_data( '_mdo_logo_' . sanitize_key( $p['position'] ) );
 				$item->delete_meta_data( '_mdo_logoorig_' . sanitize_key( $p['position'] ) );
+				$item->delete_meta_data( '_mdo_logovec_' . sanitize_key( $p['position'] ) );
 			}
 			$item->delete_meta_data( '_mdo_config' );
 		}
@@ -853,6 +866,9 @@ class MDO_Cart {
 				$item->add_meta_data( '_mdo_logo_' . sanitize_key( $p['position'] ), $base . $p['logo'] );
 				if ( ! empty( $p['logo_orig'] ) ) {
 					$item->add_meta_data( '_mdo_logoorig_' . sanitize_key( $p['position'] ), $base . $p['logo_orig'] );
+				}
+				if ( ! empty( $p['logo_vec'] ) ) {
+					$item->add_meta_data( '_mdo_logovec_' . sanitize_key( $p['position'] ), $base . $p['logo_vec'] );
 				}
 			}
 		}
@@ -879,6 +895,13 @@ class MDO_Cart {
 		wp_mkdir_p( $dir );
 		if ( ! file_exists( $dir . 'index.html' ) ) {
 			file_put_contents( $dir . 'index.html', '' );
+		}
+		// SVG kan scripts bevatten: alleen een schone tekening accepteren (anders kan een bestand code uitvoeren bij openen).
+		if ( 'svg' === $ext ) {
+			$svg = (string) file_get_contents( $f['tmp_name'] ); // phpcs:ignore
+			if ( ! preg_match( '/<svg[\s>]/i', $svg ) || preg_match( '/<script|<foreignObject|<iframe|<embed|<object|\son[a-z]+\s*=|javascript:|data:text\/html|<!ENTITY/i', $svg ) ) {
+				wp_send_json_error( 'Dit SVG-bestand kunnen we niet gebruiken. Probeer een PNG of PDF.' );
+			}
 		}
 		$token = $sub . '/' . bin2hex( random_bytes( 16 ) ) . '.' . $ext;
 		if ( ! move_uploaded_file( $f['tmp_name'], MDO_Settings::upload_dir()['base'] . 'logos/' . $token ) ) {

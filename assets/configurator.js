@@ -1317,8 +1317,18 @@
     try {
       var parts = myLogo.split(','), bin = atob(parts[1]), arr = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      var file = new File([arr], 'mijn-logo.png', { type: 'image/png' });
-      upload(file, curFace(), true);
+      var file = new File([arr], 'mijn-logo.png', { type: 'image/png' }), fs0 = curFace();
+      upload(file, fs0, true);
+      // Gevectoriseerd in "Mijn logo"? Dan het SVG-bestand ook meesturen voor de drukker.
+      fs0.myVec = null;
+      var svg = null; try { svg = localStorage.getItem('mdo_mylogo_svg'); } catch (x2) {}
+      if (svg) {
+        var fd2 = new FormData();
+        fd2.append('action', 'mdo_logo'); fd2.append('nonce', cfg.nonce); fd2.append('file', new File([svg], 'mijn-logo-vector.svg', { type: 'image/svg+xml' }));
+        fetch(cfg.ajaxUrl, { method: 'POST', body: fd2, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
+          if (r && r.success) { fs0.myVec = { token: r.data.token, name: r.data.name }; render(); }
+        }).catch(function () {});
+      }
     } catch (x) { alert('Dit lukt niet; upload je logo hieronder.'); }
   });
   function upload(file, fs, fromMine) {
@@ -1558,6 +1568,7 @@
         logo: s.fs.logo ? s.fs.logo.token : '', logoname: s.fs.logo ? s.fs.logo.name : '',
         logo_orig: s.fs.logo && s.fs.logo.orig ? s.fs.logo.orig.token : '', logo_orig_name: s.fs.logo && s.fs.logo.orig ? s.fs.logo.orig.name : '',
         logo_edits: s.fs.logo && s.fs.logo.orig ? s.fs.logo.edits : '',
+        logo_vec: s.fs.logo && s.fs.myVec && !s.fs.logo.orig && s.fs.logo.preview === myLogo ? s.fs.myVec.token : '',
         text: s.fs.text, font: s.fs.font, ink: inkOf(s.fs), pms: s.fs.pms, rot: s.rot, al: s.al, va: s.va
       };
     });
