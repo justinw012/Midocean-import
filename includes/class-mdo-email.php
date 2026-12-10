@@ -18,10 +18,35 @@ class MDO_Email {
 		add_action( 'woocommerce_email_before_order_table', array( __CLASS__, 'intro' ), 5, 4 );
 		add_filter( 'woocommerce_email_attachments', array( __CLASS__, 'attach_invoice' ), 10, 4 );
 		add_filter( 'woocommerce_email_footer_text', array( __CLASS__, 'footer_text' ), 20 );
+		// Mails over een offerte: overal "offerte" in plaats van "bestelling" (ook in de standaardteksten van WooCommerce).
+		add_action( 'woocommerce_email_header', array( __CLASS__, 'quote_words_on' ), 1, 2 );
+		add_action( 'woocommerce_email_footer', array( __CLASS__, 'quote_words_off' ), 99 );
 		add_filter( 'woocommerce_order_item_get_formatted_meta_data', array( __CLASS__, 'setup_note' ), 20 );
 	}
 
 	/** Voor de klant: instelkosten zitten al in de prijs (geen los bedrag erbij). */
+	public static function quote_words_on( $heading, $email = null ) {
+		$o = $email && isset( $email->object ) && $email->object instanceof WC_Order ? $email->object : null;
+		$q = $email && in_array( $email->id ?? '', array( 'mdo_quote_received', 'mdo_quote_new' ), true );
+		if ( $o && class_exists( 'MDO_Quote' ) && in_array( $o->get_status(), array( MDO_Quote::REQ, MDO_Quote::SENT ), true ) ) {
+			$q = true;
+		}
+		if ( $q ) {
+			add_filter( 'gettext_woocommerce', array( __CLASS__, 'quote_words' ), 99 );
+			add_filter( 'gettext', array( __CLASS__, 'quote_words' ), 99 );
+		}
+	}
+
+	public static function quote_words_off() {
+		remove_filter( 'gettext_woocommerce', array( __CLASS__, 'quote_words' ), 99 );
+		remove_filter( 'gettext', array( __CLASS__, 'quote_words' ), 99 );
+	}
+
+	public static function quote_words( $t ) {
+		$map = array( 'Bestellingen' => 'Offertes', 'bestellingen' => 'offertes', 'Bestelling' => 'Offerte', 'bestelling' => 'offerte', 'Bestelnummer' => 'Offertenummer', 'bestelnummer' => 'offertenummer', 'Besteldatum' => 'Datum', 'Order' => 'Offerte', 'order' => 'offerte' );
+		return preg_replace_callback( '/\\b(' . implode( '|', array_keys( $map ) ) . ')\\b/u', function ( $m ) use ( $map ) { return $map[ $m[1] ]; }, $t );
+	}
+
 	public static function setup_note( $meta ) {
 		if ( is_admin() && ! wp_doing_ajax() && ! did_action( 'woocommerce_email_header' ) ) {
 			return $meta;

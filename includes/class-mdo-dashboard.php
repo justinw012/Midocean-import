@@ -14,6 +14,9 @@ class MDO_Dashboard {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 5 );
 		add_action( 'admin_menu', array( __CLASS__, 'simplify_menu' ), 999 );
 		add_action( 'admin_menu', array( __CLASS__, 'stats_menu' ), 70 );
+		add_action( 'admin_menu', array( __CLASS__, 'quote_menu' ), 60 );
+		add_filter( 'woocommerce_order_list_table_prepare_items_query_args', array( __CLASS__, 'hpos_view' ) );
+		add_action( 'pre_get_posts', array( __CLASS__, 'legacy_view' ) );
 		add_action( 'admin_init', array( __CLASS__, 'grant_stats' ) );
 		add_action( 'admin_post_mdo_quick', array( __CLASS__, 'quick' ) );
 		add_filter( 'login_redirect', array( __CLASS__, 'login_redirect' ), 99, 3 );
@@ -66,7 +69,53 @@ class MDO_Dashboard {
 				remove_menu_page( $item[2] );
 			}
 		}
-		add_menu_page( 'Bestellingen', 'Bestellingen', 'manage_woocommerce', self::orders_url(), '', 'dashicons-cart', 3 );
+		add_menu_page( 'Bestellingen', 'Bestellingen', 'manage_woocommerce', self::orders_url( array( 'mdo_view' => 'orders' ) ), '', 'dashicons-cart', 3 );
+		add_menu_page( 'Offertes', 'Offertes' . self::quote_bubble(), 'manage_woocommerce', self::orders_url( array( 'mdo_view' => 'quotes' ) ), '', 'dashicons-media-text', 4 );
+	}
+
+	/** Aantal nieuwe offerteaanvragen als bolletje in het menu. */
+	private static function quote_bubble() {
+		if ( ! class_exists( 'MDO_Quote' ) || ! function_exists( 'wc_get_orders' ) ) {
+			return '';
+		}
+		$n = count( wc_get_orders( array( 'status' => array( 'wc-' . MDO_Quote::REQ ), 'limit' => 50, 'return' => 'ids' ) ) );
+		return $n ? ' <span class="awaiting-mod"><span class="pending-count">' . (int) $n . '</span></span>' : '';
+	}
+
+	/** Bestellingen of offertes tonen (menu "Bestellingen" / "Offertes"). */
+	private static function view_statuses() {
+		$v = sanitize_key( wp_unslash( $_GET['mdo_view'] ?? '' ) ); // phpcs:ignore
+		if ( ! $v || ! class_exists( 'MDO_Quote' ) || ! empty( $_GET['status'] ) || ! empty( $_GET['post_status'] ) ) { // phpcs:ignore
+			return null;
+		}
+		$q = array( 'wc-' . MDO_Quote::REQ, 'wc-' . MDO_Quote::SENT );
+		return 'quotes' === $v ? $q : ( 'orders' === $v ? array_values( array_diff( array_keys( wc_get_order_statuses() ), $q ) ) : null );
+	}
+
+	public static function hpos_view( $args ) {
+		$st = self::view_statuses();
+		if ( $st ) {
+			$args['status'] = $st;
+		}
+		return $args;
+	}
+
+	public static function legacy_view( $q ) {
+		if ( ! is_admin() || ! $q->is_main_query() || 'shop_order' !== $q->get( 'post_type' ) ) {
+			return;
+		}
+		$st = self::view_statuses();
+		if ( $st ) {
+			$q->set( 'post_status', $st );
+		}
+	}
+
+	/** Voor beheerders: menu "Offertes" naast WooCommerce. */
+	public static function quote_menu() {
+		if ( self::is_simple_user() ) {
+			return;
+		}
+		add_menu_page( 'Offertes', 'Offertes' . self::quote_bubble(), 'manage_woocommerce', self::orders_url( array( 'mdo_view' => 'quotes' ) ), '', 'dashicons-media-text', 56 );
 	}
 
 	public static function login_redirect( $to, $requested, $user ) {

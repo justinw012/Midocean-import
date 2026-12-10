@@ -9,6 +9,24 @@ defined( 'ABSPATH' ) || exit;
 
 class MDO_Order {
 
+	/** PDF en EPS bij een SVG-vectorbestand (Midocean en drukkers willen liever PDF/EPS/AI). URL's per extensie. */
+	private static function vec_files( $url ) {
+		if ( ! $url || ! class_exists( 'MDO_Vector' ) ) {
+			return array();
+		}
+		$up   = MDO_Settings::upload_dir();
+		$rel  = preg_replace( '#^.*?/logos/#', 'logos/', (string) $url );
+		if ( ! preg_match( '#^logos/\d{6}/[a-f0-9]{32}\.svg$#', $rel ) ) {
+			return array();
+		}
+		$made = MDO_Vector::ensure( $up['base'] . $rel );
+		$out  = array();
+		foreach ( $made as $ext => $f ) {
+			$out[ $ext ] = $up['url'] . $rel . '.' . $ext;
+		}
+		return $out;
+	}
+
 	public static function init() {
 		add_action( 'add_meta_boxes', array( __CLASS__, 'add_box' ) );
 	}
@@ -49,6 +67,7 @@ class MDO_Order {
 					'logo'     => $item->get_meta( '_mdo_logo_' . sanitize_key( $p['position'] ) ),
 					'logo_orig' => $item->get_meta( '_mdo_logoorig_' . sanitize_key( $p['position'] ) ),
 					'logo_vec'  => $item->get_meta( '_mdo_logovec_' . sanitize_key( $p['position'] ) ),
+					'logo_vfx'  => self::vec_files( $item->get_meta( '_mdo_logovec_' . sanitize_key( $p['position'] ) ) ),
 					'edits'     => (string) ( $p['logo_edits'] ?? '' ),
 					'logoname' => $p['logoname'] ?? '',
 				);
@@ -86,8 +105,14 @@ class MDO_Order {
 					$t[] = '    Tekst: "' . $p['text'] . '", lettertype ' . $p['font'] . ( $p['ink'] ? ', kleur ' . $p['ink'] : '' ) . ( $p['pms'] ? ', PMS ' . $p['pms'] : '' );
 				} else {
 					$t[] = '    Logo: ' . ( $p['logo'] ? $p['logo'] : 'nog niet aangeleverd' ) . ( $p['pms'] ? ', PMS ' . $p['pms'] : '' );
+					foreach ( self::vec_files( $p['logo'] ) as $ext => $u ) {
+						$t[] = '    Logo als ' . strtoupper( $ext ) . ': ' . $u;
+					}
 					if ( ! empty( $p['logo_vec'] ) ) {
 						$t[] = '    Vectorbestand (SVG): ' . $p['logo_vec'];
+						foreach ( $p['logo_vfx'] as $ext => $u ) {
+							$t[] = '    Vectorbestand (' . strtoupper( $ext ) . '): ' . $u;
+						}
 					}
 					if ( ! empty( $p['logo_orig'] ) ) {
 						$t[] = '    Aangepast door klant: ' . ( $p['edits'] ? $p['edits'] : 'ja' ) . '. Origineel: ' . $p['logo_orig'];
@@ -130,8 +155,15 @@ class MDO_Order {
 					echo '<div style="margin-bottom:6px">Tekst “' . esc_html( $p['text'] ) . '”, ' . esc_html( $p['font'] ) . ( $p['ink'] ? ', <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' . esc_attr( $p['ink'] ) . ';border:1px solid #ccc"></span> ' . esc_html( $p['ink'] ) : '' ) . ( $p['pms'] ? ', PMS ' . esc_html( $p['pms'] ) : '' ) . '</div>';
 				} elseif ( $p['logo'] ) {
 					echo '<div style="margin-bottom:6px"><a href="' . esc_url( $p['logo'] ) . '" target="_blank" rel="noopener">Logo downloaden</a>' . ( $p['pms'] ? ', PMS ' . esc_html( $p['pms'] ) : '' );
+					foreach ( self::vec_files( $p['logo'] ) as $ext => $u ) {
+						echo ' · <a href="' . esc_url( $u ) . '" target="_blank" rel="noopener" download>als ' . esc_html( strtoupper( $ext ) ) . '</a>';
+					}
 					if ( ! empty( $p['logo_vec'] ) ) {
-						echo '<br><a href="' . esc_url( $p['logo_vec'] ) . '" target="_blank" rel="noopener" download>Vectorbestand (SVG) downloaden</a>';
+						echo '<br>Vectorbestand downloaden: ';
+						foreach ( $p['logo_vfx'] as $ext => $u ) {
+							echo '<a href="' . esc_url( $u ) . '" target="_blank" rel="noopener" download>' . esc_html( strtoupper( $ext ) ) . '</a> · ';
+						}
+						echo '<a href="' . esc_url( $p['logo_vec'] ) . '" target="_blank" rel="noopener" download>SVG</a>';
 					}
 					if ( ! empty( $p['logo_orig'] ) ) {
 						echo '<br><span style="color:#6123E0">Aangepast door klant: ' . esc_html( $p['edits'] ? $p['edits'] : 'ja' ) . '</span> · <a href="' . esc_url( $p['logo_orig'] ) . '" target="_blank" rel="noopener">origineel downloaden</a>';

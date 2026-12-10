@@ -305,8 +305,14 @@ class MDO_Invoice {
 				continue;
 			}
 			$f = $dir . $pr['logo'];
-			if ( preg_match( '/\.(pdf|eps|ai)$/i', $f ) && is_file( $f . '.png' ) ) {
-				$f .= '.png';
+			if ( preg_match( '/\.(pdf|eps|ai|svg)$/i', $f ) ) {
+				// Vectorbestand: het PNG-voorbeeld gebruiken; ontbreekt dat nog (oudere upload), dan nu maken.
+				if ( ! is_file( $f . '.png' ) && is_file( $f ) ) {
+					MDO_Cart::vector_preview( $f );
+				}
+				if ( is_file( $f . '.png' ) ) {
+					$f .= '.png';
+				}
 			}
 			$bytes = preg_match( '/\.(png|jpe?g|gif|webp)$/i', $f ) && is_file( $f ) ? (string) file_get_contents( $f ) : ''; // phpcs:ignore
 			$name  = (string) ( $pr['logoname'] ?? '' );

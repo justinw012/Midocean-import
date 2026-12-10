@@ -909,14 +909,14 @@ class MDO_Cart {
 		}
 		$preview = in_array( $ext, array( 'png', 'jpg', 'jpeg' ), true ) ? MDO_Settings::upload_dir()['url'] . 'logos/' . $token : '';
 		// PDF, EPS en AI: met Imagick een PNG-voorbeeld maken (het originele bestand blijft voor de drukker).
-		if ( in_array( $ext, array( 'pdf', 'eps', 'ai' ), true ) && self::vector_preview( MDO_Settings::upload_dir()['base'] . 'logos/' . $token ) ) {
+		if ( in_array( $ext, array( 'pdf', 'eps', 'ai', 'svg' ), true ) && self::vector_preview( MDO_Settings::upload_dir()['base'] . 'logos/' . $token ) ) {
 			$preview = MDO_Settings::upload_dir()['url'] . 'logos/' . $token . '.png';
 		}
 		wp_send_json_success( array( 'token' => $token, 'name' => $name, 'preview' => $preview ) );
 	}
 
 	/** Eerste pagina van een PDF/EPS/AI als PNG met doorzichtige achtergrond, lege rand eraf, max. 1600 px. */
-	private static function vector_preview( $file ) {
+	public static function vector_preview( $file ) {
 		if ( ! class_exists( 'Imagick' ) ) {
 			return false;
 		}
