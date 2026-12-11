@@ -30,8 +30,61 @@ class MDO_Search {
 		if ( is_admin() ) {
 			return;
 		}
+		add_action( 'pre_get_posts', array( __CLASS__, 'sku_query' ), 5 );
+		add_action( 'template_redirect', array( __CLASS__, 'sku_redirect' ), 2 );
 		add_action( 'wp', array( __CLASS__, 'maybe_json' ), 1 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
+	}
+
+	/**
+	 * Zoeken op artikelnummer (Midocean-nummer, bijv. MO8973 of MO8973-03): de producten met die code (ook via een variant).
+	 */
+	public static function sku_ids( $q ) {
+		$q = strtoupper( trim( (string) $q ) );
+		if ( ! preg_match( '/^[A-Z]{1,4}\s?-?\d{3,6}(-\d{1,3})?$/', $q ) ) {
+			return array();
+		}
+		$q = str_replace( ' ', '', $q );
+		global $wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( // phpcs:ignore
+			"SELECT p.ID, p.post_type, p.post_parent FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id
+			 WHERE m.meta_key = '_sku' AND ( m.meta_value = %s OR m.meta_value LIKE %s ) AND p.post_status = 'publish' LIMIT 60",
+			$q, $wpdb->esc_like( $q ) . '%'
+		) );
+		$ids = array();
+		foreach ( $rows as $r ) {
+			$id = 'product_variation' === $r->post_type ? (int) $r->post_parent : (int) $r->ID;
+			if ( $id && 'publish' === get_post_status( $id ) ) {
+				$ids[ $id ] = $id;
+			}
+		}
+		return array_values( $ids );
+	}
+
+	/** Zoekpagina: op artikelnummer de juiste producten tonen in plaats van "niets gevonden". */
+	public static function sku_query( $wq ) {
+		if ( ! $wq->is_main_query() || ! $wq->is_search() ) {
+			return;
+		}
+		$ids = self::sku_ids( $wq->get( 's' ) );
+		if ( $ids ) {
+			$wq->set( 'post__in', $ids );
+			$wq->set( 'mdo_sku_s', $wq->get( 's' ) );
+			$wq->set( 's', '' );
+			$wq->set( 'post_type', 'product' );
+		}
+	}
+
+	/** Precies één product met dat nummer: meteen naar het product. */
+	public static function sku_redirect() {
+		if ( ! is_search() && ! get_query_var( 'mdo_sku_s' ) ) {
+			return;
+		}
+		global $wp_query;
+		if ( $wp_query->get( 'mdo_sku_s' ) && 1 === (int) $wp_query->found_posts && ! empty( $wp_query->posts[0] ) ) {
+			wp_safe_redirect( get_permalink( $wp_query->posts[0] ), 302 );
+			exit;
+		}
 	}
 
 	public static function assets() {
@@ -130,7 +183,8 @@ class MDO_Search {
 		$out['cats'] = array_slice( $cats, 0, 4 );
 
 		// Producten (zoeken op de woorden zonder de filterwoorden; anders op alles).
-		$ids = get_posts( array(
+		$ids = self::sku_ids( $q );
+		$ids = $ids ? array_slice( $ids, 0, 6 ) : get_posts( array(
 			'post_type'      => 'product',
 			'post_status'    => 'publish',
 			's'              => '' !== $rest ? $rest : $q,
