@@ -76,7 +76,7 @@ class MDO_Theme {
 		wp_enqueue_script( 'mdo-logofix', MDO_URL . 'assets/logofix.js', array(), MDO_VERSION, true );
 		wp_enqueue_script( 'mdo-logoeditor', MDO_URL . 'assets/logoeditor.js', array( 'mdo-logofix' ), MDO_VERSION, true );
 		wp_enqueue_style( 'mdo-logoeditor', MDO_URL . 'assets/logoeditor.css', array(), MDO_VERSION );
-		wp_localize_script( 'mdo-logoeditor', 'MDO_LOGOEDITOR', array( 'tracer' => MDO_URL . 'assets/vendor/imagetracer.js?ver=1.2.6' ) );
+		wp_localize_script( 'mdo-logoeditor', 'MDO_LOGOEDITOR', array( 'tracer' => MDO_URL . 'assets/vendor/imagetracer.js?ver=1.2.6', 'designer' => MDO_Designer::url() ) );
 	}
 
 	public static function browse() {

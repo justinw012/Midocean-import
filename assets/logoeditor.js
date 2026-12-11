@@ -132,6 +132,7 @@
         '</div>' +
       '</div>' +
       '<div class="mdo-le-foot">' +
+        '<a class="mdo-le-dl mdo-le-design" href="' + esc((window.MDO_LOGOEDITOR && MDO_LOGOEDITOR.designer || '') + (st && st.id ? '?v=' + encodeURIComponent(st.id) : '')) + '">Tekst toevoegen / ontwerpen</a>' +
         '<label class="mdo-le-pick mdo-le-other" data-need="img"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden><span>Ander bestand</span></label>' +
         '<button type="button" class="mdo-le-dl" data-dl="png" data-need="img">Download PNG</button>' +
         '<button type="button" class="mdo-le-dl" data-dl="svg" data-need="svg">Download SVG</button>' +

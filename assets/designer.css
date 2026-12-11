@@ -1,0 +1,59 @@
+@font-face{font-family:"MDO Poppins";src:url("fonts/poppins.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"MDO Montserrat";src:url("fonts/montserrat.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"MDO Open Sans";src:url("fonts/opensans.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"MDO Oswald";src:url("fonts/oswald.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"MDO Anton";src:url("fonts/anton.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"MDO Bebas Neue";src:url("fonts/bebasneue.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"MDO Roboto Slab";src:url("fonts/robotoslab.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"MDO Playfair Display";src:url("fonts/playfair.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"MDO Courier Prime";src:url("fonts/courierprime.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"MDO Pacifico";src:url("fonts/pacifico.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"MDO Lobster";src:url("fonts/lobster.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"MDO Dancing Script";src:url("fonts/dancing.woff2") format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"MDO Permanent Marker";src:url("fonts/marker.woff2") format("woff2");font-weight:400 900;font-display:swap}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:Poppins,"MDO Poppins",system-ui,sans-serif;color:#1d1236;background:#F6F3FC;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+.dz{display:flex;flex-direction:column;height:100dvh}
+.dz-top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid #E8E1F6;flex:none}
+.dz-back{border:0;background:#F2EEFB;border-radius:99px;height:38px;padding:0 14px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;color:#4b2bb0}
+.dz-name{flex:1;min-width:0;height:38px;border:1.5px solid #E5DDF8;border-radius:10px;padding:0 10px;background:#fff}
+.dz-btn{height:38px;border-radius:99px;border:1.5px solid #6123E0;background:#fff;color:#6123E0;font-weight:600;padding:0 14px;cursor:pointer;white-space:nowrap}
+.dz-btn.pri{background:#6123E0;color:#fff}
+.dz-btn[disabled]{opacity:.4;pointer-events:none}
+.dz-main{flex:1;min-height:0;display:flex;flex-direction:column}
+.dz-stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px}
+.dz-cv{position:relative;box-shadow:0 2px 18px rgba(60,20,120,.14);border-radius:10px;overflow:hidden;touch-action:none;background-color:#fff}
+.dz-cv canvas{display:block;touch-action:none}
+.dz-bgs{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;align-items:center;font-size:12px;color:#6B5F87}
+.dz-bgs button{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d8cfee;cursor:pointer;padding:0}
+.dz-bgs button.on{box-shadow:0 0 0 2px #6123E0}
+.dz-panel{display:flex;flex-direction:column;overflow:hidden;flex:none;background:#fff;border-top:1px solid #E8E1F6;padding:8px 12px calc(10px + env(safe-area-inset-bottom));max-height:46dvh}
+.dz-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.dz-tools .dz-btn{height:40px;flex:1 1 auto}
+.dz-props{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.dz-props .full{grid-column:1/-1}
+.dz-props label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#6B5F87}
+.dz-props textarea,.dz-props select{border:1.5px solid #E5DDF8;border-radius:10px;padding:8px 10px;background:#fff;font-size:16px;width:100%}
+.dz-props textarea{min-height:60px;resize:vertical}
+.dz-props input[type=range]{width:100%;accent-color:#6123E0}
+.dz-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dz-sw{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d8cfee;cursor:pointer;padding:0}
+.dz-sw.on{box-shadow:0 0 0 2px #6123E0}
+.dz-color{width:44px;height:34px;padding:0;border:1.5px solid #E5DDF8;border-radius:8px;background:#fff}
+.dz-tg{height:34px;min-width:38px;border:1.5px solid #E5DDF8;border-radius:8px;background:#fff;cursor:pointer;padding:0 10px}
+.dz-tg.on{background:#6123E0;color:#fff;border-color:#6123E0}
+.dz-hint{font-size:13px;color:#6B5F87;margin:2px 0 0}
+.dz-pick{position:fixed;inset:0;background:rgba(20,10,40,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.dz-pick>div{background:#fff;border-radius:18px 18px 0 0;padding:16px;width:min(560px,100%);max-height:70dvh;overflow:auto}
+.dz-pick h3{margin:0 0 10px;font-size:17px}
+.dz-pl{display:flex;gap:10px;flex-wrap:wrap}
+.dz-pl button,.dz-pl label{width:104px;border:1.5px solid #E5DDF8;border-radius:12px;background:#fff;padding:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
+.dz-pl img{width:90px;height:60px;object-fit:contain;background:repeating-conic-gradient(#f1eef8 0 25%,#fff 0 50%) 0 0/12px 12px;border-radius:6px}
+.dz-pl .plus{width:90px;height:60px;display:flex;align-items:center;justify-content:center;font-size:28px;color:#6123E0;background:#F3EDFD;border-radius:6px}
+.dz-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1d1236;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;z-index:20}
+@media (min-width:900px){
+ .dz-main{flex-direction:row}
+ .dz-panel{width:340px;max-height:none;border-top:0;border-left:1px solid #E8E1F6}
+}
+.dz-tools{flex:none}.dz-props{overflow:auto;min-height:0;align-content:start}
