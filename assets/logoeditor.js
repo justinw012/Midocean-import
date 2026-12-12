@@ -136,6 +136,8 @@
         '<label class="mdo-le-pick mdo-le-other" data-need="img"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden><span>Ander bestand</span></label>' +
         '<button type="button" class="mdo-le-dl" data-dl="png" data-need="img">Download PNG</button>' +
         '<button type="button" class="mdo-le-dl" data-dl="svg" data-need="svg">Download SVG</button>' +
+        '<button type="button" class="mdo-le-dl" data-dl="eps" data-need="svg">Download EPS</button>' +
+        '<button type="button" class="mdo-le-dl" data-dl="pdf" data-need="svg">Download PDF</button>' +
 
         '<span class="mdo-le-sp"></span>' +
         '<button type="button" class="mdo-le-cancel">Annuleren</button>' +
@@ -364,10 +366,52 @@
     pv.addEventListener('drop', function (e) { e.preventDefault(); pv.classList.remove('is-drop'); loadFile(e.dataTransfer.files && e.dataTransfer.files[0]); });
   }
 
+  // Vectorlogo (SVG met M/L/Q/Z-paden) naar EPS of PDF, 200 mm op de langste zijde.
+  function vecExport(svg, kind) {
+    var d = new DOMParser().parseFromString(svg, 'image/svg+xml'), r = d.documentElement, vb = (r.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    if (vb.length < 4 || !(vb[2] > 0) || !(vb[3] > 0)) return null;
+    var K = 567 / Math.max(vb[2], vb[3]), W = vb[2] * K, H = vb[3] * K, ps = kind === 'eps', body = '';
+    var n = function (v) { return (+v).toFixed(2).replace(/\.?0+$/, ''); };
+    [].forEach.call(d.querySelectorAll('path'), function (p) {
+      var f = p.getAttribute('fill') || '#000', o = p.getAttribute('opacity'), dd = p.getAttribute('d'), m, rgb = [0, 0, 0];
+      if (!dd || f === 'none' || (o !== null && +o === 0)) return;
+      if ((m = f.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/))) rgb = [+m[1], +m[2], +m[3]];
+      else if ((m = f.match(/^#([0-9a-f]{6})$/i))) rgb = [parseInt(m[1].substr(0, 2), 16), parseInt(m[1].substr(2, 2), 16), parseInt(m[1].substr(4, 2), 16)];
+      var t = dd.match(/[MLQZ]|-?[\d.]+(?:e-?\d+)?/gi) || [], i = 0, cx = 0, cy = 0, X = function (v) { return (+v - vb[0]) * K; }, Y = function (v) { return H - (+v - vb[1]) * K; };
+      var out = (ps ? 'newpath\n' : '') + n(rgb[0] / 255) + ' ' + n(rgb[1] / 255) + ' ' + n(rgb[2] / 255) + (ps ? ' setrgbcolor\n' : ' rg\n');
+      while (i < t.length) {
+        var c = t[i++].toUpperCase();
+        if (c === 'M' || c === 'L') { cx = X(t[i]); cy = Y(t[i + 1]); i += 2; out += n(cx) + ' ' + n(cy) + (c === 'M' ? (ps ? ' moveto\n' : ' m\n') : (ps ? ' lineto\n' : ' l\n')); }
+        else if (c === 'Q') {
+          var qx = X(t[i]), qy = Y(t[i + 1]), x = X(t[i + 2]), y = Y(t[i + 3]); i += 4;
+          out += [cx + 2 / 3 * (qx - cx), cy + 2 / 3 * (qy - cy), x + 2 / 3 * (qx - x), y + 2 / 3 * (qy - y), x, y].map(n).join(' ') + (ps ? ' curveto\n' : ' c\n');
+          cx = x; cy = y;
+        } else if (c === 'Z') out += ps ? 'closepath\n' : 'h\n';
+      }
+      body += out + (ps ? 'fill\n' : 'f\n');
+    });
+    if (!body) return null;
+    if (ps) return '%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 ' + Math.ceil(W) + ' ' + Math.ceil(H) + '\n%%HiResBoundingBox: 0 0 ' + n(W) + ' ' + n(H) + '\n%%Title: Logo\n%%Creator: PromoFun logo-editor\n%%Pages: 1\n%%EndComments\n%%Page: 1 1\ngsave\n' + body + 'grestore\nshowpage\n%%EOF\n';
+    var obj = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + n(W) + ' ' + n(H) + '] /TrimBox [0 0 ' + n(W) + ' ' + n(H) + '] /Contents 4 0 R /Resources << >> >>',
+      '<< /Length ' + body.length + ' >>\nstream\n' + body + 'endstream', '<< /Producer (PromoFun logo-editor) /Title (Logo) >>'];
+    var o = '%PDF-1.4\n', offs = [];
+    obj.forEach(function (b, j) { offs.push(o.length); o += (j + 1) + ' 0 obj\n' + b + '\nendobj\n'; });
+    var x0 = o.length;
+    o += 'xref\n0 ' + (obj.length + 1) + '\n0000000000 65535 f \n';
+    offs.forEach(function (q) { o += ('0000000000' + q).slice(-10) + ' 00000 n \n'; });
+    return o + 'trailer << /Size ' + (obj.length + 1) + ' /Root 1 0 R /Info 5 0 R >>\nstartxref\n' + x0 + '\n%%EOF\n';
+  }
+
   function download(kind) {
     var base = String(st.name || 'logo').replace(/\.[a-z0-9]+$/i, '') + '-promofun';
     var a = document.createElement('a');
     if (kind === 'svg' && st.svg) { a.href = URL.createObjectURL(new Blob([st.svg], { type: 'image/svg+xml' })); a.download = base + '.svg'; }
+    else if ((kind === 'eps' || kind === 'pdf') && st.svg) {
+      var v = vecExport(st.svg, kind);
+      if (!v) { alert('Dit logo kon niet als ' + kind.toUpperCase() + ' worden gemaakt. Download de SVG.'); return; }
+      a.href = URL.createObjectURL(new Blob([v], { type: kind === 'eps' ? 'application/postscript' : 'application/pdf' })); a.download = base + '.' + kind;
+    }
     else { a.href = st.out.toDataURL('image/png'); a.download = base + '.png'; }
     document.body.appendChild(a); a.click(); a.remove();
   }
