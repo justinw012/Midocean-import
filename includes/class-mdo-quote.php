@@ -109,12 +109,26 @@ class MDO_Quote {
 				( class_exists( 'MDO_Invoice' ) ? '<p><a class="button" style="width:100%;text-align:center" href="' . esc_url( MDO_Invoice::quote_url( $order ) ) . '">Offerte (pdf) bekijken</a></p>' : '' ) .
 				'<p><button type="submit" class="button" name="mdo_send_quote" value="1" style="width:100%">Opnieuw versturen</button></p>';
 		} else {
-			echo '<p class="description">Dit is geen offerte.</p>';
+			echo '<p class="description">Dit is nu een gewone bestelling, geen offerte. Wil je er een offerte van maken (bijv. een bestelling die je zelf hebt ingevoerd)?</p>' .
+				'<p><button type="submit" class="button" name="mdo_make_quote" value="1" style="width:100%">Maak hier een offerte van</button></p>' .
+				'<p><button type="submit" class="button button-primary" name="mdo_make_quote" value="2" style="width:100%">Maak offerte en verstuur naar klant</button></p>' .
+				'<p class="description">De bestelling wordt opgeslagen met alles wat je hierboven hebt ingevuld. Bij een nieuwe bestelling heeft de klant eerst een e-mailadres nodig voor het versturen.</p>';
 		}
 	}
 
 	/** Na opslaan: status op "Offerte verstuurd" (stuurt de mail), of bij een verstuurde offerte opnieuw mailen. */
 	public static function order_box_save( $order_id ) {
+		if ( ! empty( $_POST['mdo_make_quote'] ) && current_user_can( 'edit_shop_orders' ) ) { // phpcs:ignore
+			$o = wc_get_order( $order_id );
+			if ( $o && ! $o->has_status( array( self::REQ, self::SENT ) ) ) {
+				$o->update_status( self::REQ, 'Door het beheer omgezet naar offerte.' );
+				if ( '2' === (string) $_POST['mdo_make_quote'] ) { // phpcs:ignore
+					$o = wc_get_order( $order_id );
+					$o->update_status( self::SENT, 'Offerte verstuurd.' );
+				}
+			}
+			return;
+		}
 		if ( empty( $_POST['mdo_send_quote'] ) || ! current_user_can( 'edit_shop_orders' ) ) { // phpcs:ignore -- WooCommerce controleert de nonce van dit formulier
 			return;
 		}
