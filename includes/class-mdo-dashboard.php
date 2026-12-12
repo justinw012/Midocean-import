@@ -19,6 +19,7 @@ class MDO_Dashboard {
 		add_action( 'pre_get_posts', array( __CLASS__, 'legacy_view' ) );
 		add_action( 'admin_init', array( __CLASS__, 'grant_stats' ) );
 		add_action( 'admin_footer', array( __CLASS__, 'quote_new_js' ) );
+		add_action( 'admin_footer', array( __CLASS__, 'save_bar_js' ) );
 		add_action( 'admin_post_mdo_quick', array( __CLASS__, 'quick' ) );
 		add_filter( 'login_redirect', array( __CLASS__, 'login_redirect' ), 99, 3 );
 		add_filter( 'woocommerce_prevent_admin_access', array( __CLASS__, 'allow_admin' ), 99 );
@@ -152,6 +153,29 @@ class MDO_Dashboard {
 				if($){$(s).trigger('change');}
 			}
 			<?php endif; ?>
+		})();
+		</script>
+		<?php
+	}
+
+	/** Op het bestelling-/offertescherm: een vaste Opslaan-knop die altijd in beeld blijft (ook na product toevoegen). */
+	public static function save_bar_js() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+		?>
+		<script>
+		(function(){
+			var f=document.getElementById('order')||document.getElementById('post');
+			if(!document.getElementById('order_data')||!f){return;}
+			var b=document.createElement('button');
+			b.type='button';b.textContent='Opslaan';
+			b.style.cssText='position:fixed;right:24px;bottom:24px;z-index:99999;background:#2271b1;color:#fff;border:0;border-radius:6px;padding:12px 26px;font-size:15px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer';
+			b.addEventListener('click',function(){
+				var s=document.querySelector('button.save_order, input.save_order, #publish');
+				if(s){s.click();}else if(f.requestSubmit){f.requestSubmit();}else{f.submit();}
+			});
+			document.body.appendChild(b);
 		})();
 		</script>
 		<?php
