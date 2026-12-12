@@ -18,6 +18,7 @@ class MDO_Dashboard {
 		add_filter( 'woocommerce_order_list_table_prepare_items_query_args', array( __CLASS__, 'hpos_view' ) );
 		add_action( 'pre_get_posts', array( __CLASS__, 'legacy_view' ) );
 		add_action( 'admin_init', array( __CLASS__, 'grant_stats' ) );
+		add_action( 'admin_footer', array( __CLASS__, 'quote_new_js' ) );
 		add_action( 'admin_post_mdo_quick', array( __CLASS__, 'quick' ) );
 		add_filter( 'login_redirect', array( __CLASS__, 'login_redirect' ), 99, 3 );
 		add_filter( 'woocommerce_prevent_admin_access', array( __CLASS__, 'allow_admin' ), 99 );
@@ -116,6 +117,39 @@ class MDO_Dashboard {
 			return;
 		}
 		add_menu_page( 'Offertes', 'Offertes' . self::quote_bubble(), 'manage_woocommerce', self::orders_url( array( 'mdo_view' => 'quotes' ) ), '', 'dashicons-media-text', 56 );
+	}
+
+	/** In het Offertes-overzicht heet de knop "Offerte toevoegen"; een nieuwe offerte start meteen met status Offerteaanvraag. */
+	public static function quote_new_js() {
+		if ( ! class_exists( 'MDO_Quote' ) || ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+		$list = 'quotes' === sanitize_key( wp_unslash( $_GET['mdo_view'] ?? '' ) ); // phpcs:ignore
+		$new  = ! empty( $_GET['mdo_new_quote'] ); // phpcs:ignore
+		if ( ! $list && ! $new ) {
+			return;
+		}
+		?>
+		<script>
+		(function(){
+			var $=window.jQuery;
+			<?php if ( $list ) : ?>
+			document.querySelectorAll('a.page-title-action').forEach(function(a){
+				a.textContent='Offerte toevoegen';
+				a.href=a.href+(a.href.indexOf('?')<0?'?':'&')+'mdo_new_quote=1';
+			});
+			<?php else : ?>
+			var h=document.querySelector('.wrap h1');
+			if(h){h.textContent='Nieuwe offerte toevoegen';}
+			var s=document.getElementById('order_status');
+			if(s){
+				s.value='wc-<?php echo esc_js( MDO_Quote::REQ ); ?>';
+				if($){$(s).trigger('change');}
+			}
+			<?php endif; ?>
+		})();
+		</script>
+		<?php
 	}
 
 	public static function login_redirect( $to, $requested, $user ) {
