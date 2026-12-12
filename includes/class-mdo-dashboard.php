@@ -134,6 +134,11 @@ class MDO_Dashboard {
 		(function(){
 			var $=window.jQuery;
 			<?php if ( $list ) : ?>
+			var t=document.querySelector('.wrap h1.wp-heading-inline, .wrap > h1');
+			if(t){t.childNodes.forEach(function(n){if(n.nodeType===3&&/Bestelling/i.test(n.textContent)){n.textContent=n.textContent.replace(/Bestellingen/g,'Offertes').replace(/Bestelling/g,'Offerte');}});}
+			document.querySelectorAll('th a span:first-child, th.column-order_number a span, th.column-order_number').forEach(function(e){
+				if(e.children.length===0&&/^Bestelling$/i.test(e.textContent.trim())){e.textContent='Offerte';}
+			});
 			document.querySelectorAll('a.page-title-action').forEach(function(a){
 				a.textContent='Offerte toevoegen';
 				a.href=a.href+(a.href.indexOf('?')<0?'?':'&')+'mdo_new_quote=1';
