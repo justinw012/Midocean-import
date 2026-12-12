@@ -45,7 +45,7 @@ class MDO_Orderedit {
 
 	/** Knop onder een bestelregel in het beheer. */
 	public static function admin_button( $item_id, $item, $product ) {
-		if ( ! is_admin() || ! is_a( $item, 'WC_Order_Item_Product' ) || ! current_user_can( 'edit_shop_orders' ) || ! is_array( $item->get_meta( '_mdo_config' ) ) ) {
+		if ( ! is_admin() || ! is_a( $item, 'WC_Order_Item_Product' ) || ! current_user_can( 'edit_shop_orders' ) || ! ( is_array( $item->get_meta( '_mdo_config' ) ) || self::is_mdo_product( $item ) ) ) {
 			return;
 		}
 		$order = $item->get_order();
@@ -57,6 +57,13 @@ class MDO_Orderedit {
 			echo '<p style="margin:6px 0 0;display:flex;gap:6px;flex-wrap:wrap"><a class="button button-small mdo-admin-edit" href="' . esc_url( add_query_arg( 'mdo_admin', 1, $url ) ) . '">Product aanpassen</a>' .
 				'<a class="button button-small mdo-admin-copy" href="' . esc_url( add_query_arg( array( 'mdo_admin' => 1, 'mdo_copy' => 1 ), $url ) ) . '" title="Zelfde product als extra regel, bijv. in een andere kleur of met een andere opdruk">Kopie als nieuwe regel</a></p>';
 		}
+	}
+
+	/** Regel met een Midocean-product dat het beheer er zelf bij heeft gezet (zonder opdruk-configuratie). */
+	public static function is_mdo_product( $item ) {
+		$p  = $item->get_product();
+		$pp = $p && $p->get_parent_id() ? wc_get_product( $p->get_parent_id() ) : $p;
+		return $pp && $pp->get_meta( '_mdo_master_code' );
 	}
 
 	/** Mag de klant aan deze bestelling nog iets aanleveren/aanpassen? */
@@ -102,6 +109,9 @@ class MDO_Orderedit {
 		}
 		list( $order, $item ) = $r;
 		$mdo = $item->get_meta( '_mdo_config' );
+		if ( ! is_array( $mdo ) && self::is_admin_edit() && self::is_mdo_product( $item ) ) {
+			$mdo = array( 'prints' => array(), 'sizes' => array() ); // door het beheer toegevoegd: nog geen opdruk, wel invullen
+		}
 		if ( (int) $item->get_product_id() !== (int) $product_id || ! is_array( $mdo ) ) {
 			return null;
 		}
