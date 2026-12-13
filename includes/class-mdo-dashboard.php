@@ -179,13 +179,21 @@ class MDO_Dashboard {
 			document.addEventListener('input',function(e){
 				var d=e.target.closest&&e.target.closest('.mdo-qp');if(!d)return;
 				var q=+d.dataset.qty||1,pc=d.querySelector('.mdo-qp-pc'),pr=d.querySelector('.mdo-qp-print'),t=d.querySelector('.mdo-qp-tot');
+				var sb=d.querySelector('.mdo-qp-sub'),dc=d.querySelector('.mdo-qp-disc');
+				var upd=function(){if(+sb.value<+t.value){sb.value=(+t.value).toFixed(2);}dc.textContent='\u20ac '+Math.max(0,(+sb.value)-(+t.value)).toFixed(2).replace('.',',');};
+				if(e.target===sb){upd();return;}
 				if(e.target===t){pc.value=Math.max(0,((+t.value||0)-(+pr.value||0))/q).toFixed(2);}
 				else if(e.target===pc||e.target===pr){t.value=((+pc.value||0)*q+(+pr.value||0)).toFixed(2);}
+				upd();
+			});
+			document.addEventListener('click',function(e){
+				var a=e.target.closest&&e.target.closest('.mdo-qp-nodisc');if(!a)return;
+				e.preventDefault();var d=a.closest('.mdo-qp');d.querySelector('.mdo-qp-sub').value=d.querySelector('.mdo-qp-tot').value;d.querySelector('.mdo-qp-disc').textContent='\u20ac 0,00';
 			});
 			document.addEventListener('click',function(e){
 				var bt=e.target.closest&&e.target.closest('.mdo-qp-save');if(!bt)return;
 				var d=bt.closest('.mdo-qp'),m=d.querySelector('.mdo-qp-msg'),fd=new FormData();
-				fd.append('action','mdo_line_price');fd.append('nonce',d.dataset.nonce);fd.append('order',d.dataset.order);fd.append('item',d.dataset.item);fd.append('total',d.querySelector('.mdo-qp-tot').value);fd.append('print',d.querySelector('.mdo-qp-print').value);fd.append('ship',d.querySelector('.mdo-qp-ship').value);
+				fd.append('action','mdo_line_price');fd.append('nonce',d.dataset.nonce);fd.append('order',d.dataset.order);fd.append('item',d.dataset.item);fd.append('total',d.querySelector('.mdo-qp-tot').value);fd.append('sub',d.querySelector('.mdo-qp-sub').value);fd.append('print',d.querySelector('.mdo-qp-print').value);fd.append('ship',d.querySelector('.mdo-qp-ship').value);
 				m.textContent='Bezig…';
 				fetch(window.ajaxurl,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(r){
 					if(r&&r.success){m.textContent='Opgeslagen, pagina wordt ververst…';location.reload();}else{m.textContent=(r&&r.data)||'Mislukt.';}

@@ -81,7 +81,9 @@ class MDO_Orderedit {
 			'<p style="margin:8px 0;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">' .
 			$f( 'mdo-qp-pc', 'Per stuk, product (&euro;)', ( $t - $print ) / $q ) .
 			$f( 'mdo-qp-print', 'Bedrukking totaal (&euro;)', $print ) .
+			$f( 'mdo-qp-sub', 'Voor korting, totaal (&euro;)', max( $t, (float) $item->get_subtotal() ), 100 ) .
 			$f( 'mdo-qp-tot', 'Totaal regel (&euro;)', $t, 100 ) .
+			'<span style="font-size:12px;padding-bottom:6px">Korting: <strong class="mdo-qp-disc">&euro; ' . esc_html( number_format( max( 0, (float) $item->get_subtotal() - $t ), 2, ',', '.' ) ) . '</strong> <a href="#" class="mdo-qp-nodisc">geen korting</a></span>' .
 			$f( 'mdo-qp-ship', 'Verzending order (&euro;)', $ship ) .
 			'</p><p style="margin:0 0 8px" class="description">Alles excl. btw, aantal ' . $q . '. Totaal = aantal &times; per stuk + bedrukking. Pas een van de drie aan, de rest rekent mee.</p>' .
 			'<button type="button" class="button button-primary button-small mdo-qp-save">Prijzen opslaan</button> <span class="mdo-qp-msg"></span></details>';
@@ -101,13 +103,14 @@ class MDO_Orderedit {
 			return round( (float) str_replace( ',', '.', (string) wp_unslash( $_POST[ $k ] ?? '' ) ), 2 ); // phpcs:ignore
 		};
 		$total = $num( 'total' );
+		$sub   = max( $total, $num( 'sub' ) );
 		$print = $num( 'print' );
 		$ship  = $num( 'ship' );
 		if ( $total < 0 || $print < 0 || $ship < 0 || $print > $total ) {
 			wp_send_json_error( 'Ongeldig bedrag (bedrukking kan niet hoger zijn dan het regeltotaal).' );
 		}
 		$old = round( (float) $item->get_total(), 2 );
-		$item->set_subtotal( $total );
+		$item->set_subtotal( $sub );
 		$item->set_total( $total );
 		$item->update_meta_data( '_mdo_print_cost', $print );
 		$item->save();
@@ -135,7 +138,7 @@ class MDO_Orderedit {
 		}
 		$order->calculate_totals( true );
 		$who = wp_get_current_user();
-		$order->add_order_note( 'Prijzen van "' . $item->get_name() . '" aangepast (excl. btw): regel ' . wp_strip_all_tags( wc_price( $old ) ) . ' → ' . wp_strip_all_tags( wc_price( $total ) ) . ', waarvan bedrukking ' . wp_strip_all_tags( wc_price( $print ) ) . '; verzending ' . wp_strip_all_tags( wc_price( $ship ) ) . ' (door ' . ( $who && $who->display_name ? $who->display_name : 'een beheerder' ) . ').' );
+		$order->add_order_note( 'Prijzen van "' . $item->get_name() . '" aangepast (excl. btw): regel ' . wp_strip_all_tags( wc_price( $old ) ) . ' → ' . wp_strip_all_tags( wc_price( $total ) ) . ' (voor korting ' . wp_strip_all_tags( wc_price( $sub ) ) . '), waarvan bedrukking ' . wp_strip_all_tags( wc_price( $print ) ) . '; verzending ' . wp_strip_all_tags( wc_price( $ship ) ) . ' (door ' . ( $who && $who->display_name ? $who->display_name : 'een beheerder' ) . ').' );
 		$order->save();
 		wp_send_json_success();
 	}
