@@ -485,7 +485,7 @@
         zone = '<div class="mdo-zone' + blend + '" style="left:' + zl + '%;top:' + zt + '%;width:' + zw + '%;height:' + zh + '%;justify-content:' + jc + ';align-items:' + ai + '"><div class="mdo-art" style="width:' + artW + '%;height:' + artH + '%">' + inner + '</div></div>';
       }
     }
-    return '<div class="mdo-preview"><div class="mdo-photo"><img src="' + esc(url) + '" alt="' + esc(face.label) + ', ' + esc(color.name) + '" data-measure="' + esc(url) + '">' + zone + '</div>' +
+    return '<div class="mdo-preview' + (window.MDO_ZOOM ? ' is-zoom' : '') + '"><button type="button" class="mdo-zoomtog" data-zoomtog title="Vergroten: beweeg over de afbeelding" aria-label="Vergroten">&#128269;</button><div class="mdo-photo"><img src="' + esc(url) + '" alt="' + esc(face.label) + ', ' + esc(color.name) + '" data-measure="' + esc(url) + '">' + zone + '</div>' +
       (dims ? '' : '<p class="mdo-muted">Foto laden…</p>') + '</div>';
   }
 
@@ -1777,6 +1777,19 @@
     cfg.btw = String(cfg.btw || '').replace(/ class="is-on" aria-current="true"/g, '').replace(new RegExp('(mdo_btw=' + mode + '[^"]*")'), '$1 class="is-on" aria-current="true"');
   }
   // Terug met de knop van de browser: koopknop weer bruikbaar maken.
+  // Vergrootglas op de voorbeeldafbeelding: knop schakelt in, daarna volgt het detail de muis (of je vinger).
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-zoomtog]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    window.MDO_ZOOM = !window.MDO_ZOOM;
+    document.querySelectorAll('.mdo-preview').forEach(function (p) { p.classList.toggle('is-zoom', !!window.MDO_ZOOM); });
+  }, true);
+  document.addEventListener('pointermove', function (e) {
+    var p = e.target.closest && e.target.closest('.mdo-preview.is-zoom'); if (!p) return;
+    var r = p.getBoundingClientRect();
+    p.style.setProperty('--zx', Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)) + '%');
+    p.style.setProperty('--zy', Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100)) + '%');
+  });
   window.addEventListener('pageshow', function (e) { if (e.persisted) render(); });
   document.addEventListener('mdo-btw', function (e) { e.preventDefault(); applyBtw(e.detail); render(); });
   var ck = /(?:^|; )mdo_btw=(incl|excl)/.exec(document.cookie);

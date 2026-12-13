@@ -361,6 +361,15 @@
     });
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     var pv = ov.querySelector('.mdo-le-prev');
+    var zb = document.createElement('button'); zb.type = 'button'; zb.className = 'mdo-le-zoomtog'; zb.title = 'Vergroten: beweeg over het logo'; zb.innerHTML = '&#128269;';
+    zb.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pv.classList.toggle('is-zoom'); });
+    pv.appendChild(zb);
+    pv.addEventListener('pointermove', function (e) {
+      if (!pv.classList.contains('is-zoom')) return;
+      var r = pv.getBoundingClientRect();
+      pv.style.setProperty('--zx', Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)) + '%');
+      pv.style.setProperty('--zy', Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100)) + '%');
+    });
     pv.addEventListener('dragover', function (e) { e.preventDefault(); pv.classList.add('is-drop'); });
     pv.addEventListener('dragleave', function () { pv.classList.remove('is-drop'); });
     pv.addEventListener('drop', function (e) { e.preventDefault(); pv.classList.remove('is-drop'); loadFile(e.dataTransfer.files && e.dataTransfer.files[0]); });

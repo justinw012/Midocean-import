@@ -92,3 +92,8 @@ html.mdo-le-open{overflow:hidden}
  .mdo-le-foot .mdo-le-savenew{order:-1;flex:1 1 100%}
 }
 .mdo-le-design{text-decoration:none!important}
+
+.mdo-le-zoomtog{position:absolute;top:8px;right:8px;z-index:5;width:34px;height:34px;border-radius:50%;border:1px solid #d9d4ea;background:#fff;cursor:pointer;font-size:16px;line-height:1;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.mdo-le-prev.is-zoom{overflow:hidden;cursor:zoom-in}
+.mdo-le-prev.is-zoom img{transform:scale(4);transform-origin:var(--zx,50%) var(--zy,50%)}
+.mdo-le-prev.is-zoom .mdo-le-zoomtog{background:#6123E0}

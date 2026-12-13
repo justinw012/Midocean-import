@@ -403,3 +403,9 @@ html:has(body.mdo-configured),body.mdo-configured{overflow-x:clip!important;over
 .mdo-mylogo-v:hover{border-color:#6123E0}
 .mdo-mylogo-v img{width:76px;height:48px;object-fit:contain}
 .mdo-mylogo-v span{max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.mdo-preview{position:relative}
+.mdo-zoomtog{position:absolute;top:8px;right:8px;z-index:5;width:34px;height:34px;border-radius:50%;border:1px solid #d9d4ea;background:#fff;cursor:pointer;font-size:16px;line-height:1;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.mdo-preview.is-zoom .mdo-zoomtog{background:#6123E0;border-color:#6123E0;filter:none}
+.mdo-preview.is-zoom{overflow:hidden;cursor:zoom-in}
+.mdo-preview.is-zoom .mdo-photo{transform:scale(2.8);transform-origin:var(--zx,50%) var(--zy,50%);transition:transform-origin .05s linear}
