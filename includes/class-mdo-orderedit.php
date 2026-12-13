@@ -60,15 +60,31 @@ class MDO_Orderedit {
 		}
 	}
 
-	/** Snel de prijs van een regel aanpassen: per stuk of totaal (excl. btw), de ander rekent mee. */
+	/** Snel prijzen aanpassen zoals op een Midocean-orderbevestiging: per stuk, bedrukking (totaal), regeltotaal en verzending. */
 	private static function price_box( $item ) {
-		$q = max( 1, (int) $item->get_quantity() );
-		$t = (float) $item->get_total();
+		$q     = max( 1, (int) $item->get_quantity() );
+		$t     = (float) $item->get_total();
+		$print = (float) $item->get_meta( '_mdo_print_cost' );
+		$print = min( $print, $t );
+		$ship  = 0.0;
+		$order = $item->get_order();
+		if ( $order ) {
+			foreach ( $order->get_items( 'shipping' ) as $sh ) {
+				$ship += (float) $sh->get_total();
+			}
+		}
+		$f = function ( $cls, $label, $val, $w = 90 ) {
+			return '<label style="display:inline-flex;flex-direction:column;gap:2px;font-size:12px">' . $label . '<input type="number" step="0.01" min="0" class="' . $cls . '" value="' . esc_attr( number_format( (float) $val, 2, '.', '' ) ) . '" style="width:' . $w . 'px"></label>';
+		};
 		return '<details class="mdo-qp" style="margin:8px 0 0" data-qty="' . $q . '" data-item="' . (int) $item->get_id() . '" data-order="' . (int) $item->get_order_id() . '" data-nonce="' . esc_attr( wp_create_nonce( 'mdo_line_price' ) ) . '">' .
 			'<summary style="cursor:pointer;font-weight:600">Prijs aanpassen</summary>' .
-			'<p style="margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label>Per stuk (excl. btw) &euro; <input type="number" step="0.01" min="0" class="mdo-qp-pc" value="' . esc_attr( number_format( $t / $q, 2, '.', '' ) ) . '" style="width:90px"></label>' .
-			'<label>Totaal regel (excl. btw) &euro; <input type="number" step="0.01" min="0" class="mdo-qp-tot" value="' . esc_attr( number_format( $t, 2, '.', '' ) ) . '" style="width:100px"></label>' .
-			'<span class="description">Aantal: ' . $q . '</span> <button type="button" class="button button-primary button-small mdo-qp-save">Prijs opslaan</button> <span class="mdo-qp-msg"></span></p></details>';
+			'<p style="margin:8px 0;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">' .
+			$f( 'mdo-qp-pc', 'Per stuk, product (&euro;)', ( $t - $print ) / $q ) .
+			$f( 'mdo-qp-print', 'Bedrukking totaal (&euro;)', $print ) .
+			$f( 'mdo-qp-tot', 'Totaal regel (&euro;)', $t, 100 ) .
+			$f( 'mdo-qp-ship', 'Verzending order (&euro;)', $ship ) .
+			'</p><p style="margin:0 0 8px" class="description">Alles excl. btw, aantal ' . $q . '. Totaal = aantal &times; per stuk + bedrukking. Pas een van de drie aan, de rest rekent mee.</p>' .
+			'<button type="button" class="button button-primary button-small mdo-qp-save">Prijzen opslaan</button> <span class="mdo-qp-msg"></span></details>';
 	}
 
 	public static function ajax_price() {
@@ -81,17 +97,45 @@ class MDO_Orderedit {
 		if ( ! $order || ! $item || ! is_a( $item, 'WC_Order_Item_Product' ) ) {
 			wp_send_json_error( 'Regel niet gevonden.' );
 		}
-		$total = round( (float) str_replace( ',', '.', (string) wp_unslash( $_POST['total'] ?? '' ) ), 2 ); // phpcs:ignore
-		if ( $total < 0 ) {
-			wp_send_json_error( 'Ongeldig bedrag.' );
+		$num   = function ( $k ) {
+			return round( (float) str_replace( ',', '.', (string) wp_unslash( $_POST[ $k ] ?? '' ) ), 2 ); // phpcs:ignore
+		};
+		$total = $num( 'total' );
+		$print = $num( 'print' );
+		$ship  = $num( 'ship' );
+		if ( $total < 0 || $print < 0 || $ship < 0 || $print > $total ) {
+			wp_send_json_error( 'Ongeldig bedrag (bedrukking kan niet hoger zijn dan het regeltotaal).' );
 		}
 		$old = round( (float) $item->get_total(), 2 );
 		$item->set_subtotal( $total );
 		$item->set_total( $total );
+		$item->update_meta_data( '_mdo_print_cost', $print );
 		$item->save();
+		$ships = array_values( $order->get_items( 'shipping' ) );
+		$oldsh = 0.0;
+		foreach ( $ships as $sh ) {
+			$oldsh += (float) $sh->get_total();
+		}
+		if ( abs( $oldsh - $ship ) > 0.004 ) {
+			if ( $ships ) {
+				$first = array_shift( $ships );
+				$first->set_total( $ship );
+				$first->save();
+				foreach ( $ships as $sh ) {
+					$sh->set_total( 0 );
+					$sh->save();
+				}
+			} elseif ( $ship > 0 ) {
+				$sh = new WC_Order_Item_Shipping();
+				$sh->set_method_title( 'Verzendkosten' );
+				$sh->set_method_id( 'other' );
+				$sh->set_total( $ship );
+				$order->add_item( $sh );
+			}
+		}
 		$order->calculate_totals( true );
 		$who = wp_get_current_user();
-		$order->add_order_note( 'Prijs van "' . $item->get_name() . '" aangepast van ' . wp_strip_all_tags( wc_price( $old ) ) . ' naar ' . wp_strip_all_tags( wc_price( $total ) ) . ' (excl. btw) door ' . ( $who && $who->display_name ? $who->display_name : 'een beheerder' ) . '.' );
+		$order->add_order_note( 'Prijzen van "' . $item->get_name() . '" aangepast (excl. btw): regel ' . wp_strip_all_tags( wc_price( $old ) ) . ' → ' . wp_strip_all_tags( wc_price( $total ) ) . ', waarvan bedrukking ' . wp_strip_all_tags( wc_price( $print ) ) . '; verzending ' . wp_strip_all_tags( wc_price( $ship ) ) . ' (door ' . ( $who && $who->display_name ? $who->display_name : 'een beheerder' ) . ').' );
 		$order->save();
 		wp_send_json_success();
 	}

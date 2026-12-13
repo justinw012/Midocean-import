@@ -178,13 +178,14 @@ class MDO_Dashboard {
 			document.body.appendChild(b);
 			document.addEventListener('input',function(e){
 				var d=e.target.closest&&e.target.closest('.mdo-qp');if(!d)return;
-				var q=+d.dataset.qty||1,pc=d.querySelector('.mdo-qp-pc'),t=d.querySelector('.mdo-qp-tot');
-				if(e.target===pc){t.value=((+pc.value||0)*q).toFixed(2);}else if(e.target===t){pc.value=((+t.value||0)/q).toFixed(2);}
+				var q=+d.dataset.qty||1,pc=d.querySelector('.mdo-qp-pc'),pr=d.querySelector('.mdo-qp-print'),t=d.querySelector('.mdo-qp-tot');
+				if(e.target===t){pc.value=Math.max(0,((+t.value||0)-(+pr.value||0))/q).toFixed(2);}
+				else if(e.target===pc||e.target===pr){t.value=((+pc.value||0)*q+(+pr.value||0)).toFixed(2);}
 			});
 			document.addEventListener('click',function(e){
 				var bt=e.target.closest&&e.target.closest('.mdo-qp-save');if(!bt)return;
 				var d=bt.closest('.mdo-qp'),m=d.querySelector('.mdo-qp-msg'),fd=new FormData();
-				fd.append('action','mdo_line_price');fd.append('nonce',d.dataset.nonce);fd.append('order',d.dataset.order);fd.append('item',d.dataset.item);fd.append('total',d.querySelector('.mdo-qp-tot').value);
+				fd.append('action','mdo_line_price');fd.append('nonce',d.dataset.nonce);fd.append('order',d.dataset.order);fd.append('item',d.dataset.item);fd.append('total',d.querySelector('.mdo-qp-tot').value);fd.append('print',d.querySelector('.mdo-qp-print').value);fd.append('ship',d.querySelector('.mdo-qp-ship').value);
 				m.textContent='Bezig…';
 				fetch(window.ajaxurl,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(r){
 					if(r&&r.success){m.textContent='Opgeslagen, pagina wordt ververst…';location.reload();}else{m.textContent=(r&&r.data)||'Mislukt.';}
