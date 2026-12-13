@@ -176,6 +176,13 @@ class MDO_Dashboard {
 				if(s){s.click();}else if(f.requestSubmit){f.requestSubmit();}else{f.submit();}
 			});
 			document.body.appendChild(b);
+			// Technische velden (_mdo_...) niet tonen in het bewerkvenster van een regel; ze blijven gewoon bewaard.
+			var hide=function(){document.querySelectorAll('#order_line_items input[name^="meta_key"]').forEach(function(i){
+				if(/^_mdo_/.test(i.value)){var r=i.closest('tr')||i.parentNode;r.style.display='none';}
+			});};
+			hide();
+			document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.edit-order-item, .mdo-oe-btn')){setTimeout(hide,50);}});
+			if(window.MutationObserver){var l=document.getElementById('order_line_items');if(l){new MutationObserver(hide).observe(l,{childList:true,subtree:true});}}
 		})();
 		</script>
 		<?php

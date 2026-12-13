@@ -336,6 +336,11 @@ class MDO_Cart {
 	}
 
 	/** Bedrag in de prijsweergave van de winkel (incl./excl. btw zoals ingesteld). */
+	/** Prijs als gewone tekst: geen tags en geen &euro;/&nbsp;-codes. */
+	private static function plain( $html ) {
+		return trim( str_replace( "\xc2\xa0", ' ', html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES, 'UTF-8' ) ) );
+	}
+
 	private static function money( $excl, $product ) {
 		$store = MDO_Frontend::to_store_price( (float) $excl, $product );
 		return wc_price( wc_get_price_to_display( $product, array( 'price' => $store, 'qty' => 1 ) ) );
@@ -358,7 +363,7 @@ class MDO_Cart {
 			$data[] = array( 'key' => 'Levering', 'value' => 'Nu niet op voorraad, leverdatum volgt' );
 		}
 		if ( 'rest' === $ctx && ! empty( $item['mdo_quote']['setup'] ) && ! empty( $item['data'] ) ) {
-			$data[] = array( 'key' => 'Instelkosten', 'value' => wp_strip_all_tags( self::money( $item['mdo_quote']['setup'], $item['data'] ) ) . ' (zit in de stukprijs)' );
+			$data[] = array( 'key' => 'Instelkosten', 'value' => self::plain( self::money( $item['mdo_quote']['setup'], $item['data'] ) ) . ' (zit in de stukprijs)' );
 		}
 		if ( 'cart' === $ctx ) {
 			$rows = '';
@@ -853,7 +858,7 @@ class MDO_Cart {
 		if ( null !== $setup ) {
 			$item->delete_meta_data( 'Instelkosten' );
 			if ( $setup > 0 ) {
-				$item->add_meta_data( 'Instelkosten', wp_strip_all_tags( wc_price( $setup ) ) . ' (excl. btw, zit in de stukprijs)' );
+				$item->add_meta_data( 'Instelkosten', self::plain( wc_price( $setup ) ) . ' (excl. btw, zit in de stukprijs)' );
 			}
 		}
 		$url = $thumb ? self::thumb_url( $thumb ) : '';
