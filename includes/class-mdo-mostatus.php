@@ -71,7 +71,14 @@ class MDO_MoStatus {
 		}
 		$h = self::find( $body, 'order_header' );
 		if ( ! is_array( $h ) || ( isset( $h['order_found'] ) && 'false' === strtolower( (string) $h['order_found'] ) ) ) {
-			return new WP_Error( 'mdo', 'Midocean kent dit ordernummer niet voor jouw account.' );
+			$info = array();
+			foreach ( array( 'order_found', 'message', 'error', 'description', 'errorMessage', 'status' ) as $k ) {
+				$v = self::find( $body, $k );
+				if ( is_scalar( $v ) && '' !== (string) $v ) {
+					$info[] = $k . '=' . mb_substr( wp_strip_all_tags( (string) $v ), 0, 120 );
+				}
+			}
+			return new WP_Error( 'mdo', 'Midocean kent dit ordernummer ("' . $number . '") niet voor jouw account.' . ( $info ? ' Antwoord van Midocean: ' . implode( ', ', $info ) . '.' : ' Antwoord zonder orderkop.' ) );
 		}
 		$lines = array();
 		foreach ( (array) self::find( $body, 'order_lines' ) as $l ) {
