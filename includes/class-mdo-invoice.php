@@ -184,14 +184,9 @@ class MDO_Invoice {
 		return '€ ' . number_format( (float) $n, $dec, ',', '.' );
 	}
 
-	/** Stukprijs: 2 decimalen, of meer als dat nodig is om op het regelbedrag uit te komen. */
+	/** Stukprijs altijd met 2 decimalen. */
 	private static function unit( $n ) {
-		foreach ( array( 2, 3, 4 ) as $d ) {
-			if ( abs( round( $n, $d ) - $n ) < 0.00005 ) {
-				return self::eur( $n, $d );
-			}
-		}
-		return self::eur( $n, 4 );
+		return self::eur( $n, 2 );
 	}
 
 	private static function seller() {
