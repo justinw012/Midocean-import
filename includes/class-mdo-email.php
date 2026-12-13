@@ -43,7 +43,7 @@ class MDO_Email {
 	}
 
 	public static function quote_words( $t ) {
-		$map = array( 'Bestellingen' => 'Offertes', 'bestellingen' => 'offertes', 'Bestelling' => 'Offerte', 'bestelling' => 'offerte', 'Bestelnummer' => 'Offertenummer', 'bestelnummer' => 'offertenummer', 'Besteldatum' => 'Datum', 'Order' => 'Offerte', 'order' => 'offerte' );
+		$map = array( 'Bestellingen' => 'Offertes', 'bestellingen' => 'offertes', 'Bestelling' => 'Offerte', 'bestelling' => 'offerte', 'Bestelnummer' => 'Offertenummer', 'bestelnummer' => 'offertenummer', 'Besteldatum' => 'Datum', 'Besteloverzicht' => 'Aanvraagoverzicht', 'besteloverzicht' => 'aanvraagoverzicht', 'Bestelgegevens' => 'Offertegegevens', 'bestelgegevens' => 'offertegegevens', 'Bestelinformatie' => 'Offerte-informatie', 'Order' => 'Offerte', 'order' => 'offerte' );
 		return preg_replace_callback( '/\\b(' . implode( '|', array_keys( $map ) ) . ')\\b/u', function ( $m ) use ( $map ) { return $map[ $m[1] ]; }, $t );
 	}
 

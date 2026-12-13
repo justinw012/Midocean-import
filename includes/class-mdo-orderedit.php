@@ -16,6 +16,7 @@ class MDO_Orderedit {
 		add_action( 'wp_ajax_mdo_order_logo', array( __CLASS__, 'ajax_logo' ) );
 		add_action( 'wp_ajax_nopriv_mdo_order_logo', array( __CLASS__, 'ajax_logo' ) );
 		add_action( 'wp_ajax_mdo_order_line', array( __CLASS__, 'ajax_line' ) );
+		add_action( 'wp_ajax_mdo_line_price', array( __CLASS__, 'ajax_price' ) );
 		add_action( 'wp_ajax_nopriv_mdo_order_line', array( __CLASS__, 'ajax_line' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ), 40 );
 		// Beheer: per regel "Product aanpassen" (beheerdersbewerking; prijs en aantal mogen dan altijd veranderen).
@@ -57,6 +58,42 @@ class MDO_Orderedit {
 			echo '<p style="margin:6px 0 0;display:flex;gap:6px;flex-wrap:wrap"><a class="button button-small mdo-admin-edit" href="' . esc_url( add_query_arg( 'mdo_admin', 1, $url ) ) . '">Product aanpassen</a>' .
 				'<a class="button button-small mdo-admin-copy" href="' . esc_url( add_query_arg( array( 'mdo_admin' => 1, 'mdo_copy' => 1 ), $url ) ) . '" title="Zelfde product als extra regel, bijv. in een andere kleur of met een andere opdruk">Kopie als nieuwe regel</a></p>';
 		}
+	}
+
+	/** Snel de prijs van een regel aanpassen: per stuk of totaal (excl. btw), de ander rekent mee. */
+	private static function price_box( $item ) {
+		$q = max( 1, (int) $item->get_quantity() );
+		$t = (float) $item->get_total();
+		return '<details class="mdo-qp" style="margin:8px 0 0" data-qty="' . $q . '" data-item="' . (int) $item->get_id() . '" data-order="' . (int) $item->get_order_id() . '" data-nonce="' . esc_attr( wp_create_nonce( 'mdo_line_price' ) ) . '">' .
+			'<summary style="cursor:pointer;font-weight:600">Prijs aanpassen</summary>' .
+			'<p style="margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label>Per stuk (excl. btw) &euro; <input type="number" step="0.01" min="0" class="mdo-qp-pc" value="' . esc_attr( number_format( $t / $q, 2, '.', '' ) ) . '" style="width:90px"></label>' .
+			'<label>Totaal regel (excl. btw) &euro; <input type="number" step="0.01" min="0" class="mdo-qp-tot" value="' . esc_attr( number_format( $t, 2, '.', '' ) ) . '" style="width:100px"></label>' .
+			'<span class="description">Aantal: ' . $q . '</span> <button type="button" class="button button-primary button-small mdo-qp-save">Prijs opslaan</button> <span class="mdo-qp-msg"></span></p></details>';
+	}
+
+	public static function ajax_price() {
+		check_ajax_referer( 'mdo_line_price', 'nonce' );
+		if ( ! current_user_can( 'edit_shop_orders' ) ) {
+			wp_send_json_error( 'Geen toegang' );
+		}
+		$order = wc_get_order( absint( $_POST['order'] ?? 0 ) ); // phpcs:ignore
+		$item  = $order ? $order->get_item( absint( $_POST['item'] ?? 0 ) ) : null; // phpcs:ignore
+		if ( ! $order || ! $item || ! is_a( $item, 'WC_Order_Item_Product' ) ) {
+			wp_send_json_error( 'Regel niet gevonden.' );
+		}
+		$total = round( (float) str_replace( ',', '.', (string) wp_unslash( $_POST['total'] ?? '' ) ), 2 ); // phpcs:ignore
+		if ( $total < 0 ) {
+			wp_send_json_error( 'Ongeldig bedrag.' );
+		}
+		$old = round( (float) $item->get_total(), 2 );
+		$item->set_subtotal( $total );
+		$item->set_total( $total );
+		$item->save();
+		$order->calculate_totals( true );
+		$who = wp_get_current_user();
+		$order->add_order_note( 'Prijs van "' . $item->get_name() . '" aangepast van ' . wp_strip_all_tags( wc_price( $old ) ) . ' naar ' . wp_strip_all_tags( wc_price( $total ) ) . ' (excl. btw) door ' . ( $who && $who->display_name ? $who->display_name : 'een beheerder' ) . '.' );
+		$order->save();
+		wp_send_json_success();
 	}
 
 	/** Regel met een Midocean-product dat het beheer er zelf bij heeft gezet (zonder opdruk-configuratie). */

@@ -176,6 +176,20 @@ class MDO_Dashboard {
 				if(s){s.click();}else if(f.requestSubmit){f.requestSubmit();}else{f.submit();}
 			});
 			document.body.appendChild(b);
+			document.addEventListener('input',function(e){
+				var d=e.target.closest&&e.target.closest('.mdo-qp');if(!d)return;
+				var q=+d.dataset.qty||1,pc=d.querySelector('.mdo-qp-pc'),t=d.querySelector('.mdo-qp-tot');
+				if(e.target===pc){t.value=((+pc.value||0)*q).toFixed(2);}else if(e.target===t){pc.value=((+t.value||0)/q).toFixed(2);}
+			});
+			document.addEventListener('click',function(e){
+				var bt=e.target.closest&&e.target.closest('.mdo-qp-save');if(!bt)return;
+				var d=bt.closest('.mdo-qp'),m=d.querySelector('.mdo-qp-msg'),fd=new FormData();
+				fd.append('action','mdo_line_price');fd.append('nonce',d.dataset.nonce);fd.append('order',d.dataset.order);fd.append('item',d.dataset.item);fd.append('total',d.querySelector('.mdo-qp-tot').value);
+				m.textContent='Bezig…';
+				fetch(window.ajaxurl,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(r){
+					if(r&&r.success){m.textContent='Opgeslagen, pagina wordt ververst…';location.reload();}else{m.textContent=(r&&r.data)||'Mislukt.';}
+				}).catch(function(){m.textContent='Mislukt.';});
+			});
 			// Technische velden (_mdo_...) niet tonen in het bewerkvenster van een regel; ze blijven gewoon bewaard.
 			var hide=function(){document.querySelectorAll('#order_line_items input[name^="meta_key"]').forEach(function(i){
 				if(/^_mdo_/.test(i.value)){var r=i.closest('tr')||i.parentNode;r.style.display='none';}
